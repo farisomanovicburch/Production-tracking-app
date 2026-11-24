@@ -22,7 +22,6 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
     {
         return array_merge([
             'machine_id' => $this->machineId,
-            'user_id' => $this->userId,
             'maintenance_type' => 'corrective',
             'started_at' => '2026-10-21 10:15:00',
             'ended_at' => '2026-10-21 12:00:00',
@@ -49,7 +48,7 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
 
     public function testAddSavesTheRecordAndReturnsItWithTheNames(): void
     {
-        $record = $this->service->add($this->validRecord());
+        $record = $this->service->addForUser($this->validRecord(), $this->userId);
 
         $this->assertSame(
             ['Test extruder', 'Test mechanic', 'corrective', 'Replaced a heater band on zone 3'],
@@ -59,14 +58,14 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
 
     public function testAddAcceptsTheTimesADatetimeLocalFieldSends(): void
     {
-        $record = $this->service->add($this->validRecord(['started_at' => '2026-10-21T10:15', 'ended_at' => '2026-10-21T12:00']));
+        $record = $this->service->addForUser($this->validRecord(['started_at' => '2026-10-21T10:15', 'ended_at' => '2026-10-21T12:00']), $this->userId);
 
         $this->assertSame(['2026-10-21 10:15:00', '2026-10-21 12:00:00'], [$record['started_at'], $record['ended_at']]);
     }
 
     public function testAddTrimsTheTextAndSavesEmptyNotesAsNull(): void
     {
-        $record = $this->service->add($this->validRecord(['description' => '  Gearbox oil change ', 'notes' => '']));
+        $record = $this->service->addForUser($this->validRecord(['description' => '  Gearbox oil change ', 'notes' => '']), $this->userId);
 
         $this->assertSame(['Gearbox oil change', null], [$record['description'], $record['notes']]);
     }
@@ -74,7 +73,7 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
     public static function requiredFields(): array
     {
         return [
-            'machine' => ['machine_id'], 'user' => ['user_id'], 'type' => ['maintenance_type'],
+            'machine' => ['machine_id'], 'type' => ['maintenance_type'],
             'start' => ['started_at'], 'end' => ['ended_at'], 'description' => ['description'],
         ];
     }
@@ -82,13 +81,13 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
     #[DataProvider('requiredFields')]
     public function testAddRequiresTheField(string $field): void
     {
-        $this->assertRejected(fn () => $this->service->add($this->validRecord([$field => ' '])), "Field '$field' is required.");
+        $this->assertRejected(fn () => $this->service->addForUser($this->validRecord([$field => ' ']), $this->userId), "Field '$field' is required.");
     }
 
     public function testAddRejectsAnUnknownType(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validRecord(['maintenance_type' => 'inspection'])),
+            fn () => $this->service->addForUser($this->validRecord(['maintenance_type' => 'inspection']), $this->userId),
             "Field 'maintenance_type' must be one of: preventive, corrective."
         );
     }
@@ -96,7 +95,7 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
     public function testAddRejectsADescriptionThatIsTooLong(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validRecord(['description' => str_repeat('a', 1001)])),
+            fn () => $this->service->addForUser($this->validRecord(['description' => str_repeat('a', 1001)]), $this->userId),
             "Field 'description' must be between 1 and 1000 characters long."
         );
     }
@@ -104,14 +103,14 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
     public function testAddRejectsMaintenanceThatDoesNotEndAfterItStarts(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validRecord(['ended_at' => '2026-10-21 10:15:00'])),
+            fn () => $this->service->addForUser($this->validRecord(['ended_at' => '2026-10-21 10:15:00']), $this->userId),
             'The maintenance must end after it starts.'
         );
     }
 
     public function testAddRejectsAnUnknownMachine(): void
     {
-        $this->assertRejected(fn () => $this->service->add($this->validRecord(['machine_id' => 999999])), 'The selected machine does not exist.');
+        $this->assertRejected(fn () => $this->service->addForUser($this->validRecord(['machine_id' => 999999]), $this->userId), 'The selected machine does not exist.');
     }
 
     // A machine is often out of service exactly because it is being repaired.
@@ -119,12 +118,30 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
     {
         $this->deactivate('machines', $this->machineId);
 
-        $this->assertSame($this->machineId, $this->service->add($this->validRecord())['machine_id']);
+        $this->assertSame($this->machineId, $this->service->addForUser($this->validRecord(), $this->userId)['machine_id']);
     }
 
     public function testAddRejectsAnUnknownUser(): void
     {
-        $this->assertRejected(fn () => $this->service->add($this->validRecord(['user_id' => 999999])), 'The selected user does not exist.');
+        $this->assertRejected(fn () => $this->service->addForUser($this->validRecord(), 999999), 'The selected user does not exist.');
+    }
+
+    // The user is the caller, not a field of the request: a body that names somebody else is not believed.
+    public function testAddForUserLogsTheRecordForTheCallerWhateverTheBodySays(): void
+    {
+        $someoneElseId = $this->createUser('Someone else');
+
+        $record = $this->service->addForUser($this->validRecord(['user_id' => $someoneElseId]), $this->userId);
+
+        $this->assertSame([$this->userId, 'Test mechanic'], [$record['user_id'], $record['user_name']]);
+    }
+
+    // The inherited add() would read user_id from the body, which is exactly what this class no longer does.
+    public function testAddWithoutAUserIsNotAvailable(): void
+    {
+        $this->expectException(LogicException::class);
+
+        $this->service->add($this->validRecord());
     }
 
     public function testAddRejectsADeactivatedUser(): void
@@ -132,7 +149,7 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
         $this->deactivate('users', $this->userId);
 
         $this->assertRejected(
-            fn () => $this->service->add($this->validRecord()),
+            fn () => $this->service->addForUser($this->validRecord(), $this->userId),
             'The selected user is deactivated and cannot log new maintenance records.'
         );
     }
@@ -148,7 +165,7 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
 
     public function testUpdateCanChangeEveryField(): void
     {
-        $id = $this->service->add($this->validRecord())['id'];
+        $id = $this->service->addForUser($this->validRecord(), $this->userId)['id'];
         $otherMachineId = $this->createMachine('conversion', 'Test bag machine');
 
         $record = $this->service->update($this->validRecord([
@@ -163,7 +180,7 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
 
     public function testUpdateKeepsTheFieldsThatAreLeftOut(): void
     {
-        $id = $this->service->add($this->validRecord())['id'];
+        $id = $this->service->addForUser($this->validRecord(), $this->userId)['id'];
 
         $record = $this->service->update(['notes' => 'Checked again a week later'], $id);
 
@@ -172,14 +189,14 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
 
     public function testUpdateChecksTheTimeOrderAgainstTheSavedTimes(): void
     {
-        $id = $this->service->add($this->validRecord())['id'];
+        $id = $this->service->addForUser($this->validRecord(), $this->userId)['id'];
 
         $this->assertRejected(fn () => $this->service->update(['started_at' => '2026-10-21 12:30:00'], $id), 'The maintenance must end after it starts.');
     }
 
     public function testUpdateRejectsAnUnknownMachine(): void
     {
-        $id = $this->service->add($this->validRecord())['id'];
+        $id = $this->service->addForUser($this->validRecord(), $this->userId)['id'];
 
         $this->assertRejected(fn () => $this->service->update(['machine_id' => 999999], $id), 'The selected machine does not exist.');
     }
@@ -187,22 +204,20 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
     // The record is history: it stays editable after the person who logged it left.
     public function testUpdateKeepsADeactivatedUserWhoIsAlreadyOnTheRecord(): void
     {
-        $id = $this->service->add($this->validRecord())['id'];
+        $id = $this->service->addForUser($this->validRecord(), $this->userId)['id'];
         $this->deactivate('users', $this->userId);
 
         $this->assertSame('Corrected', $this->service->update(['notes' => 'Corrected'], $id)['notes']);
     }
 
-    public function testUpdateRejectsChangingToADeactivatedUser(): void
+    // Like a run's: the user is who logged the record, so an edit cannot move it to somebody else.
+    public function testUpdateIgnoresTheUser(): void
     {
-        $id = $this->service->add($this->validRecord())['id'];
-        $formerUserId = $this->createUser('Former mechanic');
-        $this->deactivate('users', $formerUserId);
+        $id = $this->service->addForUser($this->validRecord(), $this->userId)['id'];
 
-        $this->assertRejected(
-            fn () => $this->service->update(['user_id' => $formerUserId], $id),
-            'The selected user is deactivated and cannot log new maintenance records.'
-        );
+        $record = $this->service->update(['user_id' => $this->createUser('Someone else'), 'notes' => 'Corrected'], $id);
+
+        $this->assertSame([$this->userId, 'Corrected'], [$record['user_id'], $record['notes']]);
     }
 
     public function testUpdateOfAnUnknownRecordIsNotFound(): void
@@ -214,7 +229,7 @@ final class MaintenanceRecordServiceTest extends DatabaseTestCase
 
     public function testDeleteRemovesTheRecord(): void
     {
-        $id = $this->service->add($this->validRecord())['id'];
+        $id = $this->service->addForUser($this->validRecord(), $this->userId)['id'];
 
         $this->service->delete($id);
 

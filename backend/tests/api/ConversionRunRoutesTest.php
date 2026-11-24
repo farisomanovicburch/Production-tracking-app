@@ -51,6 +51,18 @@ final class ConversionRunRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/conversion-runs', 201);
     }
 
+    // Without this a logged-in operator could log a conversion in a colleague's name by sending their user_id.
+    public function testCreateAConversionIsLoggedForTheTokensUserNotTheBodysUser(): void
+    {
+        $setup = $this->createConversionSetup('CR-USER');
+        $operator = $this->tokenHeaderFor('operator@example.com', 'operator456');
+
+        $response = $this->request('POST', '/backend/conversion-runs', $this->conversionBody($setup, ['user_id' => 1]), null, $operator);
+
+        $this->assertSame(201, $response['status']);
+        $this->assertSame([2, 'Demo Operator'], [$response['body']['user_id'], $response['body']['user_name']]);
+    }
+
     public function testCreateAConversionWithMoreOutputThanInputIsABadRequest(): void
     {
         $response = $this->request('POST', '/backend/conversion-runs', $this->conversionBody($this->createConversionSetup('CR-BAD'), ['output_kg' => 600]));

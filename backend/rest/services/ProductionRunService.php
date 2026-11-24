@@ -86,9 +86,13 @@ class ProductionRunService extends BaseService
      * last usage finds too little stock, the run and everything before it are rolled back as well, so there is
      * never a run without its usages or a stock that was lowered for a run that does not exist.
      * The children go through their own services, so a value or usage obeys the same rules here as on its own route.
+     *
+     * $userId is the logged-in user (from the token). Whatever user_id the request body carries is overwritten, so a
+     * client cannot log a run in somebody else's name.
      */
-    public function add($run)
+    public function addForUser($run, $userId)
     {
+        $run['user_id'] = $userId;
         $run = $this->prepare($run);
         $this->validate($run);
         $this->validateLinks($run);
@@ -106,6 +110,12 @@ class ProductionRunService extends BaseService
             }
             return $this->getById($runId);
         });
+    }
+
+    // The inherited add() would read the user from the request body, which is what addForUser() exists to avoid.
+    public function add($run)
+    {
+        throw new LogicException('Use addForUser(): the user is the caller, not a field of the request.');
     }
 
     /*

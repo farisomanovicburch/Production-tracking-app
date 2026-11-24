@@ -52,6 +52,18 @@ final class ProductionRunRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/production-runs', 201);
     }
 
+    // Without this a logged-in operator could log a run in a colleague's name by sending their user_id.
+    public function testCreateARunIsLoggedForTheTokensUserNotTheBodysUser(): void
+    {
+        $setup = $this->createRunSetup('PR-USER');
+        $operator = $this->tokenHeaderFor('operator@example.com', 'operator456');
+
+        $response = $this->request('POST', '/backend/production-runs', $this->runBody($setup, ['user_id' => 1]), null, $operator);
+
+        $this->assertSame(201, $response['status']);
+        $this->assertSame([2, 'Demo Operator'], [$response['body']['user_id'], $response['body']['user_name']]);
+    }
+
     public function testCreateARunWithNotEnoughStockIsABadRequestAndSavesNothing(): void
     {
         $setup = $this->createRunSetup('PR-STOCK');

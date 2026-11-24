@@ -32,13 +32,14 @@ class ProductionRunPaths
         path: '/production-runs',
         tags: ['production runs'],
         summary: 'Log a finished run with its parameter values and material usages',
-        description: 'Saved in one transaction together with the stock decrease: if any rule fails (e.g. not enough stock), nothing is saved.',
+        description: 'Saved in one transaction together with the stock decrease: if any rule fails (e.g. not enough stock), nothing is saved. ' .
+            'The run is logged for the user in the token; a user_id in the body is ignored.',
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/ProductionRunInput')),
         responses: [
             new OA\Response(response: 201, description: 'The created run', content: new OA\JsonContent(ref: '#/components/schemas/ProductionRunWithDetails')),
             new OA\Response(
                 response: 400,
-                description: 'Invalid data, wrong time order, a machine/product/recipe/user that does not fit or is deactivated, missing parameter values, a material outside the recipe, or not enough stock',
+                description: 'Invalid data, wrong time order, a machine/product/recipe that does not fit or is deactivated, missing parameter values, a material outside the recipe, or not enough stock',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')

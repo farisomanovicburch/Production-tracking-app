@@ -10,7 +10,7 @@ Flight::route('GET /conversion-runs/@id:[0-9]+', function ($id) {
 
 // One request for the whole job (values nested), saved in one transaction.
 Flight::route('POST /conversion-runs', function () {
-    Flight::json(Flight::conversionRunService()->add(Flight::request()->data->getData()), 201);
+    Flight::json(Flight::conversionRunService()->addForUser(Flight::request()->data->getData(), Flight::get('user')['id']), 201);
 });
 
 // The conversion's own fields only; machine, products and user are locked, values have their own routes.

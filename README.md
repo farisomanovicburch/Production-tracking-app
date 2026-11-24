@@ -178,8 +178,8 @@ How the API behaves:
 - Master data that runs still use cannot be deleted (answer `400`); it is deactivated
   instead. Deactivated machines, products, recipes, materials and users cannot be used for
   new runs and conversions, but old records that use them stay editable.
-- Until login exists (Milestone 4), runs, conversions and maintenance records take the
-  `user_id` from the request body.
+- A run, conversion or maintenance record is logged for the user in the login token. A
+  `user_id` in the request body is ignored, and the user of a saved record cannot be changed.
 
 ## External API
 

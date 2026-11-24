@@ -17,18 +17,6 @@ Every entry points at the place in the code, README or Swagger that shows the pr
 
 ### Authentication and logging (lecture 7)
 
-1. `user_id` is taken from the request body on runs, conversions and maintenance records. It
-   must come from the token.
-   - README.md:181-182 ("Until login exists (Milestone 4) ... take the `user_id` from the request body")
-   - backend/public/v1/docs/doc_setup.php:363, :456, :508 (`user_id` in the `required` lists);
-     :369, :460, :512 (the "from the login token in Milestone 4" descriptions). Lines :393, :478,
-     :525 are the response schemas and stay.
-   - backend/rest/services/ProductionRunService.php:37 (`IDENTITY_FIELDS`), :140-141 (required and integer checks), :228-232 (user lookup and `is_active`)
-   - backend/rest/services/ConversionRunService.php:26 (`IDENTITY_FIELDS`), :88 (`$idFields`), :132-136 (user lookup and `is_active`)
-   - backend/rest/services/MaintenanceRecordService.php:51 (required), :53 (integer), :80-85 (lookup, `$userIsNewOnRecord`, `is_active`)
-   - Tests that build a body with `user_id`: backend/tests/api/ApiTestCase.php:81, :101, :126, :134;
-     backend/tests/api/MaintenanceRecordRoutesTest.php:13;
-     backend/tests/services/ProductionRunServiceTest.php, ConversionRunServiceTest.php, MaintenanceRecordServiceTest.php (search `user_id`)
 3. Errors go to PHP's `error_log()`, not to `backend/logs/error.log`.
    - README.md:164-165 ("the details go only to the server log")
 
@@ -110,7 +98,7 @@ Every entry points at the place in the code, README or Swagger that shows the pr
 | 5 | feat: register, login, JWT, GET /auth/me (items 2, 7) | done |
 | 6a | feat: protect the API with AuthMiddleware (stale-token decision: Option B; item 6, the .htaccess header rule) | done |
 | 6b | docs: document 401 and the Authorize button in Swagger | done |
-| 7 | refactor: take the user from the token (item 1) | |
+| 7 | refactor: take the user from the token (item 1) | done |
 | 8 | feat: RoleMiddleware, 403 and the role matrix | waits for lecture 8 |
 | 9 | feat: list filters, paging and sorting (item 15) | |
 | 10 | feat: low-stock and dashboard endpoints (item 14) | |

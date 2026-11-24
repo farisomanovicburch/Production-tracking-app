@@ -32,13 +32,14 @@ class ConversionRunPaths
         path: '/conversion-runs',
         tags: ['conversion runs'],
         summary: 'Log a finished bag-making job with its parameter values',
-        description: 'Saved in one transaction: if a parameter value breaks a rule, the conversion is not saved either. No stock moves.',
+        description: 'Saved in one transaction: if a parameter value breaks a rule, the conversion is not saved either. No stock moves. ' .
+            'The conversion is logged for the user in the token; a user_id in the body is ignored.',
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/ConversionRunInput')),
         responses: [
             new OA\Response(response: 201, description: 'The created conversion', content: new OA\JsonContent(ref: '#/components/schemas/ConversionRunWithDetails')),
             new OA\Response(
                 response: 400,
-                description: 'Invalid data, output above input, wrong time order, a machine/product/user that does not fit or is deactivated, or missing parameter values',
+                description: 'Invalid data, output above input, wrong time order, a machine/product that does not fit or is deactivated, or missing parameter values',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')

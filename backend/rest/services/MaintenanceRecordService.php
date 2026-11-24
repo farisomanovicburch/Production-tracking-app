@@ -6,7 +6,8 @@ require_once __DIR__ . '/../dao/UserDao.php';
 
 /*
  * A history log of work on the machines, always written after the work is done. Unlike a run, nothing hangs off
- * a record (no parameters, no products, no stock), so every field stays editable, machine and user included.
+ * a record (no parameters, no products, no stock), so the machine and every other field stay editable. The user is
+ * the exception: it is whoever logged the record (from the token) and an edit cannot move it to somebody else.
  */
 class MaintenanceRecordService extends BaseService
 {
@@ -14,6 +15,8 @@ class MaintenanceRecordService extends BaseService
 
     private const TYPES = ['preventive', 'corrective'];
     private const TIME_FIELDS = ['started_at', 'ended_at'];
+    // Locked after create: it says who did the work.
+    private const IDENTITY_FIELDS = ['user_id'];
 
     private $machineDao;
     private $userDao;
@@ -25,23 +28,33 @@ class MaintenanceRecordService extends BaseService
         $this->userDao = $userDao ?? new UserDao();
     }
 
+    // The inherited add() would read the user from the request body, which is what addForUser() exists to avoid.
     public function add($record)
     {
+        throw new LogicException('Use addForUser(): the user is the caller, not a field of the request.');
+    }
+
+    // $userId is the logged-in user (from the token); a user_id in the request body is overwritten.
+    public function addForUser($record, $userId)
+    {
+        $record['user_id'] = $userId;
         $record = $this->prepare($record);
         $this->validate($record);
-        $this->validateLinks($record, null);
+        $this->validateMachine($record);
+        $this->validateNewUser($record);
         $created = $this->dao->add($record);
         return $this->dao->getById($created['id']);
     }
 
     // A field left out keeps its saved value, so the rules are checked on the saved record with the changes applied.
+    // The user is not checked: it is the one saved with the record, who may have left since.
     public function update($record, $id)
     {
         $existing = $this->getById($id);
-        $record = $this->prepare($record);
+        $record = $this->prepare(array_diff_key($record, array_flip(self::IDENTITY_FIELDS)));
         $merged = array_merge($existing, $record);
         $this->validate($merged, $id);
-        $this->validateLinks($merged, $existing);
+        $this->validateMachine($merged);
         $this->dao->update($record, $id);
         return $this->dao->getById($id);
     }
@@ -66,23 +79,22 @@ class MaintenanceRecordService extends BaseService
         }
     }
 
-    /*
-     * The machine only has to exist: it is often out of service (deactivated) exactly because it is being repaired.
-     * The user must be active only when they are newly put on the record; a record logged by someone who has left
-     * since stays editable. $existing is null for a new record.
-     */
-    private function validateLinks($record, $existing)
+    // The machine only has to exist: it is often out of service (deactivated) exactly because it is being repaired.
+    private function validateMachine($record)
     {
         if (!$this->machineDao->getById($record['machine_id'])) {
             throw new ValidationException('The selected machine does not exist.');
         }
+    }
 
+    // Only for a new record: an old one stays editable after the person who logged it has left.
+    private function validateNewUser($record)
+    {
         $user = $this->userDao->getById($record['user_id']);
         if (!$user) {
             throw new ValidationException('The selected user does not exist.');
         }
-        $userIsNewOnRecord = $existing === null || (int) $existing['user_id'] !== (int) $record['user_id'];
-        if ($userIsNewOnRecord && !$user['is_active']) {
+        if (!$user['is_active']) {
             throw new ValidationException('The selected user is deactivated and cannot log new maintenance records.');
         }
     }

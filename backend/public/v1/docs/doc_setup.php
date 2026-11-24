@@ -397,13 +397,12 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'ProductionRunInput',
-    required: ['machine_id', 'product_id', 'recipe_id', 'user_id', 'started_at', 'ended_at', 'quantity_produced', 'material_usages'],
+    required: ['machine_id', 'product_id', 'recipe_id', 'started_at', 'ended_at', 'quantity_produced', 'material_usages'],
     allOf: [
         new OA\Schema(properties: [
             new OA\Property(property: 'machine_id', type: 'integer', example: 1, description: 'An active extrusion machine'),
             new OA\Property(property: 'product_id', type: 'integer', example: 1, description: 'An active product the machine has as output'),
             new OA\Property(property: 'recipe_id', type: 'integer', example: 1, description: 'An active recipe linked to the product, adding up to 100 %'),
-            new OA\Property(property: 'user_id', type: 'integer', example: 2, description: 'An active user (from the login token in Milestone 4)'),
             new OA\Property(
                 property: 'parameter_values',
                 type: 'array',
@@ -490,11 +489,10 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'ConversionRunInput',
-    required: ['machine_id', 'user_id', 'input_product_id', 'output_product_id', 'started_at', 'ended_at', 'input_kg', 'output_kg', 'bag_count'],
+    required: ['machine_id', 'input_product_id', 'output_product_id', 'started_at', 'ended_at', 'input_kg', 'output_kg', 'bag_count'],
     allOf: [
         new OA\Schema(properties: [
             new OA\Property(property: 'machine_id', type: 'integer', example: 3, description: 'An active conversion machine'),
-            new OA\Property(property: 'user_id', type: 'integer', example: 2, description: 'An active user (from the login token in Milestone 4)'),
             new OA\Property(property: 'input_product_id', type: 'integer', example: 1, description: 'An active product the machine has as input'),
             new OA\Property(property: 'output_product_id', type: 'integer', example: 3, description: 'An active product the machine has as output'),
             new OA\Property(
@@ -542,11 +540,10 @@ use OpenApi\Attributes as OA;
 /* ---------- maintenance records ---------- */
 #[OA\Schema(
     schema: 'MaintenanceRecordInput',
-    required: ['machine_id', 'user_id', 'maintenance_type', 'started_at', 'ended_at', 'description'],
-    description: 'All fields are required when creating. On update every field is optional: a field left out keeps its saved value.',
+    required: ['machine_id', 'maintenance_type', 'started_at', 'ended_at', 'description'],
+    description: 'All fields except notes are required when creating. On update every field is optional: a field left out keeps its saved value.',
     properties: [
         new OA\Property(property: 'machine_id', type: 'integer', example: 1, description: 'Any existing machine, also a deactivated one'),
-        new OA\Property(property: 'user_id', type: 'integer', example: 2, description: 'An active user (from the login token in Milestone 4)'),
         new OA\Property(property: 'maintenance_type', type: 'string', enum: ['preventive', 'corrective'], example: 'preventive'),
         new OA\Property(property: 'started_at', type: 'string', example: '2026-11-04T07:00'),
         new OA\Property(property: 'ended_at', type: 'string', example: '2026-11-04T09:30', description: 'After started_at'),
