@@ -28,6 +28,7 @@ class RecipeProductPaths
             new OA\Response(response: 201, description: 'The created link', content: new OA\JsonContent(ref: '#/components/schemas/RecipeProduct')),
             new OA\Response(response: 400, description: 'Invalid data, unknown product or a link that already exists', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Recipe not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -44,6 +45,7 @@ class RecipeProductPaths
             new OA\Response(response: 200, description: 'The updated link', content: new OA\JsonContent(ref: '#/components/schemas/RecipeProduct')),
             new OA\Response(response: 400, description: 'is_default missing or not true/false', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Recipe product link not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -58,6 +60,7 @@ class RecipeProductPaths
         responses: [
             new OA\Response(response: 200, description: 'Removed', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Recipe product link not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

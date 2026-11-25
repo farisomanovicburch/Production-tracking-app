@@ -27,6 +27,7 @@ class MachineProductPaths
             new OA\Response(response: 201, description: 'The created link', content: new OA\JsonContent(ref: '#/components/schemas/MachineProduct')),
             new OA\Response(response: 400, description: 'Invalid data, unknown product, an input on an extruder or a link that already exists', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Machine not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -41,6 +42,7 @@ class MachineProductPaths
         responses: [
             new OA\Response(response: 200, description: 'Removed', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Machine product link not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

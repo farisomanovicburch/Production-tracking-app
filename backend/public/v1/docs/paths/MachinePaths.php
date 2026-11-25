@@ -36,7 +36,8 @@ class MachinePaths
         responses: [
             new OA\Response(response: 201, description: 'The created machine', content: new OA\JsonContent(ref: '#/components/schemas/Machine')),
             new OA\Response(response: 400, description: 'Invalid data or code already in use', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly')
         ]
     )]
     public function postMachines() {}
@@ -52,6 +53,7 @@ class MachinePaths
             new OA\Response(response: 200, description: 'The updated machine', content: new OA\JsonContent(ref: '#/components/schemas/Machine')),
             new OA\Response(response: 400, description: 'Invalid data, code already in use or a changed type', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Machine not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -67,6 +69,7 @@ class MachinePaths
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 400, description: 'The machine has runs, conversions or maintenance records: deactivate instead', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Machine not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

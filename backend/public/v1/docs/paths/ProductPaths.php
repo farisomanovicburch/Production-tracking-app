@@ -36,7 +36,8 @@ class ProductPaths
         responses: [
             new OA\Response(response: 201, description: 'The created product', content: new OA\JsonContent(ref: '#/components/schemas/Product')),
             new OA\Response(response: 400, description: 'Invalid data or code already in use', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly')
         ]
     )]
     public function postProducts() {}
@@ -53,6 +54,7 @@ class ProductPaths
             new OA\Response(response: 200, description: 'The updated product', content: new OA\JsonContent(ref: '#/components/schemas/Product')),
             new OA\Response(response: 400, description: 'Invalid data or code already in use', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Product not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -68,6 +70,7 @@ class ProductPaths
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 400, description: 'The product has runs or conversions: deactivate instead', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Product not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

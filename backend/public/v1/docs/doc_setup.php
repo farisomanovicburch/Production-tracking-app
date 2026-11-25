@@ -25,6 +25,12 @@ use OpenApi\Attributes as OA;
     description: 'Missing, invalid or expired token, or the account was deactivated after the token was issued',
     content: new OA\JsonContent(ref: '#/components/schemas/Error')
 )]
+/* The 403 that RoleMiddleware sends; admin-only paths point to it with new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'). */
+#[OA\Response(
+    response: 'AdminsOnly',
+    description: 'Admins only: the token is valid, but the role of the account may not call this endpoint',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error')
+)]
 
 /* ---------- shared answers: must match what the error handler and the DELETE routes send ---------- */
 #[OA\Schema(

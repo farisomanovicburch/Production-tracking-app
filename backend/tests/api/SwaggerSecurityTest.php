@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/ApiTestCase.php';
+require_once __DIR__ . '/RoleMatrix.php';
 
 // What Swagger UI shows about tokens must match what ProtectedRoutesTest proves the server does: a lock on every
 // route that needs a token, a documented 401 for it, and no lock on the three routes anybody may call.
@@ -51,6 +52,27 @@ final class SwaggerSecurityTest extends ApiTestCase
                 $problems[] = "$method $pattern does not document 401";
             } elseif ($this->schemaOf($spec, $operation['responses']['401']) !== '#/components/schemas/Error') {
                 $problems[] = "$method $pattern documents 401 without the Error schema";
+            }
+        }
+
+        $this->assertSame([], $problems);
+    }
+
+    // The 403 that RoleMiddleware sends. The frontend relies on the documentation to know which calls an operator cannot make.
+    public function testEveryAdminOnlyRouteDocuments403WithTheErrorSchema(): void
+    {
+        $spec = $this->openApiDocument();
+
+        $problems = [];
+        foreach (RoleMatrix::ADMIN_ONLY as $route) {
+            [$method, $pattern] = explode(' ', $route, 2);
+            $operation = $this->operationOf($spec, $method, $pattern);
+            if ($operation === null) {
+                $problems[] = "$route is not documented";
+            } elseif (!isset($operation['responses']['403'])) {
+                $problems[] = "$route does not document 403";
+            } elseif ($this->schemaOf($spec, $operation['responses']['403']) !== '#/components/schemas/Error') {
+                $problems[] = "$route documents 403 without the Error schema";
             }
         }
 

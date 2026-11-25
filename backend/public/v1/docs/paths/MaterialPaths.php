@@ -36,7 +36,8 @@ class MaterialPaths
         responses: [
             new OA\Response(response: 201, description: 'The created material', content: new OA\JsonContent(ref: '#/components/schemas/Material')),
             new OA\Response(response: 400, description: 'Invalid data or name already in use', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
-            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly')
         ]
     )]
     public function postMaterials() {}
@@ -52,6 +53,7 @@ class MaterialPaths
             new OA\Response(response: 200, description: 'The updated material', content: new OA\JsonContent(ref: '#/components/schemas/Material')),
             new OA\Response(response: 400, description: 'Invalid data or name already in use', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Material not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -67,6 +69,7 @@ class MaterialPaths
             new OA\Response(response: 200, description: 'The material with its new stock', content: new OA\JsonContent(ref: '#/components/schemas/Material')),
             new OA\Response(response: 400, description: 'Missing quantity, or not more than 0', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Material not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -81,6 +84,7 @@ class MaterialPaths
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 400, description: 'Used in recipes or runs: deactivate instead', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Material not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

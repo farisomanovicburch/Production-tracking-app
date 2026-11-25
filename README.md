@@ -116,6 +116,10 @@ Relationships:
 | **Admin** | Everything: manage machines, products, materials, recipes and users, plus everything an operator can do. |
 | **Operator** | Log production runs, conversions and maintenance; view all runs, conversions and maintenance records, including other operators' (they are often needed as a reference); see recipes (including material percentages, needed for mixing), the low-stock warnings and the weather. |
 
+An operator who calls an admin-only route gets `403`: that is every write to machines, products,
+materials (deliveries included), recipes and users, and also reading the users. The route-by-route
+table is in [docs/permission-matrix.md](docs/permission-matrix.md).
+
 Registering creates an active operator; the first admin account is created by the
 database script.
 
@@ -163,7 +167,9 @@ How the API behaves:
   `{"status": 400, "error": "The selected machine is not an extrusion machine."}`:
   `400` for invalid input or a broken business rule, `404` for an unknown id or address,
   `500` for an unexpected server error (the details go only to the server log), `503` when
-  the weather service is unavailable. `401` and `403` come with login in Milestone 4.
+  the weather service is unavailable, `401` when the token is missing, invalid or expired (or
+  the account was deactivated), `403` when the role of the logged-in user may not call the
+  endpoint (see [Roles and test accounts](#roles-and-test-accounts)).
 - Times can be sent as `2026-11-02T06:00` (what a `datetime-local` field sends) or as
   `2026-11-02 06:00:00`; answers always use the second form. Decimal amounts are returned as
   strings with fixed decimals (`"500.000"`), so no precision is lost on the way.

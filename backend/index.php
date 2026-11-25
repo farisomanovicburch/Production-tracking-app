@@ -14,6 +14,7 @@ if (!file_exists(__DIR__ . '/config/config.php')) {
 require_once __DIR__ . '/middleware/ErrorMiddleware.php';
 require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
 require_once __DIR__ . '/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/middleware/RoleMiddleware.php';
 require_once __DIR__ . '/rest/services/AuthService.php';
 require_once __DIR__ . '/rest/services/UserService.php';
 require_once __DIR__ . '/rest/services/MachineService.php';

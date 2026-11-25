@@ -10,7 +10,13 @@ Every entry points at the place in the code, README or Swagger that shows the pr
 - Stale tokens: Option B. `AuthMiddleware` reads `is_active` and `role` from the database on
   every request instead of trusting the token's claims. One extra query, but a deactivated
   user or a changed role takes effect at once. (Departs from the lecture, which is stateless.)
-- Role matrix and "may an operator edit someone else's run?": decided after lecture 8.
+- Role matrix (decided after lecture 8): admins write everything. Operators read everything and write only
+  runs, conversions and maintenance records (with their child rows). Machines, products, materials, recipes
+  (with their children) and users are admin-only for writes.
+- Ownership: an operator edits and deletes only their OWN runs, conversions and maintenance records and the
+  child rows under them (parameter values, material usages); an admin may change any. Someone else's record
+  answers 403. The user is a required argument of the ownership check, never `null`.
+- An admin cannot lose power by their own hand: no deleting, deactivating or demoting yourself (400).
 - `GET /weather` is protected: the dashboard shows only after login.
 
 ## Debt
@@ -88,20 +94,29 @@ Every entry points at the place in the code, README or Swagger that shows the pr
 
 ## Milestone 4 commit plan
 
-| # | Commit | Status |
-|---|---|---|
-| 0 | docs: log the Milestone 4 debt in todo.md | done |
-| 1 | feat: add the Logger (info/error, creates backend/logs/, never logs passwords) | done |
-| 2 | feat: add the error middleware (items 3, 5) | done |
-| 3 | feat: add request logging (item 4) | done |
-| 4 | feat: log external API calls (item 4) | done |
-| 5 | feat: register, login, JWT, GET /auth/me (items 2, 7) | done |
-| 6a | feat: protect the API with AuthMiddleware (stale-token decision: Option B; item 6, the .htaccess header rule) | done |
-| 6b | docs: document 401 and the Authorize button in Swagger | done |
-| 7 | refactor: take the user from the token (item 1) | done |
-| 8 | feat: RoleMiddleware, 403 and the role matrix | waits for lecture 8 |
-| 9 | feat: list filters, paging and sorting (item 15) | |
-| 10 | feat: low-stock and dashboard endpoints (item 14) | |
-| 11 | fix: sync the pages with the schema (items 8-11, checked at 360px) | |
-| 12-16 | Frontend API client, then login, master data, runs/conversions/maintenance and dashboard connected (items 12-14) | waits for the lecture that covers the frontend wiring |
-| 17 | docs: README, AI_LOG, CLAUDE.md, then the PR description (items 17-19) | last |
+The Lecture column says which lecture the code comes from (course repo: campus-events-app/week-NN).
+
+| # | Commit | Lecture | Status |
+|---|---|---|---|
+| 0 | docs: log the Milestone 4 debt in todo.md | none | done |
+| 1 | feat: add the Logger (info/error, creates backend/logs/, never logs passwords) | 7 | done |
+| 2 | feat: add the error middleware (items 3, 5) | 7 | done |
+| 3 | feat: add request logging (item 4) | 7 | done |
+| 4 | feat: log external API calls (item 4) | 7 | done |
+| 5 | feat: register, login, JWT, GET /auth/me (items 2, 7) | 7 | done |
+| 6a | feat: protect the API with AuthMiddleware (stale-token decision: Option B; item 6, the .htaccess header rule) | 7 | done |
+| 6b | docs: document 401 and the Authorize button in Swagger | 6, 7 | done |
+| 7 | refactor: take the user from the token (item 1) | 8 (step 5, done early) | done |
+| 8a | feat: RoleMiddleware and the role matrix (matrix in docs/, one place that a sweep test reads, admin-only writes, 403 in Swagger) | 8 | done |
+| 8b | feat: ownership and self-protection (operators change only their own runs, conversions, maintenance records and the child rows under them; an admin cannot delete, deactivate or demote themselves) | 8 | |
+| 8c | fix: log successful registrations | 7 | |
+| 8d | feat: users change their own name and password (PUT /auth/me for the name only, PUT /auth/me/password needs the current password) | 8 (identity from the token) | |
+| 9 | feat: list filters, paging and sorting (item 15) | none (own design) | |
+| 10 | feat: low-stock and role-aware dashboard endpoints (item 14) | 8 (the role-aware part) | |
+| 11 | fix: sync the pages with the schema (items 8-11, checked at 360px) | none | |
+| 12 | feat: API client in js/services/, token storage, 401 to login, 403 message, login/register/logout connected (items 12, 16) | 10 | waits for lecture 10 (its code is already in the course repo) |
+| 13 | feat: master data pages connected (machines, products, materials, recipes, users), buttons by role | 10 | |
+| 14 | feat: runs, conversions and maintenance connected | 10 | |
+| 15 | feat: dashboard, weather card and profile connected (items 13, 14) | 10 | |
+| 16 | fix: end-to-end click-through, no static data left, checked at 360px | 10 | |
+| 17 | docs: README, AI_LOG, CLAUDE.md, then the PR description (items 17-19) | none | last |

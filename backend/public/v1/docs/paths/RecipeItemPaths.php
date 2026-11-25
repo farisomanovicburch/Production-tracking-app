@@ -27,6 +27,7 @@ class RecipeItemPaths
             new OA\Response(response: 201, description: 'The created item', content: new OA\JsonContent(ref: '#/components/schemas/RecipeItem')),
             new OA\Response(response: 400, description: 'Invalid data, unknown material, material already in the recipe, or more than 100 % in total', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Recipe not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -43,6 +44,7 @@ class RecipeItemPaths
             new OA\Response(response: 200, description: 'The updated item', content: new OA\JsonContent(ref: '#/components/schemas/RecipeItem')),
             new OA\Response(response: 400, description: 'Invalid data, material already in the recipe, or more than 100 % in total', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Recipe item not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -56,6 +58,7 @@ class RecipeItemPaths
         responses: [
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'),
             new OA\Response(response: 404, description: 'Recipe item not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
