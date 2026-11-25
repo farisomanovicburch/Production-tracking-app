@@ -17,6 +17,11 @@ class UserService extends BaseService
         parent::__construct($dao ?? new UserDao());
     }
 
+    public function getOperators()
+    {
+        return $this->dao->getOperators();
+    }
+
     // A new account is an operator unless an admin chooses otherwise.
     public function add($user)
     {

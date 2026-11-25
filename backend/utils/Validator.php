@@ -78,6 +78,17 @@ class Validator
         }
     }
 
+    // A day, as <input type="date"> sends it. Only the years 1900 to 2099: it catches typing mistakes, and the day after
+    // 9999-12-31 would be a date MySQL does not have. \z instead of $, which would also accept a line break at the end.
+    public static function date($value, $field)
+    {
+        if (!is_string($value)
+            || !preg_match('/^((?:19|20)\d{2})-(\d{2})-(\d{2})\z/', $value, $parts)
+            || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            throw new ValidationException("Field '$field' must be a date (YYYY-MM-DD).");
+        }
+    }
+
     public static function password($value, $field = 'password')
     {
         $value = (string) $value;

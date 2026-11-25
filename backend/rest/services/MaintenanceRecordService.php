@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/BaseService.php';
+require_once __DIR__ . '/PagedService.php';
 require_once __DIR__ . '/../dao/MaintenanceRecordDao.php';
 require_once __DIR__ . '/../dao/MachineDao.php';
 require_once __DIR__ . '/../dao/UserDao.php';
@@ -9,7 +9,7 @@ require_once __DIR__ . '/../dao/UserDao.php';
  * a record (no parameters, no products, no stock), so the machine and every other field stay editable. The user is
  * the exception: it is whoever logged the record (from the token) and an edit cannot move it to somebody else.
  */
-class MaintenanceRecordService extends BaseService
+class MaintenanceRecordService extends PagedService
 {
     protected $entityName = 'Maintenance record';
 
@@ -26,6 +26,14 @@ class MaintenanceRecordService extends BaseService
         parent::__construct($dao ?? new MaintenanceRecordDao());
         $this->machineDao = $machineDao ?? new MachineDao();
         $this->userDao = $userDao ?? new UserDao();
+    }
+
+    protected function validateFilters(array $filters)
+    {
+        parent::validateFilters($filters);
+        if (isset($filters['maintenance_type'])) {
+            Validator::oneOf($filters['maintenance_type'], 'maintenance_type', self::TYPES);
+        }
     }
 
     // The inherited add() would read the user from the request body, which is what addForUser() exists to avoid.

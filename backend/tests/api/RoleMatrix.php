@@ -54,8 +54,9 @@ final class RoleMatrix
     ];
 
     // Everyone who is logged in may look: operators need the machines, products and recipes of a run, and the runs of
-    // their colleagues as a reference. The list of users is the exception and is in ADMIN_ONLY.
+    // their colleagues as a reference. The list of users is the exception and is in ADMIN_ONLY; /operators is only names.
     public const EVERY_USER_READ = [
+        'GET /operators',
         'GET /machines',
         'GET /machines/@id:[0-9]+',
         'GET /machines/@id:[0-9]+/parameters',

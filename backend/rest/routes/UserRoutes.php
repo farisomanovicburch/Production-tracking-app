@@ -7,6 +7,11 @@ Flight::route('GET /users', function () {
     Flight::json(Flight::userService()->getAll());
 })->addMiddleware(new RoleMiddleware([Roles::ADMIN]));
 
+// For every logged-in user, not only admins: names for the operator filter of the lists, no emails and no roles.
+Flight::route('GET /operators', function () {
+    Flight::json(Flight::userService()->getOperators());
+});
+
 Flight::route('GET /users/@id:[0-9]+', function ($id) {
     Flight::json(Flight::userService()->getById($id));
 })->addMiddleware(new RoleMiddleware([Roles::ADMIN]));

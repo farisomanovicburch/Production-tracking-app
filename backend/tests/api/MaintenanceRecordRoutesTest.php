@@ -22,10 +22,10 @@ final class MaintenanceRecordRoutesTest extends ApiTestCase
 
     public function testListMaintenanceRecords(): void
     {
-        $response = $this->request('GET', '/backend/maintenance-records');
+        $response = $this->request('GET', '/backend/maintenance-records?to=2026-10-31');
 
         $this->assertSame(200, $response['status']);
-        $this->assertContains('Gearbox oil change', array_column($response['body'], 'description'));
+        $this->assertContains('Gearbox oil change', array_column($response['body']['data'], 'description'));
         $this->assertDocumented('GET', '/maintenance-records', 200);
     }
 

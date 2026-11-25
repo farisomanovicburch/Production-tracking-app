@@ -7,9 +7,22 @@ class MaintenanceRecordPaths
     #[OA\Get(
         path: '/maintenance-records',
         tags: ['maintenance records'],
-        summary: 'List the maintenance log, newest first',
+        summary: 'List the maintenance log page by page, newest first',
+        description: 'All filters must match; a filter that is left out or empty does not count. An id that does not exist finds nothing.',
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/From'),
+            new OA\Parameter(ref: '#/components/parameters/To'),
+            new OA\Parameter(ref: '#/components/parameters/MachineId'),
+            new OA\Parameter(ref: '#/components/parameters/UserId'),
+            new OA\Parameter(name: 'maintenance_type', in: 'query', schema: new OA\Schema(type: 'string', enum: ['preventive', 'corrective'])),
+            new OA\Parameter(name: 'sort', in: 'query', schema: new OA\Schema(type: 'string', enum: ['started_at', 'machine_name', 'maintenance_type', 'user_name'], default: 'started_at')),
+            new OA\Parameter(ref: '#/components/parameters/Direction'),
+            new OA\Parameter(ref: '#/components/parameters/Page'),
+            new OA\Parameter(ref: '#/components/parameters/PerPage')
+        ],
         responses: [
-            new OA\Response(response: 200, description: 'All records with machine and user names', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/MaintenanceRecord'))),
+            new OA\Response(response: 200, description: 'One page of records with machine and user names', content: new OA\JsonContent(ref: '#/components/schemas/MaintenanceRecordPage')),
+            new OA\Response(response: 400, description: 'A filter, sort or page value that makes no sense', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
         ]
     )]

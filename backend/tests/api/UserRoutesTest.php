@@ -20,6 +20,19 @@ final class UserRoutesTest extends ApiTestCase
         $this->assertDocumented('GET', '/users', 200);
     }
 
+    // The operator dropdown of the filter forms: GET /users is for admins only and would give away emails and roles.
+    public function testAnOperatorCanReadTheNamesOfTheOperators(): void
+    {
+        $newcomer = $this->createUserThroughTheApi('route.newcomer@example.com')['body']['id'];
+
+        $response = $this->request('GET', '/backend/operators', null, null, $this->tokenHeaderFor('operator@example.com', 'operator456'));
+
+        $this->assertSame(200, $response['status']);
+        $this->assertContains(['id' => 2, 'full_name' => 'Demo Operator'], $response['body']);
+        $this->assertNotContains($newcomer, array_column($response['body'], 'id'));
+        $this->assertDocumented('GET', '/operators', 200);
+    }
+
     public function testGetOneUser(): void
     {
         $response = $this->request('GET', '/backend/users/1');

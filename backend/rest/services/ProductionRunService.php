@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/BaseService.php';
+require_once __DIR__ . '/PagedService.php';
 require_once __DIR__ . '/RecipeItemService.php';
 require_once __DIR__ . '/MaterialService.php';
 require_once __DIR__ . '/MachineParameterService.php';
@@ -22,7 +22,7 @@ require_once __DIR__ . '/../dao/MaterialUsageDao.php';
  * that the rows exist; this service checks that they belong together (the product is an output of that machine,
  * the recipe is meant for that product and is complete) and keeps the material stock in step with the usages.
  */
-class ProductionRunService extends BaseService
+class ProductionRunService extends PagedService
 {
     protected $entityName = 'Production run';
 
@@ -72,7 +72,18 @@ class ProductionRunService extends BaseService
         $this->materialUsageService = new MaterialUsageService();
     }
 
-    // The details page gets the run and its children in one request; the list (getAll) stays one row per run.
+    protected function validateFilters(array $filters)
+    {
+        parent::validateFilters($filters);
+        if (isset($filters['search'])) {
+            if (!is_string($filters['search'])) {
+                throw new ValidationException("Field 'search' must be text.");
+            }
+            Validator::length($filters['search'], 'search', 1, 100);
+        }
+    }
+
+    // The details page gets the run and its children in one request; the list (getPage) stays one row per run.
     public function getById($id)
     {
         $run = parent::getById($id);

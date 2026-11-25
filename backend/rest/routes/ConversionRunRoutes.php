@@ -1,7 +1,7 @@
 <?php
 // The list is one row per conversion; one conversion comes with its parameter values. Scrap is calculated.
 Flight::route('GET /conversion-runs', function () {
-    Flight::json(Flight::conversionRunService()->getAll());
+    Flight::json(Flight::conversionRunService()->getPage(Flight::request()->query->getData()));
 });
 
 Flight::route('GET /conversion-runs/@id:[0-9]+', function ($id) {

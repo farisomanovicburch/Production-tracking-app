@@ -16,7 +16,8 @@ Only after these come the business rules ("not enough stock", "the end is before
 A "no" at any step stops the request before the route function runs.
 
 Two principles: **deny by default** (a route that is not in the table has no decision yet, and `RoleMatrixTest` fails
-until someone makes one) and **least privilege** (an operator never needs the list of users).
+until someone makes one) and **least privilege** (an operator never needs the list of users,
+only the names of the people whose rows they can see: `GET /operators`).
 
 ## The matrix
 
@@ -30,6 +31,7 @@ until someone makes one) and **least privilege** (an operator never needs the li
 | Conversion runs, with their parameter values | read all, log conversions, change or delete **their own** | everything |
 | Maintenance records | read all, log maintenance, change or delete **their own** | everything |
 | Users (`/users`) | nothing: `403`, also for reading | create, read, update, delete |
+| Operator names (`GET /operators`) | read | read |
 | Weather (`GET /weather`) | read | read |
 | `POST /auth/register`, `POST /auth/login` | public, no token | public, no token |
 | `GET /auth/me`, `PUT /auth/me` (name only), `PUT /auth/me/password` | own account | own account |

@@ -108,9 +108,9 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 6b | docs: document 401 and the Authorize button in Swagger | 6, 7 | done |
 | 7 | refactor: take the user from the token (item 1) | 8 (step 5, done early) | done |
 | 8a | feat: RoleMiddleware and the role matrix (matrix in docs/, one place that a sweep test reads, admin-only writes, 403 in Swagger) | 8 | done |
-| 8b | feat: ownership and self-protection (operators change only their own runs, conversions, maintenance records and the child rows under them; an admin cannot delete, deactivate or demote themselves) | 8 | |
-| 8c | fix: log successful registrations | 7 | |
-| 8d | feat: users change their own name and password (PUT /auth/me for the name only, PUT /auth/me/password needs the current password) | 8 (identity from the token) | |
+| 8b | feat: ownership and self-protection (operators change only their own runs, conversions, maintenance records and the child rows under them; an admin cannot delete, deactivate or demote themselves) | 8 | done |
+| 8c | fix: log successful registrations | 7 | done |
+| 8d | feat: users change their own name and password (PUT /auth/me for the name only, PUT /auth/me/password needs the current password) | 8 (identity from the token) | done |
 | 9 | feat: list filters, paging and sorting (item 15) | none (own design) | |
 | 10 | feat: low-stock and role-aware dashboard endpoints (item 14) | 8 (the role-aware part) | |
 | 11 | fix: sync the pages with the schema (items 8-11, checked at 360px) | none | |

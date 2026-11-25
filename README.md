@@ -137,7 +137,7 @@ Test accounts (created by `database/production_tracker.sql`):
 
 ## REST API
 
-The backend is a REST API built with FlightPHP: 75 endpoints that create, read, update and
+The backend is a REST API built with FlightPHP: 76 endpoints that create, read, update and
 delete the data of all 15 tables, plus login, the own account and the weather.
 
 **Documentation:** Swagger UI at <http://localhost:8000/backend/public/v1/docs/> once the
@@ -148,7 +148,7 @@ sends real requests.
 | Resource | Endpoints |
 |---|---|
 | Login and own account | `POST /auth/register` · `POST /auth/login` · `GET, PUT /auth/me` · `PUT /auth/me/password` |
-| Users | `GET, POST /users` · `GET, PUT, DELETE /users/{id}` |
+| Users | `GET, POST /users` · `GET, PUT, DELETE /users/{id}` · `GET /operators` (names for the operator filter) |
 | Machines | `GET, POST /machines` · `GET, PUT, DELETE /machines/{id}` |
 | Machine parameters | `GET, POST /machines/{id}/parameters` · `GET, PUT, DELETE /machine-parameters/{id}` |
 | Machine products | `GET, POST /machines/{id}/products` · `DELETE /machine-products/{id}` |
@@ -175,6 +175,13 @@ How the API behaves:
   the weather service is unavailable, `401` when the token is missing, invalid or expired (or
   the account was deactivated), `403` when the role of the logged-in user may not call the
   endpoint or the row belongs to another operator (see [Roles and test accounts](#roles-and-test-accounts)).
+- The lists that grow forever (production runs, conversion runs, maintenance records) are answered
+  page by page: `{"data": [...], "total": 137, "page": 1, "per_page": 20}`, where `total` counts the
+  matching rows of all pages. `page` and `per_page` (at most 100) choose the page, `sort` and
+  `direction` (`asc`, `desc`) the order; the newest come first. All three are filtered by `from`
+  and `to` (days, both included, compared with the start), `machine_id` and `user_id`; runs also by
+  `product_id` and `search` (text in the notes), conversions by `output_product_id`, maintenance by
+  `maintenance_type`. A value that makes no sense answers `400`. Every other list is a plain array.
 - Times can be sent as `2026-11-02T06:00` (what a `datetime-local` field sends) or as
   `2026-11-02 06:00:00`; answers always use the second form. Decimal amounts are returned as
   strings with fixed decimals (`"500.000"`), so no precision is lost on the way.

@@ -306,11 +306,11 @@ final class ConversionRunServiceTest extends DatabaseTestCase
         $this->assertCount(1, $this->service->getById($id)['parameter_values']);
     }
 
-    public function testGetAllStaysFlat(): void
+    public function testAListPageStaysFlat(): void
     {
         $this->service->addForUser($this->validConversion(), $this->userId);
 
-        $this->assertArrayNotHasKey('parameter_values', $this->service->getAll()[0]);
+        $this->assertArrayNotHasKey('parameter_values', $this->service->getPage([])['data'][0]);
     }
 
     public function testGetByIdOfAnUnknownConversionIsNotFound(): void

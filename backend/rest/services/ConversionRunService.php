@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/BaseService.php';
+require_once __DIR__ . '/PagedService.php';
 require_once __DIR__ . '/MachineParameterService.php';
 require_once __DIR__ . '/ConversionRunParameterValueService.php';
 require_once __DIR__ . '/../dao/ConversionRunDao.php';
@@ -14,7 +14,7 @@ require_once __DIR__ . '/../dao/MachineProductDao.php';
  * Logged once, after the job. No stock moves: the factory does not track film or bag stock. Scrap is
  * input_kg - output_kg, calculated by ConversionRunDao and never stored, so it cannot disagree with them.
  */
-class ConversionRunService extends BaseService
+class ConversionRunService extends PagedService
 {
     protected $entityName = 'Conversion run';
 

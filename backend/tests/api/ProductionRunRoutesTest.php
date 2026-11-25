@@ -13,11 +13,11 @@ final class ProductionRunRoutesTest extends ApiTestCase
 
     public function testListRunsWithoutTheirChildren(): void
     {
-        $response = $this->request('GET', '/backend/production-runs');
+        $response = $this->request('GET', '/backend/production-runs?to=2026-10-31');
 
         $this->assertSame(200, $response['status']);
-        $this->assertContains('Extruder 1', array_column($response['body'], 'machine_name'));
-        $this->assertArrayNotHasKey('material_usages', $response['body'][0]);
+        $this->assertContains('Extruder 1', array_column($response['body']['data'], 'machine_name'));
+        $this->assertArrayNotHasKey('material_usages', $response['body']['data'][0]);
         $this->assertDocumented('GET', '/production-runs', 200);
     }
 

@@ -441,11 +441,11 @@ final class ProductionRunServiceTest extends DatabaseTestCase
     }
 
     // The list page shows one line per run: nesting every run's children would make it grow for nothing.
-    public function testGetAllStaysFlat(): void
+    public function testAListPageStaysFlat(): void
     {
         $this->service->addForUser($this->validRun(), $this->userId);
 
-        $this->assertArrayNotHasKey('material_usages', $this->service->getAll()[0]);
+        $this->assertArrayNotHasKey('material_usages', $this->service->getPage([])['data'][0]);
     }
 
     public function testGetByIdOfAnUnknownRunIsNotFound(): void

@@ -20,6 +20,19 @@ class UserPaths
     public function getUsers() {}
 
     #[OA\Get(
+        path: '/operators',
+        tags: ['users'],
+        summary: 'List the names for the operator filter',
+        description: 'Everybody who has logged a run, a conversion or maintenance, also admins and deactivated users. ' .
+            'For every logged-in user; emails and roles are only in GET /users.',
+        responses: [
+            new OA\Response(response: 200, description: 'Ids and names, by name', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Operator'))),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
+        ]
+    )]
+    public function getOperators() {}
+
+    #[OA\Get(
         path: '/users/{id}',
         tags: ['users'],
         summary: 'Get one user',

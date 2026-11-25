@@ -190,6 +190,39 @@ final class ValidatorTest extends TestCase
         );
     }
 
+    /* ---------- date ---------- */
+
+    public function testDateAcceptsADay(): void
+    {
+        Validator::date('2026-10-05', 'from');
+        Validator::date('2028-02-29', 'from');
+        $this->addToAssertionCount(2);
+    }
+
+    public static function notDates(): array
+    {
+        return [
+            'text'                => ['banana'],
+            'impossible day'      => ['2026-02-30'],
+            'no leap year'        => ['2027-02-29'],
+            'date and time'       => ['2026-10-05 06:00:00'],
+            'Bosnian order'       => ['05.10.2026'],
+            'one-digit month'     => ['2026-1-05'],
+            'typing mistake'      => ['0206-10-05'],
+            // The day after it is year 10000, which a DATETIME cannot hold.
+            'the end of time'     => ['9999-12-31'],
+            'line break behind'   => ["2026-10-05\n"],
+            'list'                => [['2026-10-05']],
+            'number'              => [20261005],
+        ];
+    }
+
+    #[DataProvider('notDates')]
+    public function testDateRejectsAnythingElse(mixed $value): void
+    {
+        $this->assertRejected(fn () => Validator::date($value, 'from'), "Field 'from' must be a date (YYYY-MM-DD).");
+    }
+
     /* ---------- password ---------- */
 
     public function testPasswordAcceptsEightCharactersWithALetterAndANumber(): void

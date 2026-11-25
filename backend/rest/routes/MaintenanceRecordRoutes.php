@@ -1,6 +1,6 @@
 <?php
 Flight::route('GET /maintenance-records', function () {
-    Flight::json(Flight::maintenanceRecordService()->getAll());
+    Flight::json(Flight::maintenanceRecordService()->getPage(Flight::request()->query->getData()));
 });
 
 Flight::route('GET /maintenance-records/@id:[0-9]+', function ($id) {

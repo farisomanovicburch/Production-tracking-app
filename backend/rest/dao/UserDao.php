@@ -27,6 +27,23 @@ class UserDao extends BaseDao
         return $this->getById(parent::add($entity)['id']);
     }
 
+    /*
+     * For the operator filter of the lists: only who has logged something, and only the name. Registering is open to
+     * everybody, so "all users" would show every operator the name of any stranger. EXISTS stops at the first row it
+     * finds; a JOIN would repeat a user once per run.
+     */
+    public function getOperators()
+    {
+        return $this->query(
+            'SELECT u.id, u.full_name
+             FROM users u
+             WHERE EXISTS (SELECT 1 FROM production_runs pr     WHERE pr.user_id = u.id)
+                OR EXISTS (SELECT 1 FROM conversion_runs cr     WHERE cr.user_id = u.id)
+                OR EXISTS (SELECT 1 FROM maintenance_records mr WHERE mr.user_id = u.id)
+             ORDER BY u.full_name, u.id'
+        );
+    }
+
     public function getByEmail($email)
     {
         return $this->queryUnique('SELECT * FROM users WHERE email = :email', ['email' => $email]);

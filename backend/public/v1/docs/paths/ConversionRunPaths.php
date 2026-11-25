@@ -7,9 +7,22 @@ class ConversionRunPaths
     #[OA\Get(
         path: '/conversion-runs',
         tags: ['conversion runs'],
-        summary: 'List all conversions, newest first (without parameter values)',
+        summary: 'List conversions page by page, newest first (without parameter values)',
+        description: 'All filters must match; a filter that is left out or empty does not count. An id that does not exist finds nothing.',
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/From'),
+            new OA\Parameter(ref: '#/components/parameters/To'),
+            new OA\Parameter(ref: '#/components/parameters/MachineId'),
+            new OA\Parameter(ref: '#/components/parameters/UserId'),
+            new OA\Parameter(name: 'output_product_id', in: 'query', description: 'The bags that came out', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'sort', in: 'query', schema: new OA\Schema(type: 'string', enum: ['started_at', 'machine_name', 'input_product_name', 'output_product_name', 'bag_count', 'scrap_kg', 'user_name'], default: 'started_at')),
+            new OA\Parameter(ref: '#/components/parameters/Direction'),
+            new OA\Parameter(ref: '#/components/parameters/Page'),
+            new OA\Parameter(ref: '#/components/parameters/PerPage')
+        ],
         responses: [
-            new OA\Response(response: 200, description: 'All conversions with names and calculated scrap', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/ConversionRun'))),
+            new OA\Response(response: 200, description: 'One page of conversions with names and calculated scrap', content: new OA\JsonContent(ref: '#/components/schemas/ConversionRunPage')),
+            new OA\Response(response: 400, description: 'A filter, sort or page value that makes no sense', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
         ]
     )]

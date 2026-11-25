@@ -1,7 +1,7 @@
 <?php
 // The list is one row per run; one run comes with its parameter values and material usages.
 Flight::route('GET /production-runs', function () {
-    Flight::json(Flight::productionRunService()->getAll());
+    Flight::json(Flight::productionRunService()->getPage(Flight::request()->query->getData()));
 });
 
 Flight::route('GET /production-runs/@id:[0-9]+', function ($id) {

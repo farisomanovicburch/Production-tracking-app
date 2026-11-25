@@ -7,9 +7,23 @@ class ProductionRunPaths
     #[OA\Get(
         path: '/production-runs',
         tags: ['production runs'],
-        summary: 'List all runs, newest first (without values and usages)',
+        summary: 'List runs page by page, newest first (without values and usages)',
+        description: 'All filters must match; a filter that is left out or empty does not count. An id that does not exist finds nothing.',
+        parameters: [
+            new OA\Parameter(ref: '#/components/parameters/From'),
+            new OA\Parameter(ref: '#/components/parameters/To'),
+            new OA\Parameter(ref: '#/components/parameters/MachineId'),
+            new OA\Parameter(ref: '#/components/parameters/UserId'),
+            new OA\Parameter(name: 'product_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'search', in: 'query', description: 'Text in the notes, up to 100 characters', schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'sort', in: 'query', schema: new OA\Schema(type: 'string', enum: ['started_at', 'machine_name', 'product_name', 'recipe_name', 'quantity_produced', 'scrap_kg', 'user_name'], default: 'started_at')),
+            new OA\Parameter(ref: '#/components/parameters/Direction'),
+            new OA\Parameter(ref: '#/components/parameters/Page'),
+            new OA\Parameter(ref: '#/components/parameters/PerPage')
+        ],
         responses: [
-            new OA\Response(response: 200, description: 'All runs with machine, product, recipe and user names', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/ProductionRun'))),
+            new OA\Response(response: 200, description: 'One page of runs with machine, product, recipe and user names', content: new OA\JsonContent(ref: '#/components/schemas/ProductionRunPage')),
+            new OA\Response(response: 400, description: 'A filter, sort or page value that makes no sense', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
         ]
     )]

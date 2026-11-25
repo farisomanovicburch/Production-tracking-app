@@ -79,6 +79,13 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'created_at', type: 'string', example: '2026-11-19 08:00:00')
     ]
 )]
+#[OA\Schema(
+    schema: 'Operator',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', example: 2),
+        new OA\Property(property: 'full_name', type: 'string', example: 'Demo Operator')
+    ]
+)]
 /* ---------- auth: register and login answer in the same shape ---------- */
 #[OA\Schema(
     schema: 'RegisterInput',
@@ -445,6 +452,15 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: 'ProductionRunPage',
+    properties: [
+        new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ProductionRun')),
+        new OA\Property(property: 'total', type: 'integer', example: 137, description: 'Matching rows on all pages together'),
+        new OA\Property(property: 'page', type: 'integer', example: 1),
+        new OA\Property(property: 'per_page', type: 'integer', example: 20)
+    ]
+)]
+#[OA\Schema(
     schema: 'ProductionRun',
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 5),
@@ -531,6 +547,15 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: 'ConversionRunPage',
+    properties: [
+        new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ConversionRun')),
+        new OA\Property(property: 'total', type: 'integer', example: 137, description: 'Matching rows on all pages together'),
+        new OA\Property(property: 'page', type: 'integer', example: 1),
+        new OA\Property(property: 'per_page', type: 'integer', example: 20)
+    ]
+)]
+#[OA\Schema(
     schema: 'ConversionRun',
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 3),
@@ -574,6 +599,15 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'ended_at', type: 'string', example: '2026-11-04T09:30', description: 'After started_at'),
         new OA\Property(property: 'description', type: 'string', example: 'Gearbox oil change', description: 'The work that was done, up to 1000 characters'),
         new OA\Property(property: 'notes', type: 'string', nullable: true, example: 'Spare part: 2 kW heater band.')
+    ]
+)]
+#[OA\Schema(
+    schema: 'MaintenanceRecordPage',
+    properties: [
+        new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/MaintenanceRecord')),
+        new OA\Property(property: 'total', type: 'integer', example: 137, description: 'Matching rows on all pages together'),
+        new OA\Property(property: 'page', type: 'integer', example: 1),
+        new OA\Property(property: 'per_page', type: 'integer', example: 20)
     ]
 )]
 #[OA\Schema(
@@ -638,3 +672,16 @@ use OpenApi\Attributes as OA;
     ]
 )]
 class OpenApiSpec {}
+
+/*
+ * The query parameters the paged lists share; a path points to one with new OA\Parameter(ref: '#/components/parameters/Page').
+ * They need a class of their own: next to schemas on the same class, swagger-php would nest the schemas into a parameter.
+ */
+#[OA\Parameter(parameter: 'Page', name: 'page', in: 'query', description: 'Which page, from 1. A page past the end is empty.', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 1000000, default: 1))]
+#[OA\Parameter(parameter: 'PerPage', name: 'per_page', in: 'query', description: 'Rows on a page', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 100, default: 20))]
+#[OA\Parameter(parameter: 'Direction', name: 'direction', in: 'query', schema: new OA\Schema(type: 'string', enum: ['asc', 'desc'], default: 'desc'))]
+#[OA\Parameter(parameter: 'From', name: 'from', in: 'query', description: 'Started on this day or later', schema: new OA\Schema(type: 'string', format: 'date'))]
+#[OA\Parameter(parameter: 'To', name: 'to', in: 'query', description: 'Started on this day or earlier; the whole day counts', schema: new OA\Schema(type: 'string', format: 'date'))]
+#[OA\Parameter(parameter: 'MachineId', name: 'machine_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1))]
+#[OA\Parameter(parameter: 'UserId', name: 'user_id', in: 'query', description: 'The operator who logged it', schema: new OA\Schema(type: 'integer', minimum: 1))]
+class ListParameters {}
