@@ -6,17 +6,24 @@
 
     <div class="card mb-4">
         <div class="card-body">
-            <form class="row g-2 align-items-end" data-validate-only novalidate>
-                <div class="col-6 col-md-3">
+            <form class="row g-2 align-items-end" data-validate-only data-filter-form novalidate>
+                <div class="col-6 col-md-4 col-xl">
                     <label class="form-label small" for="conversionsFilterFrom">From</label>
                     <input class="form-control" id="conversionsFilterFrom" type="date">
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-4 col-xl">
                     <label class="form-label small" for="conversionsFilterTo">To</label>
                     <input class="form-control" id="conversionsFilterTo" type="date" data-not-before="#conversionsFilterFrom" data-order-message="The end date must not be before the start date.">
                     <div class="invalid-feedback">Not before "From".</div>
                 </div>
-                <div class="col-8 col-md-4">
+                <div class="col-6 col-md-4 col-xl">
+                    <label class="form-label small" for="conversionsFilterMachine">Machine</label>
+                    <select class="form-select" id="conversionsFilterMachine">
+                        <option value="">All</option>
+                        <option value="3">Bag machine 1</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-4 col-xl">
                     <label class="form-label small" for="conversionsFilterProduct">Output product</label>
                     <select class="form-select" id="conversionsFilterProduct">
                         <option value="">All</option>
@@ -24,8 +31,18 @@
                         <option value="4">Waste bag 60 L</option>
                     </select>
                 </div>
-                <div class="col-4 col-md-2 d-grid">
-                    <button type="submit" class="btn btn-outline-primary"><i class="fa-solid fa-filter"></i><span class="visually-hidden">Filter</span></button>
+                <div class="col-12 col-md-4 col-xl">
+                    <label class="form-label small" for="conversionsFilterOperator">Operator</label>
+                    <select class="form-select" id="conversionsFilterOperator">
+                        <option value="">All</option>
+                        <option value="1">Demo Admin</option>
+                        <option value="2">Demo Operator</option>
+                        <option value="3">Former Operator</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-4 col-xl-12 d-flex gap-2 justify-content-end">
+                    <button type="reset" class="btn btn-outline-secondary d-none" data-filter-clear>Clear filters</button>
+                    <button type="submit" class="btn btn-outline-primary"><i class="fa-solid fa-filter me-1"></i>Filter</button>
                 </div>
             </form>
         </div>
@@ -37,12 +54,12 @@
             <table class="table table-hover align-middle mb-0">
                 <thead>
                     <tr>
-                        <th scope="col" class="ps-3">Date</th>
-                        <th scope="col" class="d-none d-lg-table-cell">Machine</th>
-                        <th scope="col" class="d-none d-md-table-cell">From</th>
-                        <th scope="col">To</th>
-                        <th scope="col" class="d-none d-sm-table-cell text-end">Bags</th>
-                        <th scope="col" class="d-none d-lg-table-cell text-end">Scrap</th>
+                        <th scope="col" class="ps-3" aria-sort="descending"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="started_at">Date <i class="fa-solid fa-sort-down fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-lg-table-cell"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="machine_name">Machine <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-md-table-cell"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="input_product_name">From <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="output_product_name">To <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-sm-table-cell text-end"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="bag_count">Bags <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-lg-table-cell text-end"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="scrap_kg">Scrap <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
                         <th scope="col" class="text-end pe-3"><span class="visually-hidden">Open</span></th>
                     </tr>
                 </thead>
@@ -67,6 +84,17 @@
                     </tr>
                 </tbody>
             </table>
+        </div>
+        <!-- Sorting and paging start working with the API (todo.md, commit 14). -->
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted" data-page-summary>1–2 of 2</span>
+            <nav aria-label="Pages">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item disabled"><button type="button" class="page-link" disabled>Previous</button></li>
+                    <li class="page-item active" aria-current="page"><span class="page-link">1</span></li>
+                    <li class="page-item disabled"><button type="button" class="page-link" disabled>Next</button></li>
+                </ul>
+            </nav>
         </div>
     </div>
 </div>

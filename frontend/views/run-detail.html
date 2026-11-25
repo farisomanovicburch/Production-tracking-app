@@ -40,20 +40,28 @@
                         <div class="card mb-4">
                             <div class="card-header">Time</div>
                             <div class="card-body row g-3">
-                                <div class="col-sm-4">
-                                    <label class="form-label" for="runDetailDate">Date</label>
-                                    <input class="form-control" id="runDetailDate" type="date" value="2026-10-22" required>
-                                    <div class="invalid-feedback">Choose the date.</div>
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="runDetailWarmup">Warm-up start <span class="text-muted">(optional)</span></label>
+                                    <input class="form-control" id="runDetailWarmup" type="datetime-local" value="2026-10-22T05:30">
                                 </div>
-                                <div class="col-6 col-sm-4">
+                                <div class="col-sm-6">
                                     <label class="form-label" for="runDetailStart">Start</label>
-                                    <input class="form-control" id="runDetailStart" type="time" value="06:00" required>
-                                    <div class="invalid-feedback">Enter the start time.</div>
+                                    <input class="form-control" id="runDetailStart" type="datetime-local" value="2026-10-22T06:00" required data-after="#runDetailWarmup" data-order-message="The run must start after the warm-up began.">
+                                    <div class="invalid-feedback">Enter the start, after the warm-up began.</div>
                                 </div>
-                                <div class="col-6 col-sm-4">
+                                <div class="col-sm-6">
+                                    <label class="form-label" for="runDetailStable">Stable from <span class="text-muted">(optional)</span></label>
+                                    <input class="form-control" id="runDetailStable" type="datetime-local" value="2026-10-22T06:50" data-after="#runDetailStart" data-order-message="The run becomes stable after it starts.">
+                                    <div class="invalid-feedback">After the start.</div>
+                                </div>
+                                <div class="col-sm-6">
                                     <label class="form-label" for="runDetailEnd">End</label>
-                                    <input class="form-control" id="runDetailEnd" type="time" value="14:00" required>
-                                    <div class="invalid-feedback">Enter the end time.</div>
+                                    <input class="form-control" id="runDetailEnd" type="datetime-local" value="2026-10-22T14:00" required data-after="#runDetailStart, #runDetailStable" data-order-message="The run must end after it started and became stable.">
+                                    <div class="invalid-feedback">Enter the end, after the start and the stable time.</div>
+                                </div>
+                                <div class="col-12">
+                                    <span class="text-muted">Duration:</span>
+                                    <output class="fw-semibold" data-duration-from="#runDetailStart" data-duration-to="#runDetailEnd">8 h 0 min</output>
                                 </div>
                             </div>
                         </div>
@@ -62,17 +70,17 @@
                             <div class="card-body row g-3">
                                 <div class="col-sm-4">
                                     <label class="form-label" for="runDetailParam1">Zone 1 temp. (°C)</label>
-                                    <input class="form-control" id="runDetailParam1" type="number" step="0.1" value="185" required>
+                                    <input class="form-control" id="runDetailParam1" type="number" step="0.001" value="185" required>
                                     <div class="invalid-feedback">Enter the value.</div>
                                 </div>
                                 <div class="col-sm-4">
                                     <label class="form-label" for="runDetailParam2">Screw speed (rpm)</label>
-                                    <input class="form-control" id="runDetailParam2" type="number" step="0.1" value="62" required>
+                                    <input class="form-control" id="runDetailParam2" type="number" step="0.001" value="62" required>
                                     <div class="invalid-feedback">Enter the value.</div>
                                 </div>
                                 <div class="col-sm-4">
                                     <label class="form-label" for="runDetailParam3">Haul-off (m/min)</label>
-                                    <input class="form-control" id="runDetailParam3" type="number" step="0.1" value="24.5" required>
+                                    <input class="form-control" id="runDetailParam3" type="number" step="0.001" value="24.5" required>
                                     <div class="invalid-feedback">Enter the value.</div>
                                 </div>
                             </div>
@@ -86,15 +94,15 @@
                                     <tbody>
                                         <tr>
                                             <td class="ps-3"><label for="runDetailMaterial1">LDPE granulate</label></td>
-                                            <td class="text-end pe-3"><div class="input-group input-group-sm ms-auto pt-amount"><input class="form-control text-end" id="runDetailMaterial1" type="number" min="0" step="0.1" value="940" required><span class="input-group-text">kg</span></div></td>
+                                            <td class="text-end pe-3"><div class="input-group input-group-sm ms-auto pt-amount"><input class="form-control text-end" id="runDetailMaterial1" type="number" min="0" step="0.001" value="940" required><span class="input-group-text">kg</span></div></td>
                                         </tr>
                                         <tr>
                                             <td class="ps-3"><label for="runDetailMaterial2">White masterbatch</label></td>
-                                            <td class="text-end pe-3"><div class="input-group input-group-sm ms-auto pt-amount"><input class="form-control text-end" id="runDetailMaterial2" type="number" min="0" step="0.1" value="50" required><span class="input-group-text">kg</span></div></td>
+                                            <td class="text-end pe-3"><div class="input-group input-group-sm ms-auto pt-amount"><input class="form-control text-end" id="runDetailMaterial2" type="number" min="0" step="0.001" value="50" required><span class="input-group-text">kg</span></div></td>
                                         </tr>
                                         <tr>
                                             <td class="ps-3"><label for="runDetailMaterial3">Slip additive</label></td>
-                                            <td class="text-end pe-3"><div class="input-group input-group-sm ms-auto pt-amount"><input class="form-control text-end" id="runDetailMaterial3" type="number" min="0" step="0.1" value="10" required><span class="input-group-text">kg</span></div></td>
+                                            <td class="text-end pe-3"><div class="input-group input-group-sm ms-auto pt-amount"><input class="form-control text-end" id="runDetailMaterial3" type="number" min="0" step="0.001" value="10" required><span class="input-group-text">kg</span></div></td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -104,24 +112,24 @@
                             <div class="card-header">Output</div>
                             <div class="card-body row g-3">
                                 <div class="col-sm-6">
-                                    <label class="form-label" for="runDetailOutputKg">Produced (kg)</label>
-                                    <input class="form-control" id="runDetailOutputKg" type="number" min="0" step="0.1" value="950" required>
+                                    <label class="form-label" for="runDetailOutputKg">Produced (<span data-unit>kg</span>)</label>
+                                    <input class="form-control" id="runDetailOutputKg" type="number" min="0" step="0.001" value="950" required>
                                     <div class="invalid-feedback">Enter 0 or more.</div>
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailScrapKg">Scrap (kg)</label>
-                                    <input class="form-control" id="runDetailScrapKg" type="number" min="0" step="0.1" value="50" required>
+                                    <input class="form-control" id="runDetailScrapKg" type="number" min="0" step="0.001" value="50" required>
                                     <div class="invalid-feedback">Enter 0 or more.</div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <label class="form-label" for="runDetailEnergyStart">Energy at start (kWh)</label>
-                                    <input class="form-control" id="runDetailEnergyStart" type="number" min="0" step="0.1" value="12000" required>
-                                    <div class="invalid-feedback">Enter the meter reading.</div>
+                                    <label class="form-label" for="runDetailNetWeight">Net per unit (kg)</label>
+                                    <input class="form-control" id="runDetailNetWeight" type="number" min="0.0001" step="0.0001">
+                                    <div class="invalid-feedback">Use a weight above 0.</div>
                                 </div>
                                 <div class="col-sm-6">
-                                    <label class="form-label" for="runDetailEnergyEnd">Energy at end (kWh)</label>
-                                    <input class="form-control" id="runDetailEnergyEnd" type="number" min="0" step="0.1" value="12480" required data-not-before="#runDetailEnergyStart" data-order-message="The end reading must not be lower than the start reading.">
-                                    <div class="invalid-feedback">Not lower than the start reading.</div>
+                                    <label class="form-label" for="runDetailGrossWeight">Gross per unit (kg)</label>
+                                    <input class="form-control" id="runDetailGrossWeight" type="number" min="0.0001" step="0.0001" data-not-before="#runDetailNetWeight" data-order-message="The gross weight must be at least the net weight.">
+                                    <div class="invalid-feedback">Above 0, and at least the net weight.</div>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label" for="runDetailNotes">Notes</label>

@@ -45,8 +45,8 @@
                             </div>
                             <div class="col-sm-6">
                                 <label class="form-label" for="maintenanceDetailEnd">Finished</label>
-                                <input class="form-control" id="maintenanceDetailEnd" type="datetime-local" value="2026-10-21T11:40" required data-not-before="#maintenanceDetailStart" data-order-message="The work cannot finish before it started.">
-                                <div class="invalid-feedback">Not before the start.</div>
+                                <input class="form-control" id="maintenanceDetailEnd" type="datetime-local" value="2026-10-21T11:40" required data-after="#maintenanceDetailStart" data-order-message="The work must finish after it started.">
+                                <div class="invalid-feedback">Enter the end, after the start.</div>
                             </div>
                             <div class="col-12">
                                 <label class="form-label" for="maintenanceDetailDescription">Work done</label>

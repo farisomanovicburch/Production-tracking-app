@@ -10,19 +10,19 @@
                     <h1 class="h3 text-center mb-4">Register</h1>
                     <form id="registerForm" novalidate>
                         <div class="form-floating mb-3">
-                            <input class="form-control" id="registerName" type="text" placeholder="Full name" autocomplete="name" required>
+                            <input class="form-control" id="registerName" type="text" placeholder="Full name" autocomplete="name" minlength="2" maxlength="100" required>
                             <label for="registerName">Full name</label>
                             <div class="invalid-feedback">Enter your name.</div>
                         </div>
                         <div class="form-floating mb-3">
-                            <input class="form-control" id="registerEmail" type="email" placeholder="Email" autocomplete="email" required>
+                            <input class="form-control" id="registerEmail" type="email" placeholder="Email" autocomplete="email" maxlength="255" required>
                             <label for="registerEmail">Email</label>
                             <div class="invalid-feedback">Enter a valid email address.</div>
                         </div>
                         <div class="form-floating mb-3">
-                            <input class="form-control" id="registerPassword" type="password" placeholder="Password" autocomplete="new-password" minlength="8" required>
+                            <input class="form-control" id="registerPassword" type="password" placeholder="Password" autocomplete="new-password" minlength="8" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}" required>
                             <label for="registerPassword">Password (at least 8 characters)</label>
-                            <div class="invalid-feedback">Use at least 8 characters.</div>
+                            <div class="invalid-feedback">Use at least 8 characters, with a letter and a number.</div>
                         </div>
                         <div class="form-floating mb-4">
                             <input class="form-control" id="registerPasswordConfirm" type="password" placeholder="Repeat password" autocomplete="new-password" required>

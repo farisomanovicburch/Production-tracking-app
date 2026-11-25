@@ -65,12 +65,12 @@
                     <p class="text-muted small">The materials and their shares are set on the recipe's Setup page.</p>
                     <div class="mb-3">
                         <label class="form-label" for="recipeName">Name</label>
-                        <input class="form-control" id="recipeName" type="text" maxlength="100" required>
+                        <input class="form-control" id="recipeName" type="text" minlength="2" maxlength="100" required>
                         <div class="invalid-feedback">Enter the recipe's name.</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="recipeNotes">Notes <span class="text-muted">(optional)</span></label>
-                        <textarea class="form-control" id="recipeNotes" rows="2" maxlength="500"></textarea>
+                        <textarea class="form-control" id="recipeNotes" rows="2" maxlength="255"></textarea>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" id="recipeActive" type="checkbox" checked>

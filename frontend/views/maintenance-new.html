@@ -29,13 +29,13 @@
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="maintenanceNewStart">Started</label>
-                        <input class="form-control" id="maintenanceNewStart" type="datetime-local" required>
+                        <input class="form-control" id="maintenanceNewStart" type="datetime-local" required data-copy-to="#maintenanceNewEnd">
                         <div class="invalid-feedback">Enter when the work started.</div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="maintenanceNewEnd">Finished</label>
-                        <input class="form-control" id="maintenanceNewEnd" type="datetime-local" required data-not-before="#maintenanceNewStart" data-order-message="The work cannot finish before it started.">
-                        <div class="invalid-feedback">Not before the start.</div>
+                        <input class="form-control" id="maintenanceNewEnd" type="datetime-local" required data-after="#maintenanceNewStart" data-order-message="The work must finish after it started.">
+                        <div class="invalid-feedback">Enter the end, after the start.</div>
                     </div>
                     <div class="col-12">
                         <label class="form-label" for="maintenanceNewDescription">Work done</label>

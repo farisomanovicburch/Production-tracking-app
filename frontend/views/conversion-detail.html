@@ -40,20 +40,19 @@
                         <div class="card mb-4">
                             <div class="card-header">Time</div>
                             <div class="card-body row g-3">
-                                <div class="col-sm-4">
-                                    <label class="form-label" for="conversionDetailDate">Date</label>
-                                    <input class="form-control" id="conversionDetailDate" type="date" value="2026-10-22" required>
-                                    <div class="invalid-feedback">Choose the date.</div>
-                                </div>
-                                <div class="col-6 col-sm-4">
+                                <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailStart">Start</label>
-                                    <input class="form-control" id="conversionDetailStart" type="time" value="08:00" required>
-                                    <div class="invalid-feedback">Enter the start time.</div>
+                                    <input class="form-control" id="conversionDetailStart" type="datetime-local" value="2026-10-22T08:00" required>
+                                    <div class="invalid-feedback">Enter the start.</div>
                                 </div>
-                                <div class="col-6 col-sm-4">
+                                <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailEnd">End</label>
-                                    <input class="form-control" id="conversionDetailEnd" type="time" value="12:00" required>
-                                    <div class="invalid-feedback">Enter the end time.</div>
+                                    <input class="form-control" id="conversionDetailEnd" type="datetime-local" value="2026-10-22T12:00" required data-after="#conversionDetailStart" data-order-message="The job must end after it started.">
+                                    <div class="invalid-feedback">Enter the end, after the start.</div>
+                                </div>
+                                <div class="col-12">
+                                    <span class="text-muted">Duration:</span>
+                                    <output class="fw-semibold" data-duration-from="#conversionDetailStart" data-duration-to="#conversionDetailEnd">4 h 0 min</output>
                                 </div>
                             </div>
                         </div>
@@ -62,17 +61,17 @@
                             <div class="card-body row g-3">
                                 <div class="col-sm-4">
                                     <label class="form-label" for="conversionDetailParam1">Weld time (s)</label>
-                                    <input class="form-control" id="conversionDetailParam1" type="number" min="0" step="0.01" value="0.45" required>
+                                    <input class="form-control" id="conversionDetailParam1" type="number" min="0" step="0.001" value="0.45" required>
                                     <div class="invalid-feedback">Enter the value.</div>
                                 </div>
                                 <div class="col-sm-4">
                                     <label class="form-label" for="conversionDetailParam2">Cooling time (s)</label>
-                                    <input class="form-control" id="conversionDetailParam2" type="number" min="0" step="0.01" value="0.30" required>
+                                    <input class="form-control" id="conversionDetailParam2" type="number" min="0" step="0.001" value="0.30" required>
                                     <div class="invalid-feedback">Enter the value.</div>
                                 </div>
                                 <div class="col-sm-4">
                                     <label class="form-label" for="conversionDetailParam3">Speed (bags/min)</label>
-                                    <input class="form-control" id="conversionDetailParam3" type="number" min="0" step="1" value="40" required>
+                                    <input class="form-control" id="conversionDetailParam3" type="number" min="0" step="0.001" value="40" required>
                                     <div class="invalid-feedback">Enter the value.</div>
                                 </div>
                             </div>
@@ -84,12 +83,12 @@
                             <div class="card-body row g-3">
                                 <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailInputKg">Input (kg)</label>
-                                    <input class="form-control" id="conversionDetailInputKg" type="number" min="0.1" step="0.1" value="1000" required data-not-before="#conversionDetailOutputKg" data-order-message="The input must be at least the output.">
+                                    <input class="form-control" id="conversionDetailInputKg" type="number" min="0.001" step="0.001" value="1000" required data-not-before="#conversionDetailOutputKg" data-order-message="The input must be at least the output.">
                                     <div class="invalid-feedback">Above 0, and at least the output.</div>
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailOutputKg">Output (kg)</label>
-                                    <input class="form-control" id="conversionDetailOutputKg" type="number" min="0" step="0.1" value="950" required>
+                                    <input class="form-control" id="conversionDetailOutputKg" type="number" min="0" step="0.001" value="950" required>
                                     <div class="invalid-feedback">Enter 0 or more.</div>
                                 </div>
                                 <div class="col-sm-6">
@@ -99,7 +98,7 @@
                                 </div>
                                 <div class="col-sm-6">
                                     <span class="form-label d-block">Scrap</span>
-                                    <output class="form-control-plaintext fw-semibold" data-scrap-from="#conversionDetailInputKg" data-scrap-minus="#conversionDetailOutputKg">50.0 kg</output>
+                                    <output class="form-control-plaintext fw-semibold" data-scrap-from="#conversionDetailInputKg" data-scrap-minus="#conversionDetailOutputKg">50.000 kg</output>
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label" for="conversionDetailNotes">Notes</label>

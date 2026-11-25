@@ -72,13 +72,15 @@ function bindValidatedForm(form, onValid) {
 }
 
 // reset() puts every field back to the value written in the HTML. It does not
-// touch custom errors (setCustomValidity) or red outlines, so those are cleared too.
+// touch custom errors (setCustomValidity) or red outlines, so those are cleared too,
+// and calculated texts (scrap, duration, unit) are worked out again.
 function resetForm(form) {
     form[0].reset();
     form.find('.was-validated').addBack().removeClass('was-validated');
     form.find('input, select, textarea').each(function () {
         this.setCustomValidity('');
     });
+    showCalculated(form);
 }
 
 // HTML has no attribute for "must equal another field", so the confirmation
@@ -110,6 +112,15 @@ $(document).on('show.bs.modal', '.modal', function (event) {
     if (title) {
         modal.find('.modal-title').text(title);
     }
+
+    // Some fields make sense in one of the two modes only: a starting stock when
+    // adding, a password that may stay empty when editing, a unit that can never
+    // change. A hidden field is disabled as well, or it could still block the form.
+    const editing = $(event.relatedTarget).data('modal-mode') === 'edit';
+    modal.find('[data-only-adding]').toggleClass('d-none', editing).find('input, select').prop('disabled', editing);
+    modal.find('[data-only-editing]').toggleClass('d-none', !editing);
+    modal.find('[data-required-adding]').prop('required', !editing);
+    modal.find('[data-locked-editing]').prop('disabled', editing);
 });
 
 // Until the API exists (M4) a valid dialog has nothing to save it to, so it just closes.
@@ -197,24 +208,62 @@ $(document).on('input', '[data-batch-total]', function () {
     const total = Number($(this).val());
 
     $(this).closest('form').find('[data-share]').each(function () {
-        $(this).val(total > 0 ? (total * $(this).data('share') / 100).toFixed(1) : '');
+        $(this).val(total > 0 ? (total * $(this).data('share') / 100).toFixed(3) : '');
     });
 });
 
-// A field with data-not-before="#otherField" may not be smaller than that
-// field: an end time before its start, a meter reading lower than the first
-// one, more output than input. Rechecked whenever anything in the form changes.
+// A field with data-not-before="#otherField" may not be smaller than that field
+// (gross weight, more output than input, a filter's "To"); one with data-after must
+// be strictly larger (an end time). data-after may name several fields. Empty fields
+// are not compared. Rechecked whenever anything in the form changes.
+// Dates and times compare correctly as text (2026-10-22T06:00), numbers do not.
 function checkFieldOrder(form) {
-    form.find('[data-not-before]').each(function () {
-        const earlier = $($(this).data('not-before')).val();
-        const later = $(this).val();
-        const isNumber = this.type === 'number';
-        const tooSmall = earlier !== '' && later !== '' &&
-            (isNumber ? Number(later) < Number(earlier) : later < earlier);
+    form.find('[data-not-before], [data-after]').each(function () {
+        const field = $(this);
+        const mustBeLarger = field.is('[data-after]');
+        const toValue = this.type === 'number' ? Number : String;
+        const later = field.val();
 
-        this.setCustomValidity(tooSmall ? $(this).data('order-message') : '');
+        const wrong = later !== '' && $(field.data('after') || field.data('not-before')).toArray().some(function (other) {
+            if (other.value === '') {
+                return false;
+            }
+            return mustBeLarger ? toValue(later) <= toValue(other.value) : toValue(later) < toValue(other.value);
+        });
+
+        this.setCustomValidity(wrong ? field.data('order-message') : '');
     });
 }
+
+// Shown, not checked: a night shift makes any length possible, so no rule could tell
+// a typing mistake from a long run. Reading "23 h 0 min" next to the field can.
+function showDuration(form) {
+    form.find('[data-duration-from]').each(function () {
+        const start = new Date($($(this).data('duration-from')).val());
+        const end = new Date($($(this).data('duration-to')).val());
+        const minutes = (end - start) / 60000;
+
+        $(this).text(minutes > 0 ? Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min' : '—');
+    });
+}
+
+// The unit of an amount is the unit of the chosen product (kg or pcs).
+function showUnit(form) {
+    form.find('[data-unit-from]').each(function () {
+        $(this).text($($(this).data('unit-from')).find(':selected').data('unit') || 'kg');
+    });
+}
+
+// Most runs end on the day they start, so an empty End takes over the start and only
+// its time has to be changed. On focusout and not on input: while the year is being
+// typed, the field already holds a complete date such as 0002-10-22.
+$(document).on('focusout', '[data-copy-to]', function () {
+    const target = $($(this).data('copy-to'));
+
+    if (target.val() === '') {
+        target.val($(this).val()).trigger('change');
+    }
+});
 
 // Scrap is never stored (decided for the ERD): it is input minus output.
 function showScrap(form) {
@@ -222,13 +271,37 @@ function showScrap(form) {
         const input = $($(this).data('scrap-from')).val();
         const output = $($(this).data('scrap-minus')).val();
 
-        $(this).text(input !== '' && output !== '' ? (Number(input) - Number(output)).toFixed(1) + ' kg' : '—');
+        $(this).text(input !== '' && output !== '' ? (Number(input) - Number(output)).toFixed(3) + ' kg' : '—');
     });
+}
+
+function showCalculated(form) {
+    showScrap(form);
+    showDuration(form);
+    showUnit(form);
 }
 
 $(document).on('input change', 'form', function () {
     checkFieldOrder($(this));
-    showScrap($(this));
+    showCalculated($(this));
+});
+
+// ---------- Filter forms ----------
+
+// "Clear filters" is only there while there is something to clear.
+$(document).on('input change', 'form[data-filter-form]', function () {
+    const anyFilter = $(this).find('input, select').toArray().some(function (field) {
+        return field.value !== '';
+    });
+    $(this).find('[data-filter-clear]').toggleClass('d-none', !anyFilter);
+});
+
+// The browser empties the fields itself; red outlines and custom errors stay behind.
+$(document).on('reset', 'form[data-filter-form]', function () {
+    $(this).removeClass('was-validated').find('[data-filter-clear]').addClass('d-none');
+    $(this).find('input').each(function () {
+        this.setCustomValidity('');
+    });
 });
 
 // ---------- Details pages: view, Edit, Cancel, Update ----------
@@ -336,9 +409,6 @@ recordViews.forEach(function (view) {
             });
             section.find('[data-wizard]').each(function () {
                 showWizardStep($(this), 0);
-            });
-            section.find('form').each(function () {
-                showScrap($(this));
             });
         }
     });

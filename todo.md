@@ -117,7 +117,7 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 8d | feat: users change their own name and password (PUT /auth/me for the name only, PUT /auth/me/password needs the current password) | 8 (identity from the token) | done |
 | 9 | feat: list filters, paging and sorting (item 15) | none (own design) | done |
 | 10 | feat: low-stock and role-aware dashboard endpoints (item 14) | 8 (the role-aware part) | done |
-| 11 | fix: sync the pages with the schema (items 8-11, checked at 360px) | none | |
+| 11 | fix: sync the pages with the schema (items 8-11, checked at 360px) | none | done |
 | 12 | feat: API client in js/services/, token storage, 401 to login, 403 message, login/register/logout connected (items 12, 16) | 10 | waits for lecture 10 (its code is already in the course repo) |
 | 13 | feat: master data pages connected (machines, products, materials, recipes, users), buttons by role | 10 | |
 | 14 | feat: runs, conversions and maintenance connected | 10 | |

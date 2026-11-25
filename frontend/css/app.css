@@ -76,6 +76,14 @@
   border-color: var(--pt-primary);
 }
 
+.pagination {
+  --bs-pagination-color: var(--pt-primary);
+  --bs-pagination-hover-color: var(--pt-primary-hover);
+  --bs-pagination-focus-color: var(--pt-primary-hover);
+  --bs-pagination-active-bg: var(--pt-primary);
+  --bs-pagination-active-border-color: var(--pt-primary);
+}
+
 .dropdown-menu {
   --bs-dropdown-link-active-bg: var(--pt-primary);
 }

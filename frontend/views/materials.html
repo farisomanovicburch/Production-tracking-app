@@ -33,7 +33,7 @@
                         <td class="d-none d-md-table-cell text-end text-nowrap">500 kg</td>
                         <td class="d-none d-sm-table-cell"><span class="badge text-bg-warning">Low</span></td>
                         <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
                             <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
                         </td>
                     </tr>
@@ -44,7 +44,7 @@
                         <td class="d-none d-md-table-cell text-end text-nowrap">400 kg</td>
                         <td class="d-none d-sm-table-cell"><span class="badge text-bg-success">OK</span></td>
                         <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
                             <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
                         </td>
                     </tr>
@@ -55,7 +55,7 @@
                         <td class="d-none d-md-table-cell text-end text-nowrap">50 kg</td>
                         <td class="d-none d-sm-table-cell"><span class="badge text-bg-warning">Low</span></td>
                         <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
                             <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
                         </td>
                     </tr>
@@ -66,7 +66,7 @@
                         <td class="d-none d-md-table-cell text-end text-muted">none</td>
                         <td class="d-none d-sm-table-cell"><span class="badge text-bg-light">No minimum</span></td>
                         <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
                             <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
                         </td>
                     </tr>
@@ -77,7 +77,7 @@
                         <td class="d-none d-md-table-cell text-end text-nowrap">25 kg</td>
                         <td class="d-none d-sm-table-cell"><span class="badge text-bg-danger">Out of stock</span></td>
                         <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
                             <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
                         </td>
                     </tr>
@@ -110,7 +110,7 @@
                     <div>
                         <label class="form-label" for="deliveryQuantity">Quantity</label>
                         <div class="input-group has-validation">
-                            <input class="form-control" id="deliveryQuantity" type="number" min="0.01" step="0.01" required>
+                            <input class="form-control" id="deliveryQuantity" type="number" min="0.001" step="0.001" required>
                             <span class="input-group-text">kg</span>
                             <div class="invalid-feedback">Enter an amount above 0.</div>
                         </div>
@@ -135,7 +135,7 @@
                     <div class="row g-3">
                         <div class="col-sm-8">
                             <label class="form-label" for="materialName">Name</label>
-                            <input class="form-control" id="materialName" type="text" maxlength="100" required>
+                            <input class="form-control" id="materialName" type="text" minlength="2" maxlength="100" required>
                             <div class="invalid-feedback">Enter the material's name.</div>
                         </div>
                         <div class="col-sm-4">
@@ -150,9 +150,21 @@
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label" for="materialMinStock">Minimum stock <span class="text-muted">(optional)</span></label>
-                            <input class="form-control" id="materialMinStock" type="number" min="0" step="0.01" aria-describedby="materialMinStockHelp">
+                            <input class="form-control" id="materialMinStock" type="number" min="0" step="0.001" aria-describedby="materialMinStockHelp">
                             <div class="invalid-feedback">Use 0 or more.</div>
                             <div class="form-text" id="materialMinStockHelp">Leave empty for no low-stock warning.</div>
+                        </div>
+                        <div class="col-12" data-only-adding>
+                            <label class="form-label" for="materialStock">Starting stock <span class="text-muted">(optional)</span></label>
+                            <input class="form-control" id="materialStock" type="number" min="0" step="0.001" aria-describedby="materialStockHelp">
+                            <div class="invalid-feedback">Use 0 or more.</div>
+                            <div class="form-text" id="materialStockHelp">What is on the shelf today. Later, only deliveries and runs change the stock.</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" id="materialActive" type="checkbox" checked>
+                                <label class="form-check-label" for="materialActive">Active</label>
+                            </div>
                         </div>
                     </div>
                 </div>
