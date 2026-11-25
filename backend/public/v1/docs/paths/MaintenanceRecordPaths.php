@@ -53,6 +53,7 @@ class MaintenanceRecordPaths
             new OA\Response(response: 200, description: 'The updated record', content: new OA\JsonContent(ref: '#/components/schemas/MaintenanceRecord')),
             new OA\Response(response: 400, description: 'Invalid data, wrong time order or unknown machine', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Maintenance record not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -66,6 +67,7 @@ class MaintenanceRecordPaths
         responses: [
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Maintenance record not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

@@ -4,7 +4,7 @@
  * The permission matrix of the API, route by route: the whole policy in one place, written as data so that tests can
  * sweep it. docs/permission-matrix.md is the same policy for people.
  *
- * Every route read out of rest/routes/*.php has to be in exactly one of the three lists (RoleMatrixTest). A route added
+ * Every route read out of rest/routes/*.php has to be in exactly one of the four lists (RoleMatrixTest). A route added
  * tomorrow therefore forces a decision about who may call it, instead of being allowed just because nobody wrote it
  * down. "Deny by default" cannot be enforced by the server alone: the matrix is what notices that a decision is missing.
  *
@@ -81,9 +81,18 @@ final class RoleMatrix
         'GET /weather',
     ];
 
-    // The work operators do: runs, conversions and maintenance, with the rows that belong to them.
-    public const EVERY_USER_WRITE = [
+    // Logging new work: every logged-in user may create a run, a conversion or a maintenance record. It is logged for the
+    // user in the token; a user_id in the body is ignored. Nobody owns it yet, so there is nothing to check.
+    public const EVERY_USER_CREATE = [
         'POST /production-runs',
+        'POST /conversion-runs',
+        'POST /maintenance-records',
+    ];
+
+    // Changing work that exists: every logged-in user may call these routes, but an operator only for rows that are
+    // theirs (the service answers 403 otherwise, see OwnershipRoutesTest); an admin may change any row. The rows under a
+    // run or a conversion (values, usages) belong to the user of that run or conversion.
+    public const OWNER_OR_ADMIN = [
         'PUT /production-runs/@id:[0-9]+',
         'DELETE /production-runs/@id:[0-9]+',
         'POST /production-runs/@id:[0-9]+/parameter-values',
@@ -93,14 +102,12 @@ final class RoleMatrix
         'PUT /material-usages/@id:[0-9]+',
         'DELETE /material-usages/@id:[0-9]+',
 
-        'POST /conversion-runs',
         'PUT /conversion-runs/@id:[0-9]+',
         'DELETE /conversion-runs/@id:[0-9]+',
         'POST /conversion-runs/@id:[0-9]+/parameter-values',
         'PUT /conversion-run-parameter-values/@id:[0-9]+',
         'DELETE /conversion-run-parameter-values/@id:[0-9]+',
 
-        'POST /maintenance-records',
         'PUT /maintenance-records/@id:[0-9]+',
         'DELETE /maintenance-records/@id:[0-9]+',
     ];

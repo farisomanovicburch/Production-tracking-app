@@ -79,6 +79,44 @@ final class SwaggerSecurityTest extends ApiTestCase
         $this->assertSame([], $problems);
     }
 
+    // The 403 of the owner check: an operator who changes a row that belongs to somebody else.
+    public function testEveryOwnershipRouteDocuments403WithTheErrorSchema(): void
+    {
+        $spec = $this->openApiDocument();
+
+        $problems = [];
+        foreach (RoleMatrix::OWNER_OR_ADMIN as $route) {
+            [$method, $pattern] = explode(' ', $route, 2);
+            $operation = $this->operationOf($spec, $method, $pattern);
+            if ($operation === null) {
+                $problems[] = "$route is not documented";
+            } elseif (!isset($operation['responses']['403'])) {
+                $problems[] = "$route does not document 403";
+            } elseif ($this->schemaOf($spec, $operation['responses']['403']) !== '#/components/schemas/Error') {
+                $problems[] = "$route documents 403 without the Error schema";
+            }
+        }
+
+        $this->assertSame([], $problems);
+    }
+
+    // A 403 is sent by RoleMiddleware and by the owner check only. A route that can be refused by neither must not
+    // promise one: Swagger UI would show a status the server never answers.
+    public function testNoOtherRouteDocuments403(): void
+    {
+        $spec = $this->openApiDocument();
+
+        $problems = [];
+        foreach (array_merge(RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_CREATE) as $route) {
+            [$method, $pattern] = explode(' ', $route, 2);
+            if (isset($this->operationOf($spec, $method, $pattern)['responses']['403'])) {
+                $problems[] = "$route documents 403, but no rule can refuse it";
+            }
+        }
+
+        $this->assertSame([], $problems);
+    }
+
     // Together with the test above this means the lock cannot be forgotten on a new path and cannot leak onto a public one.
     public function testOnlyTheThreePublicOperationsAreWithoutTheLock(): void
     {

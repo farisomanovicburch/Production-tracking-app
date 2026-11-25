@@ -27,6 +27,7 @@ class ConversionRunParameterValuePaths
             new OA\Response(response: 201, description: 'The created value', content: new OA\JsonContent(ref: '#/components/schemas/ConversionRunParameterValue')),
             new OA\Response(response: 400, description: 'Invalid data, or a parameter that is unknown, of another machine, deactivated, or already recorded', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Conversion run not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -42,6 +43,7 @@ class ConversionRunParameterValuePaths
             new OA\Response(response: 200, description: 'The updated value', content: new OA\JsonContent(ref: '#/components/schemas/ConversionRunParameterValue')),
             new OA\Response(response: 400, description: 'Missing or not a number', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Conversion parameter value not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -55,6 +57,7 @@ class ConversionRunParameterValuePaths
         responses: [
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Conversion parameter value not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

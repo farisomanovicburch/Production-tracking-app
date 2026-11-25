@@ -27,6 +27,7 @@ class MaterialUsagePaths
             new OA\Response(response: 201, description: 'The created usage', content: new OA\JsonContent(ref: '#/components/schemas/MaterialUsage')),
             new OA\Response(response: 400, description: 'Invalid data, unknown material, not in the recipe, already used, or not enough stock', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Production run not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -42,6 +43,7 @@ class MaterialUsagePaths
             new OA\Response(response: 200, description: 'The updated usage', content: new OA\JsonContent(ref: '#/components/schemas/MaterialUsage')),
             new OA\Response(response: 400, description: 'Invalid amount, or not enough stock for the increase', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Material usage not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -55,6 +57,7 @@ class MaterialUsagePaths
         responses: [
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Material usage not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

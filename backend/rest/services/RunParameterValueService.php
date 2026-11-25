@@ -63,6 +63,20 @@ class RunParameterValueService extends BaseService
         return $this->dao->getById($created['id']);
     }
 
+    // A value has no user of its own: it belongs to whoever logged the run it is part of.
+    protected function ownerIdOf($row)
+    {
+        return $this->getRun($row['production_run_id'])['user_id'];
+    }
+
+    // What the route calls. addToRun() stays without the check because ProductionRunService calls it for the values of
+    // a run it has just created for the same user.
+    public function addToRunIfOwner($runId, $value, array $currentUser)
+    {
+        $this->checkOwner($this->getRun($runId)['user_id'], $currentUser, 'production run');
+        return $this->addToRun($runId, $value);
+    }
+
     // The inherited add() would skip the run check, the allow-list and the parameter rules.
     public function add($value)
     {

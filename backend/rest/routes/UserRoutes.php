@@ -15,11 +15,12 @@ Flight::route('POST /users', function () {
     Flight::json(Flight::userService()->add(Flight::request()->data->getData()), 201);
 })->addMiddleware(new RoleMiddleware([Roles::ADMIN]));
 
+// An admin cannot delete, deactivate or demote their own account (400): the service needs to know who is asking.
 Flight::route('PUT /users/@id:[0-9]+', function ($id) {
-    Flight::json(Flight::userService()->update(Flight::request()->data->getData(), $id));
+    Flight::json(Flight::userService()->updateAs(Flight::request()->data->getData(), $id, Flight::get('user')));
 })->addMiddleware(new RoleMiddleware([Roles::ADMIN]));
 
 Flight::route('DELETE /users/@id:[0-9]+', function ($id) {
-    Flight::userService()->delete($id);
+    Flight::userService()->deleteAs($id, Flight::get('user'));
     Flight::json(['message' => 'User deleted.']);
 })->addMiddleware(new RoleMiddleware([Roles::ADMIN]));

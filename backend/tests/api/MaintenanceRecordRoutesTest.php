@@ -85,15 +85,16 @@ final class MaintenanceRecordRoutesTest extends ApiTestCase
         $this->assertDocumented('PUT', '/maintenance-records/{id}', 200);
     }
 
+    // The operator edits their own record (somebody else's is a 403, see OwnershipRoutesTest) and tries to hand it to the admin.
     public function testUpdateARecordDoesNotChangeWhoLoggedIt(): void
     {
-        $id = $this->createRecord();
         $operator = $this->tokenHeaderFor('operator@example.com', 'operator456');
+        $id = $this->request('POST', '/backend/maintenance-records', $this->recordBody(), null, $operator)['body']['id'];
 
-        $response = $this->request('PUT', "/backend/maintenance-records/$id", ['user_id' => 2, 'notes' => 'Edited by the operator'], null, $operator);
+        $response = $this->request('PUT', "/backend/maintenance-records/$id", ['user_id' => 1, 'notes' => 'Edited by the operator'], null, $operator);
 
         $this->assertSame(200, $response['status']);
-        $this->assertSame([1, 'Edited by the operator'], [$response['body']['user_id'], $response['body']['notes']]);
+        $this->assertSame([2, 'Edited by the operator'], [$response['body']['user_id'], $response['body']['notes']]);
     }
 
     public function testUpdateARecordWithTheEndBeforeTheStartIsABadRequest(): void

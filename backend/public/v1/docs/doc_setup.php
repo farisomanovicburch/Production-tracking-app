@@ -31,6 +31,12 @@ use OpenApi\Attributes as OA;
     description: 'Admins only: the token is valid, but the role of the account may not call this endpoint',
     content: new OA\JsonContent(ref: '#/components/schemas/Error')
 )]
+/* The 403 of the owner check; paths of runs, conversions and maintenance records (and the rows under them) point to it with new OA\Response(response: 403, ref: '#/components/responses/NotYours'). */
+#[OA\Response(
+    response: 'NotYours',
+    description: 'The row was logged by another user: only its owner or an admin may change it',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error')
+)]
 
 /* ---------- shared answers: must match what the error handler and the DELETE routes send ---------- */
 #[OA\Schema(

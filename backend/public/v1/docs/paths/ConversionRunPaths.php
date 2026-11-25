@@ -58,6 +58,7 @@ class ConversionRunPaths
             new OA\Response(response: 200, description: 'The updated conversion', content: new OA\JsonContent(ref: '#/components/schemas/ConversionRunWithDetails')),
             new OA\Response(response: 400, description: 'Invalid data, output above input or wrong time order', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Conversion run not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
@@ -71,6 +72,7 @@ class ConversionRunPaths
         responses: [
             new OA\Response(response: 200, description: 'Deleted', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'),
+            new OA\Response(response: 403, ref: '#/components/responses/NotYours'),
             new OA\Response(response: 404, description: 'Conversion run not found', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]

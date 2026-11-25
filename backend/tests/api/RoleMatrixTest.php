@@ -48,7 +48,7 @@ final class RoleMatrixTest extends ApiTestCase
     {
         $routes = $this->routesOfTheApi();
         $this->assertGreaterThan(60, count($routes), 'The route files were not read: this test would prove nothing.');
-        $listed = array_merge(RoleMatrix::ADMIN_ONLY, RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_WRITE);
+        $listed = array_merge(RoleMatrix::ADMIN_ONLY, RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_CREATE, RoleMatrix::OWNER_OR_ADMIN);
 
         $problems = [];
         foreach ($routes as $route) {
@@ -86,7 +86,7 @@ final class RoleMatrixTest extends ApiTestCase
     public function testAnAdminIsNeverRefused(): void
     {
         $problems = [];
-        foreach (array_merge(RoleMatrix::ADMIN_ONLY, RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_WRITE) as $route) {
+        foreach (array_merge(RoleMatrix::ADMIN_ONLY, RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_CREATE, RoleMatrix::OWNER_OR_ADMIN) as $route) {
             $status = $this->statusOf($route);
             if ($status === 401 || $status === 403) {
                 $problems[] = "$route answered $status to an admin";
@@ -101,7 +101,9 @@ final class RoleMatrixTest extends ApiTestCase
         $operator = $this->operatorHeaders();
 
         $problems = [];
-        foreach (array_merge(RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_WRITE) as $route) {
+        // The role is not the question on these routes. For the owned ones the id does not exist, so the answer is 404:
+        // a missing row is reported before ownership is looked at (OwnershipRoutesTest covers the 403 itself).
+        foreach (array_merge(RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_CREATE, RoleMatrix::OWNER_OR_ADMIN) as $route) {
             $status = $this->statusOf($route, $operator);
             if ($status === 401 || $status === 403) {
                 $problems[] = "$route answered $status to an operator";

@@ -15,11 +15,12 @@ Flight::route('POST /production-runs', function () {
 });
 
 // The run's own fields only; machine, product, recipe and user are locked, children have their own routes.
+// Only the user who logged the run, or an admin (403 for another operator); this holds for the delete as well.
 Flight::route('PUT /production-runs/@id:[0-9]+', function ($id) {
-    Flight::json(Flight::productionRunService()->update(Flight::request()->data->getData(), $id));
+    Flight::json(Flight::productionRunService()->updateIfOwner(Flight::request()->data->getData(), $id, Flight::get('user')));
 });
 
 Flight::route('DELETE /production-runs/@id:[0-9]+', function ($id) {
-    Flight::productionRunService()->delete($id);
+    Flight::productionRunService()->deleteIfOwner($id, Flight::get('user'));
     Flight::json(['message' => 'Production run deleted.']);
 });
