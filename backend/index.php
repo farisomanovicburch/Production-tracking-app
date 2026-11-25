@@ -68,7 +68,7 @@ Flight::route('GET /', function () {
 });
 
 // Public: a user who is not logged in has no token yet, so login and register must stay outside the group below.
-// (AuthRoutes.php also holds GET /auth/me, which puts AuthMiddleware on itself.)
+// (AuthRoutes.php also holds the /auth/me routes, which put AuthMiddleware on themselves.)
 require_once __DIR__ . '/rest/routes/AuthRoutes.php';
 
 // Protected: AuthMiddleware runs before every route in this group. A routes file added here is protected without

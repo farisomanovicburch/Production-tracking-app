@@ -12,9 +12,9 @@ use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 
 /*
- * Who is logged in: registering, logging in, and checking the token a client sends back. It is not an entity
- * service (there is no "auth" table, so no CRUD to inherit): the users table belongs to UserService, which register()
- * reuses so the password rules and the hashing live in one place.
+ * Who is logged in: registering, logging in, checking the token a client sends back, and what users change on their own
+ * account. It is not an entity service (there is no "auth" table, so no CRUD to inherit): the users table belongs to
+ * UserService, which saves every change so the rules and the hashing live in one place.
  */
 class AuthService
 {
@@ -45,13 +45,7 @@ class AuthService
 
     public function login($data)
     {
-        Validator::required($data, ['email', 'password']);
-        foreach (['email', 'password'] as $field) {
-            // JSON can send an array or a number, and strtolower() on that would crash (500) instead of answering 400.
-            if (!is_string($data[$field])) {
-                throw new ValidationException("Field '$field' must be text.");
-            }
-        }
+        $this->requireText($data, ['email', 'password']);
         $email = strtolower(trim($data['email']));
 
         // getByEmail() returns the hash: it is read here, compared, and never leaves this method.
@@ -102,6 +96,56 @@ class AuthService
             throw new UnauthorizedException('This account is deactivated.');
         }
         return $user;
+    }
+
+    /*
+     * $userId is the logged-in user's own id, from the token and never from the body. Only the name is taken out of
+     * $data: the email is the login name and role and is_active decide what the account may do, so those are changed by
+     * an admin (PUT /users/{id}).
+     */
+    public function updateProfile($data, $userId)
+    {
+        $this->requireText($data, ['full_name']);
+        return $this->userService->update($this->ownAccount($userId, ['full_name' => $data['full_name']]), $userId);
+    }
+
+    /*
+     * The token is not enough to change a password: somebody at an unlocked computer has the token, but does not know
+     * the current password. A wrong one is a 400 and not a 401, because the caller IS logged in: a 401 makes the
+     * frontend throw the user out to the login page.
+     */
+    public function changePassword($data, $userId)
+    {
+        $this->requireText($data, ['current_password', 'new_password']);
+
+        // getById() never returns the hash; like in login(), it is read here, compared, and never leaves this method.
+        $user = $this->userDao->getByEmail($this->userService->getById($userId)['email']);
+        if (!password_verify($data['current_password'], $user['password_hash'])) {
+            throw new ValidationException('The current password is wrong.');
+        }
+
+        // UserService checks the strength too, but would name the field "password", which this form does not have.
+        Validator::password($data['new_password'], 'new_password');
+        $this->userService->update($this->ownAccount($userId, ['password' => $data['new_password']]), $userId);
+    }
+
+    // UserService::update() wants the name and the email on every update, so what is not being changed is sent as it is.
+    private function ownAccount($userId, array $changes)
+    {
+        $user = $this->userService->getById($userId);
+        return $changes + ['full_name' => $user['full_name'], 'email' => $user['email']];
+    }
+
+    // JSON can send an array or a number, and strtolower() or password_verify() on that would crash (500) instead of
+    // answering 400.
+    private function requireText($data, array $fields)
+    {
+        Validator::required($data, $fields);
+        foreach ($fields as $field) {
+            if (!is_string($data[$field])) {
+                throw new ValidationException("Field '$field' must be text.");
+            }
+        }
     }
 
     // Anyone can read the payload (it is only encoded, not encrypted), so it holds no email, role or secret.

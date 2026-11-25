@@ -188,6 +188,116 @@ final class AuthRoutesTest extends ApiTestCase
         $this->assertSame('This account is deactivated.', $response['body']['error']);
     }
 
+    /* ---------- PUT /auth/me ---------- */
+
+    public function testUpdateMeAnswers200WithTheRenamedUser(): void
+    {
+        $token = $this->register('ME-NAME')['body']['token'];
+
+        $response = $this->request('PUT', '/backend/auth/me', ['full_name' => 'Renamed Over Http'], null, $this->bearer($token));
+
+        $this->assertSame(200, $response['status']);
+        $this->assertSame('Renamed Over Http', $response['body']['full_name']);
+        $this->assertSame('Renamed Over Http', $this->request('GET', '/backend/auth/me', null, null, $this->bearer($token))['body']['full_name']);
+        $this->assertDocumented('PUT', '/auth/me', 200);
+    }
+
+    // Whose account it is comes from the token. The body names another account and asks for more power; both are ignored.
+    public function testUpdateMeChangesOnlyTheAccountOfTheToken(): void
+    {
+        $victim = $this->register('ME-VICTIM')['body']['user'];
+        $caller = $this->register('ME-CALLER')['body'];
+
+        $this->request('PUT', '/backend/auth/me', [
+            'id' => $victim['id'], 'full_name' => 'Attacker', 'email' => $victim['email'], 'role' => 'admin', 'is_active' => false,
+        ], null, $this->bearer($caller['token']));
+
+        $this->assertSame($victim, $this->request('GET', "/backend/users/{$victim['id']}")['body']);
+        $this->assertSame(
+            array_merge($caller['user'], ['full_name' => 'Attacker']),
+            $this->request('GET', "/backend/users/{$caller['user']['id']}")['body']
+        );
+    }
+
+    public function testUpdateMeWithoutANameAnswers400(): void
+    {
+        $token = $this->register('ME-EMPTY')['body']['token'];
+
+        $response = $this->request('PUT', '/backend/auth/me', [], null, $this->bearer($token));
+
+        $this->assertSame(400, $response['status']);
+        $this->assertSame("Field 'full_name' is required.", $response['body']['error']);
+        $this->assertDocumented('PUT', '/auth/me', 400);
+    }
+
+    public function testUpdateMeWithoutATokenAnswers401(): void
+    {
+        $response = $this->requestWithoutToken('PUT', '/backend/auth/me', ['full_name' => 'Nobody']);
+
+        $this->assertSame(401, $response['status']);
+        $this->assertDocumented('PUT', '/auth/me', 401);
+    }
+
+    /* ---------- PUT /auth/me/password ---------- */
+
+    private function changePassword(string $token, array $body, ?string $baseUrl = null): array
+    {
+        return $this->request('PUT', '/backend/auth/me/password', $body, $baseUrl, $this->bearer($token));
+    }
+
+    private function loginStatus(string $email, string $password): int
+    {
+        return $this->request('POST', '/backend/auth/login', ['email' => $email, 'password' => $password])['status'];
+    }
+
+    public function testChangePasswordAnswers200AndOnlyTheNewPasswordLogsIn(): void
+    {
+        $registered = $this->register('PW-OK')['body'];
+
+        $response = $this->changePassword($registered['token'], ['current_password' => self::PASSWORD, 'new_password' => 'changed456']);
+
+        $this->assertSame(200, $response['status']);
+        $this->assertSame(['message' => 'Password changed.'], $response['body']);
+        $this->assertSame(200, $this->loginStatus($registered['user']['email'], 'changed456'));
+        $this->assertSame(401, $this->loginStatus($registered['user']['email'], self::PASSWORD));
+        $this->assertDocumented('PUT', '/auth/me/password', 200);
+    }
+
+    // 400, not 401: the token is fine. The frontend answers a 401 by sending the user to the login page, which would
+    // throw somebody out for a typing mistake.
+    public function testChangePasswordWithAWrongCurrentPasswordAnswers400(): void
+    {
+        $registered = $this->register('PW-WRONG')['body'];
+
+        $response = $this->changePassword($registered['token'], ['current_password' => 'wrong-pass1', 'new_password' => 'changed456']);
+
+        $this->assertSame(400, $response['status']);
+        $this->assertSame('The current password is wrong.', $response['body']['error']);
+        $this->assertSame(200, $this->loginStatus($registered['user']['email'], self::PASSWORD));
+        $this->assertDocumented('PUT', '/auth/me/password', 400);
+    }
+
+    public function testChangePasswordChangesOnlyTheAccountOfTheToken(): void
+    {
+        $victim = $this->register('PW-VICTIM')['body']['user'];
+        $caller = $this->register('PW-CALLER')['body'];
+
+        $this->changePassword($caller['token'], [
+            'id' => $victim['id'], 'email' => $victim['email'], 'current_password' => self::PASSWORD, 'new_password' => 'changed456',
+        ]);
+
+        $this->assertSame(200, $this->loginStatus($victim['email'], self::PASSWORD));
+        $this->assertSame(200, $this->loginStatus($caller['user']['email'], 'changed456'));
+    }
+
+    public function testChangePasswordWithoutATokenAnswers401(): void
+    {
+        $response = $this->requestWithoutToken('PUT', '/backend/auth/me/password', ['current_password' => self::PASSWORD, 'new_password' => 'changed456']);
+
+        $this->assertSame(401, $response['status']);
+        $this->assertDocumented('PUT', '/auth/me/password', 401);
+    }
+
     /* ---------- what reaches the logs ---------- */
 
     public function testALoginIsLoggedButNeitherThePasswordNorTheTokenIs(): void
@@ -229,6 +339,21 @@ final class AuthRoutesTest extends ApiTestCase
 
         $this->assertSame(400, $response['status']);
         $this->assertStringNotContainsString(' REGISTER ', $this->logText('info.log'));
+    }
+
+    public function testAPasswordChangeIsLoggedWithoutEitherPassword(): void
+    {
+        $server = self::startServer(['LOG_DIRECTORY' => $this->logFolder]);
+        $registered = $this->register('LOG-PW', [], $server)['body'];
+
+        $this->changePassword($registered['token'], ['current_password' => self::PASSWORD, 'new_password' => 'changed456'], $server);
+
+        $info = $this->logText('info.log');
+        $this->assertMatchesRegularExpression('/^' . self::TIME . ' INFO PUT \/auth\/me\/password 200 user=' . $registered['user']['id'] . ' role=operator \d+ms\r?$/m', $info);
+        foreach ([$info, $this->logText('error.log')] as $log) {
+            $this->assertStringNotContainsString(self::PASSWORD, $log);
+            $this->assertStringNotContainsString('changed456', $log);
+        }
     }
 
     public function testAFailedLoginIsLoggedWithTheEmailButNotThePassword(): void

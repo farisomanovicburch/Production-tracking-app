@@ -98,6 +98,19 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: 'ProfileInput',
+    required: ['full_name'],
+    properties: [new OA\Property(property: 'full_name', type: 'string', example: 'Demo Admin')]
+)]
+#[OA\Schema(
+    schema: 'PasswordChangeInput',
+    required: ['current_password', 'new_password'],
+    properties: [
+        new OA\Property(property: 'current_password', type: 'string', example: 'secret123'),
+        new OA\Property(property: 'new_password', type: 'string', example: 'changed456', description: 'At least 8 characters with a letter and a number.')
+    ]
+)]
+#[OA\Schema(
     schema: 'AuthResponse',
     properties: [
         new OA\Property(property: 'user', ref: '#/components/schemas/User'),

@@ -186,6 +186,122 @@ final class AuthServiceTest extends DatabaseTestCase
         $this->assertRejected(fn () => $this->service->login(['email' => self::EMAIL, 'password' => 12345678]), "Field 'password' must be text.");
     }
 
+    /* ---------- one's own profile ---------- */
+
+    public function testUpdateProfileChangesTheNameAndAnswersWithTheUser(): void
+    {
+        $user = $this->registeredUser();
+
+        $updated = $this->service->updateProfile(['full_name' => '  Renamed Tester '], $user['id']);
+
+        $this->assertSame('Renamed Tester', $updated['full_name']);
+        $this->assertSame('Renamed Tester', (new UserDao())->getById($user['id'])['full_name']);
+        $this->assertArrayNotHasKey('password_hash', $updated);
+    }
+
+    // The name is the only thing a user may change here. A role or is_active that got through would be a way to
+    // become an admin, and a password that got through would skip the check of the current one.
+    public function testUpdateProfileIgnoresEveryOtherField(): void
+    {
+        $user = $this->registeredUser();
+        $before = (new UserDao())->getByEmail(self::EMAIL);
+
+        $this->service->updateProfile([
+            'full_name' => 'Renamed Tester', 'email' => 'other@example.com', 'role' => 'admin', 'is_active' => false,
+            'password' => 'hacked1234', 'password_hash' => 'x', 'id' => 1,
+        ], $user['id']);
+
+        $after = (new UserDao())->getByEmail(self::EMAIL);
+        $this->assertSame(array_merge($before, ['full_name' => 'Renamed Tester']), $after);
+    }
+
+    public function testUpdateProfileRejectsANameThatIsMissingTooShortOrNotText(): void
+    {
+        $id = $this->registeredUser()['id'];
+
+        $this->assertRejected(fn () => $this->service->updateProfile([], $id), "Field 'full_name' is required.");
+        $this->assertRejected(fn () => $this->service->updateProfile(['full_name' => '   '], $id), "Field 'full_name' is required.");
+        $this->assertRejected(fn () => $this->service->updateProfile(['full_name' => 'A'], $id), "Field 'full_name' must be between 2 and 100 characters long.");
+        $this->assertRejected(fn () => $this->service->updateProfile(['full_name' => ['Ana']], $id), "Field 'full_name' must be text.");
+    }
+
+    /* ---------- one's own password ---------- */
+
+    private function passwordChange(array $overrides = []): array
+    {
+        return array_merge(['current_password' => self::PASSWORD, 'new_password' => 'changed456'], $overrides);
+    }
+
+    public function testChangePasswordReplacesTheOldPassword(): void
+    {
+        $user = $this->registeredUser();
+
+        $this->service->changePassword($this->passwordChange(), $user['id']);
+
+        $login = $this->service->login(['email' => self::EMAIL, 'password' => 'changed456']);
+        $this->assertSame($user['id'], $login['user']['id']);
+        $this->assertUnauthorized(
+            fn () => $this->service->login(['email' => self::EMAIL, 'password' => self::PASSWORD]),
+            'Invalid email or password.'
+        );
+    }
+
+    public function testChangePasswordChangesNothingElse(): void
+    {
+        $user = $this->registeredUser();
+
+        $this->service->changePassword(
+            $this->passwordChange(['full_name' => 'Renamed', 'email' => 'other@example.com', 'role' => 'admin', 'is_active' => false]),
+            $user['id']
+        );
+
+        $this->assertSame($user, (new UserDao())->getById($user['id']));
+    }
+
+    // A token alone must not be enough: somebody who sits down at an unlocked computer would own the account.
+    public function testChangePasswordWithAWrongCurrentPasswordIsRefused(): void
+    {
+        $user = $this->registeredUser();
+
+        $this->assertRejected(
+            fn () => $this->service->changePassword($this->passwordChange(['current_password' => 'wrong-pass1']), $user['id']),
+            'The current password is wrong.'
+        );
+
+        $this->assertSame($user['id'], $this->service->login(['email' => self::EMAIL, 'password' => self::PASSWORD])['user']['id']);
+    }
+
+    public function testChangePasswordRejectsAWeakNewPassword(): void
+    {
+        $user = $this->registeredUser();
+
+        $this->assertRejected(
+            fn () => $this->service->changePassword($this->passwordChange(['new_password' => 'abc']), $user['id']),
+            "Field 'new_password' must have at least 8 characters, including a letter and a number."
+        );
+
+        $this->assertSame($user['id'], $this->service->login(['email' => self::EMAIL, 'password' => self::PASSWORD])['user']['id']);
+    }
+
+    // UserService reads an empty password as "keep the current one", so an empty new password must not get that far:
+    // the answer would be "changed" while nothing changed.
+    public function testChangePasswordRequiresBothPasswords(): void
+    {
+        $id = $this->registeredUser()['id'];
+
+        $this->assertRejected(fn () => $this->service->changePassword(['new_password' => 'changed456'], $id), "Field 'current_password' is required.");
+        $this->assertRejected(fn () => $this->service->changePassword(['current_password' => self::PASSWORD], $id), "Field 'new_password' is required.");
+        $this->assertRejected(fn () => $this->service->changePassword($this->passwordChange(['new_password' => '']), $id), "Field 'new_password' is required.");
+    }
+
+    public function testChangePasswordRejectsPasswordsThatAreNotText(): void
+    {
+        $id = $this->registeredUser()['id'];
+
+        $this->assertRejected(fn () => $this->service->changePassword($this->passwordChange(['current_password' => ['x']]), $id), "Field 'current_password' must be text.");
+        $this->assertRejected(fn () => $this->service->changePassword($this->passwordChange(['new_password' => 12345678]), $id), "Field 'new_password' must be text.");
+    }
+
     /* ---------- what login writes to the logs ---------- */
 
     public function testASuccessfulLoginIsWrittenToInfoLogWithUserAndRole(): void

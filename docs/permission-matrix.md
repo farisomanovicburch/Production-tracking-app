@@ -32,7 +32,7 @@ until someone makes one) and **least privilege** (an operator never needs the li
 | Users (`/users`) | nothing: `403`, also for reading | create, read, update, delete |
 | Weather (`GET /weather`) | read | read |
 | `POST /auth/register`, `POST /auth/login` | public, no token | public, no token |
-| `GET /auth/me` | own account | own account |
+| `GET /auth/me`, `PUT /auth/me` (name only), `PUT /auth/me/password` | own account | own account |
 
 "read" means every `GET` of that resource. An operator reads other operators' runs on purpose: they are the
 reference for the next shift. The role of a user comes from the database on every request, not from the token, so
@@ -56,12 +56,20 @@ never a way to ask whether an id exists.
 An admin cannot delete, deactivate or demote their **own** account (`400`): the role is read from the database on
 every request, so a demotion counts at once, and the last admin could lock everybody out of user management. Another
 admin can still be demoted, deactivated or deleted. Their own name, email and password stay editable
-(`PUT /users/{id}`).
+(`PUT /users/{id}`, or `PUT /auth/me` for the name).
+
+## One's own account
+
+Every user changes their own name (`PUT /auth/me`) and password (`PUT /auth/me/password`). These addresses have no id:
+the account is the one in the token, so there is no other account to reach and no `403` to answer. An email, role or
+`is_active` in the body is ignored. Changing the password needs the current one; a wrong one is `400`, not `401`,
+because the caller is logged in. An admin sets anyone's password through `PUT /users/{id}` without knowing the old
+one (somebody has to help a user who forgot theirs).
 
 ## A new route needs a decision
 
-1. Put the route in one of the four lists of `RoleMatrix`: `ADMIN_ONLY`, `EVERY_USER_READ`, `EVERY_USER_CREATE` or
-   `OWNER_OR_ADMIN`.
+1. Put the route in one of the five lists of `RoleMatrix`: `ADMIN_ONLY`, `EVERY_USER_READ`, `EVERY_USER_CREATE`,
+   `OWNER_OR_ADMIN` or `OWN_ACCOUNT`.
 2. Admin-only: add `->addMiddleware(new RoleMiddleware([Roles::ADMIN]))` to the route and document the `403` with
    `new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly')`.
 3. Owner or admin: the route calls `updateIfOwner()`, `deleteIfOwner()` or the service's `...IfOwner()` method with

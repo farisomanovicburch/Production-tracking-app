@@ -35,7 +35,7 @@ final class SwaggerSecurityTest extends ApiTestCase
     public function testEveryRouteThatNeedsATokenShowsTheLockAndDocuments401(): void
     {
         $spec = $this->openApiDocument();
-        $routes = array_merge(self::protectedRoutePatterns(), [['GET', '/auth/me']]);
+        $routes = self::protectedRoutePatterns();
         $this->assertGreaterThan(60, count($routes), 'The route files were not read: this test would prove nothing.');
 
         $problems = [];
@@ -107,7 +107,7 @@ final class SwaggerSecurityTest extends ApiTestCase
         $spec = $this->openApiDocument();
 
         $problems = [];
-        foreach (array_merge(RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_CREATE) as $route) {
+        foreach (array_merge(RoleMatrix::EVERY_USER_READ, RoleMatrix::EVERY_USER_CREATE, RoleMatrix::OWN_ACCOUNT) as $route) {
             [$method, $pattern] = explode(' ', $route, 2);
             if (isset($this->operationOf($spec, $method, $pattern)['responses']['403'])) {
                 $problems[] = "$route documents 403, but no rule can refuse it";

@@ -4,7 +4,7 @@
  * The permission matrix of the API, route by route: the whole policy in one place, written as data so that tests can
  * sweep it. docs/permission-matrix.md is the same policy for people.
  *
- * Every route read out of rest/routes/*.php has to be in exactly one of the four lists (RoleMatrixTest). A route added
+ * Every route read out of rest/routes/*.php has to be in exactly one of the five lists (RoleMatrixTest). A route added
  * tomorrow therefore forces a decision about who may call it, instead of being allowed just because nobody wrote it
  * down. "Deny by default" cannot be enforced by the server alone: the matrix is what notices that a decision is missing.
  *
@@ -110,5 +110,13 @@ final class RoleMatrix
 
         'PUT /maintenance-records/@id:[0-9]+',
         'DELETE /maintenance-records/@id:[0-9]+',
+    ];
+
+    // One's own account. There is no id in the address: the account is the one in the token, so nobody can reach another
+    // user's, whatever their role, and there is nothing to refuse with a 403.
+    public const OWN_ACCOUNT = [
+        'GET /auth/me',
+        'PUT /auth/me',
+        'PUT /auth/me/password',
     ];
 }

@@ -54,4 +54,34 @@ class AuthPaths
         ]
     )]
     public function getAuthMe() {}
+
+    #[OA\Put(
+        path: '/auth/me',
+        tags: ['auth'],
+        security: [['bearerAuth' => []]],
+        summary: 'Change your own name',
+        description: 'The account is the one of the token. Only the name is read; an email, role or is_active in the body is ignored.',
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/ProfileInput')),
+        responses: [
+            new OA\Response(response: 200, description: 'The updated user', content: new OA\JsonContent(ref: '#/components/schemas/User')),
+            new OA\Response(response: 400, description: 'Name missing, not text, or not 2 to 100 characters long', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
+        ]
+    )]
+    public function putAuthMe() {}
+
+    #[OA\Put(
+        path: '/auth/me/password',
+        tags: ['auth'],
+        security: [['bearerAuth' => []]],
+        summary: 'Change your own password',
+        description: 'The account is the one of the token. The current password is asked for again. Tokens issued before the change stay valid until they expire.',
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/PasswordChangeInput')),
+        responses: [
+            new OA\Response(response: 200, description: 'Changed', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
+            new OA\Response(response: 400, description: 'A password is missing or not text, the current one is wrong, or the new one is too weak', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
+        ]
+    )]
+    public function putAuthMePassword() {}
 }

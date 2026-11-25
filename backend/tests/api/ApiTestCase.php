@@ -101,21 +101,23 @@ abstract class ApiTestCase extends TestCase
         return self::$openApi;
     }
 
+    private const PUBLIC_ROUTES = ['POST /auth/register', 'POST /auth/login'];
+
     /*
      * Every route that sits behind AuthMiddleware, read out of rest/routes/*.php so that a route added tomorrow is
-     * covered tomorrow. AuthRoutes.php is left out: login and register are public and /auth/me checks the token itself.
+     * covered tomorrow. Only login and register are left out, by name: the rest of AuthRoutes.php (/auth/me) puts
+     * AuthMiddleware on each route itself, which is exactly what somebody could forget.
      * @return array<int, array{0: string, 1: string}> e.g. ['GET', '/machines/@id:[0-9]+']
      */
     protected static function protectedRoutePatterns(): array
     {
         $routes = [];
         foreach (glob(dirname(__DIR__, 2) . '/rest/routes/*Routes.php') as $file) {
-            if (basename($file) === 'AuthRoutes.php') {
-                continue;
-            }
             preg_match_all("/Flight::route\('([A-Z]+) ([^']+)'/", file_get_contents($file), $found, PREG_SET_ORDER);
             foreach ($found as [, $method, $pattern]) {
-                $routes[] = [$method, $pattern];
+                if (!in_array("$method $pattern", self::PUBLIC_ROUTES, true)) {
+                    $routes[] = [$method, $pattern];
+                }
             }
         }
         return $routes;

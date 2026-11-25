@@ -120,8 +120,9 @@ An operator who calls an admin-only route gets `403`: that is every write to mac
 materials (deliveries included), recipes and users, and also reading the users. An operator changes
 or deletes only the runs, conversions and maintenance records they logged themselves (and the values
 and material usages under them): the row of somebody else answers `403`, while an admin may change
-any row. An admin cannot delete, deactivate or demote their own account (`400`). The route-by-route
-table is in [docs/permission-matrix.md](docs/permission-matrix.md).
+any row. An admin cannot delete, deactivate or demote their own account (`400`). Every user changes
+their own name and, by giving the current one, their own password; email and role are changed by an
+admin. The route-by-route table is in [docs/permission-matrix.md](docs/permission-matrix.md).
 
 Registering creates an active operator; the first admin account is created by the
 database script.
@@ -136,8 +137,8 @@ Test accounts (created by `database/production_tracker.sql`):
 
 ## REST API
 
-The backend is a REST API built with FlightPHP: 70 endpoints that create, read, update and
-delete the data of all 15 tables, plus the weather.
+The backend is a REST API built with FlightPHP: 75 endpoints that create, read, update and
+delete the data of all 15 tables, plus login, the own account and the weather.
 
 **Documentation:** Swagger UI at <http://localhost:8000/backend/public/v1/docs/> once the
 project runs locally (see [Running the project locally](#running-the-project-locally)).
@@ -146,6 +147,7 @@ sends real requests.
 
 | Resource | Endpoints |
 |---|---|
+| Login and own account | `POST /auth/register` · `POST /auth/login` · `GET, PUT /auth/me` · `PUT /auth/me/password` |
 | Users | `GET, POST /users` · `GET, PUT, DELETE /users/{id}` |
 | Machines | `GET, POST /machines` · `GET, PUT, DELETE /machines/{id}` |
 | Machine parameters | `GET, POST /machines/{id}/parameters` · `GET, PUT, DELETE /machine-parameters/{id}` |
