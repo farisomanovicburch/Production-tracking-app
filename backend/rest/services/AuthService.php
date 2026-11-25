@@ -37,6 +37,9 @@ class AuthService
         $account['role'] = Roles::OPERATOR;
 
         $user = $this->userService->add($account);
+        // After add(): a rejected registration throws before this line, so the log only holds accounts that exist.
+        // The role comes from the created user, not from $account, so the log shows what the database holds.
+        Logger::info("REGISTER user={$user['id']} role={$user['role']}");
         return ['user' => $user, 'token' => $this->createToken($user['id'])];
     }
 

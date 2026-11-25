@@ -210,7 +210,8 @@ final class AuthServiceTest extends DatabaseTestCase
         $errorLog = $this->logText('error.log');
         $this->assertMatchesRegularExpression('/^\[[\d-]+ [\d:]+\] ERROR LOGIN FAILED email=auth-test@example\.com?$/m', $errorLog);
         $this->assertStringNotContainsString('wrong-pass1', $errorLog);
-        $this->assertSame('', $this->logText('info.log'));
+        // Not '' any more: the setup registers a user, and registering writes a REGISTER line.
+        $this->assertStringNotContainsString(' LOGIN ', $this->logText('info.log'));
     }
 
     public function testARefusedDeactivatedLoginIsWrittenToErrorLogToo(): void
@@ -224,7 +225,7 @@ final class AuthServiceTest extends DatabaseTestCase
         );
 
         $this->assertMatchesRegularExpression('/ERROR LOGIN FAILED email=auth-test@example\.com account deactivated?$/m', $this->logText('error.log'));
-        $this->assertSame('', $this->logText('info.log'));
+        $this->assertStringNotContainsString(' LOGIN ', $this->logText('info.log'));
     }
 
     /* ---------- the token ---------- */

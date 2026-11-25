@@ -206,6 +206,31 @@ final class AuthRoutesTest extends ApiTestCase
         }
     }
 
+    public function testASuccessfulRegistrationIsLoggedButNeitherThePasswordNorTheTokenIs(): void
+    {
+        $server = self::startServer(['LOG_DIRECTORY' => $this->logFolder]);
+
+        // The client asks for admin on purpose: the line must show the role the account really got.
+        $registered = $this->register('LOG-REG', ['role' => 'admin'], $server)['body'];
+
+        $info = $this->logText('info.log');
+        $this->assertMatchesRegularExpression('/^' . self::TIME . ' INFO REGISTER user=' . $registered['user']['id'] . ' role=operator\r?$/m', $info);
+        foreach ([$info, $this->logText('error.log')] as $log) {
+            $this->assertStringNotContainsString(self::PASSWORD, $log);
+            $this->assertStringNotContainsString($registered['token'], $log);
+        }
+    }
+
+    public function testARejectedRegistrationLeavesNoRegisterLine(): void
+    {
+        $server = self::startServer(['LOG_DIRECTORY' => $this->logFolder]);
+
+        $response = $this->register('LOG-REG-BAD', ['password' => 'abc'], $server);
+
+        $this->assertSame(400, $response['status']);
+        $this->assertStringNotContainsString(' REGISTER ', $this->logText('info.log'));
+    }
+
     public function testAFailedLoginIsLoggedWithTheEmailButNotThePassword(): void
     {
         $server = self::startServer(['LOG_DIRECTORY' => $this->logFolder]);
