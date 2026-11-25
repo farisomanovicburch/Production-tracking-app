@@ -20,6 +20,40 @@ final class MaterialRoutesTest extends ApiTestCase
         $this->assertDocumented('GET', '/materials', 200);
     }
 
+    // For everybody: an operator can warn the admin, who may not be in the factory that day.
+    public function testAnOperatorCanReadTheLowStock(): void
+    {
+        $code = 'Route low stock';
+        $this->request('POST', '/backend/materials', ['name' => $code, 'stock_qty' => 5, 'min_stock_qty' => 50]);
+        $this->request('POST', '/backend/materials', ['name' => "$code not", 'stock_qty' => 60, 'min_stock_qty' => 50]);
+
+        $response = $this->request('GET', '/backend/materials/low-stock', null, null, $this->tokenHeaderFor('operator@example.com', 'operator456'));
+
+        $this->assertSame(200, $response['status']);
+        $byName = array_column($response['body'], null, 'name');
+        $this->assertSame(
+            ['5.000', '50.000', 'low'],
+            [$byName[$code]['stock_qty'] ?? null, $byName[$code]['min_stock_qty'] ?? null, $byName[$code]['stock_status'] ?? null]
+        );
+        $this->assertArrayNotHasKey("$code not", $byName);
+        $this->assertDocumented('GET', '/materials/low-stock', 200);
+    }
+
+    // Swagger must show the fields the answer really has.
+    public function testTheLowStockSchemaMatchesTheAnswer(): void
+    {
+        $this->request('POST', '/backend/materials', ['name' => 'Route low schema', 'stock_qty' => 0, 'min_stock_qty' => 50]);
+        $row = $this->request('GET', '/backend/materials/low-stock')['body'][0] ?? [];
+
+        $schemas = $this->openApiDocument()['components']['schemas'];
+        $documented = array_merge(
+            array_keys($schemas['Material']['properties']),
+            array_keys($schemas['LowStockMaterial']['allOf'][1]['properties'] ?? [])
+        );
+
+        $this->assertEqualsCanonicalizing($documented, array_keys($row));
+    }
+
     public function testGetOneMaterial(): void
     {
         $response = $this->request('GET', '/backend/materials/2');

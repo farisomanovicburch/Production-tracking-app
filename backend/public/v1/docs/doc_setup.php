@@ -266,6 +266,15 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: 'LowStockMaterial',
+    allOf: [
+        new OA\Schema(ref: '#/components/schemas/Material'),
+        new OA\Schema(properties: [
+            new OA\Property(property: 'stock_status', type: 'string', enum: ['out', 'low'], example: 'low', description: 'out: nothing left; low: at or below the minimum')
+        ])
+    ]
+)]
+#[OA\Schema(
     schema: 'Delivery',
     required: ['quantity_kg'],
     properties: [new OA\Property(property: 'quantity_kg', type: 'number', minimum: 0.001, example: 25.5, description: 'Added to the stock; more than 0')]

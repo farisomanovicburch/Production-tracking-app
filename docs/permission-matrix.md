@@ -25,7 +25,7 @@ only the names of the people whose rows they can see: `GET /operators`).
 |---|---|---|
 | Machines, machine parameters, machine products | read | create, read, update, delete |
 | Products | read | create, read, update, delete |
-| Materials, including deliveries (`PUT /materials/{id}/delivery`) | read | create, read, update, delete, record deliveries |
+| Materials, including low stock (`GET /materials/low-stock`) and deliveries (`PUT /materials/{id}/delivery`) | read | create, read, update, delete, record deliveries |
 | Recipes, recipe items, recipe products | read | create, read, update, delete |
 | Production runs, with their parameter values and material usages | read all, log runs, change or delete **their own** | everything |
 | Conversion runs, with their parameter values | read all, log conversions, change or delete **their own** | everything |

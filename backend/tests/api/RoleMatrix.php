@@ -66,6 +66,7 @@ final class RoleMatrix
         'GET /products/@id:[0-9]+',
         'GET /materials',
         'GET /materials/@id:[0-9]+',
+        'GET /materials/low-stock',
         'GET /recipes',
         'GET /recipes/@id:[0-9]+',
         'GET /recipes/@id:[0-9]+/items',

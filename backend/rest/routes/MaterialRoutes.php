@@ -7,6 +7,11 @@ Flight::route('GET /materials/@id:[0-9]+', function ($id) {
     Flight::json(Flight::materialService()->getById($id));
 });
 
+// For the dashboard. Open to operators too: they can warn the admin, who may not be in the factory that day.
+Flight::route('GET /materials/low-stock', function () {
+    Flight::json(Flight::materialService()->getLowStock());
+});
+
 Flight::route('POST /materials', function () {
     Flight::json(Flight::materialService()->add(Flight::request()->data->getData()), 201);
 })->addMiddleware(new RoleMiddleware([Roles::ADMIN]));

@@ -91,6 +91,10 @@ Every entry points at the place in the code, README or Swagger that shows the pr
 
 20. Give the app its own MySQL user before deployment (Milestone 5). Sonar is still skipped.
     - backend/config/config.example.php (database user and password placeholders)
+21. Index started_at on production_runs, conversion_runs and maintenance_records.
+    - Measured with 60,000 runs: a month's list 148 ms -> 2 ms, its count 29 ms -> 0.4 ms
+    - The first page without a filter stays slow (about 1.2 s): the joins undo the index order.
+      Give the lists a default date range, or find the ids of the page first and join only those.
 
 ## Milestone 4 commit plan
 
@@ -111,8 +115,8 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 8b | feat: ownership and self-protection (operators change only their own runs, conversions, maintenance records and the child rows under them; an admin cannot delete, deactivate or demote themselves) | 8 | done |
 | 8c | fix: log successful registrations | 7 | done |
 | 8d | feat: users change their own name and password (PUT /auth/me for the name only, PUT /auth/me/password needs the current password) | 8 (identity from the token) | done |
-| 9 | feat: list filters, paging and sorting (item 15) | none (own design) | |
-| 10 | feat: low-stock and role-aware dashboard endpoints (item 14) | 8 (the role-aware part) | |
+| 9 | feat: list filters, paging and sorting (item 15) | none (own design) | done |
+| 10 | feat: low-stock and role-aware dashboard endpoints (item 14) | 8 (the role-aware part) | done |
 | 11 | fix: sync the pages with the schema (items 8-11, checked at 360px) | none | |
 | 12 | feat: API client in js/services/, token storage, 401 to login, 403 message, login/register/logout connected (items 12, 16) | 10 | waits for lecture 10 (its code is already in the course repo) |
 | 13 | feat: master data pages connected (machines, products, materials, recipes, users), buttons by role | 10 | |

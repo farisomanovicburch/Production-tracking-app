@@ -144,6 +144,81 @@ final class MaterialServiceTest extends DatabaseTestCase
         $this->service->addDelivery(999999, ['quantity_kg' => '5']);
     }
 
+    /* ---------- low stock ---------- */
+
+    // The sample data has low materials of its own, so every check looks only at the ones this test created.
+    private function lowStock(): array
+    {
+        return array_values(array_filter($this->service->getLowStock(), fn (array $material) => str_starts_with($material['name'], 'Zz')));
+    }
+
+    private function addStock(string $name, $stock, $minimum, array $overrides = []): void
+    {
+        $this->addMaterial(['name' => "Zz $name", 'stock_qty' => $stock, 'min_stock_qty' => $minimum] + $overrides);
+    }
+
+    // "At the minimum" is already low: the warning should come before the shortage, not with it.
+    public function testAMaterialIsLowAtItsMinimumAndBelowButNotAbove(): void
+    {
+        $this->addStock('above', '100.001', 100);
+        $this->addStock('at', 100, 100);
+        $this->addStock('below', '99.999', 100);
+
+        $this->assertEqualsCanonicalizing(['Zz at', 'Zz below'], array_column($this->lowStock(), 'name'));
+    }
+
+    // Decimals must be compared as numbers: as text, "9" would be more than "100".
+    public function testStockIsComparedAsANumber(): void
+    {
+        $this->addStock('nine', 9, 100);
+        $this->addStock('hundred', 100, 9);
+
+        $this->assertSame(['Zz nine'], array_column($this->lowStock(), 'name'));
+    }
+
+    public function testAMaterialWithoutAMinimumIsNeverLowNotEvenWhenEmpty(): void
+    {
+        $this->addStock('no minimum', 0, null);
+
+        $this->assertSame([], $this->lowStock());
+    }
+
+    // Nobody orders a material that is no longer used.
+    public function testADeactivatedMaterialIsLeftOut(): void
+    {
+        $this->addStock('retired', 0, 100, ['is_active' => false]);
+
+        $this->assertSame([], $this->lowStock());
+    }
+
+    public function testTheStockStatusTellsEmptyFromLow(): void
+    {
+        $this->addStock('empty', 0, 100);
+        $this->addStock('a gram left', '0.001', 100);
+
+        $this->assertSame(
+            ['Zz empty' => 'out', 'Zz a gram left' => 'low'],
+            array_column($this->lowStock(), 'stock_status', 'name')
+        );
+    }
+
+    // 50 of 100 kg is more urgent than 90 of 100, and also than 400 of 500: the share of the minimum counts, not the kilograms.
+    public function testTheMostUrgentMaterialComesFirst(): void
+    {
+        $this->addStock('90 percent', 90, 100);
+        $this->addStock('empty B', 0, 10);
+        $this->addStock('80 percent', 400, 500);
+        $this->addStock('50 percent', 50, 100);
+        $this->addStock('empty A', 0, 1000);
+        // A minimum of 0 cannot be divided by; such a material is only listed when it is empty.
+        $this->addStock('empty C', 0, 0);
+
+        $this->assertSame(
+            ['Zz empty A', 'Zz empty B', 'Zz empty C', 'Zz 50 percent', 'Zz 80 percent', 'Zz 90 percent'],
+            array_column($this->lowStock(), 'name')
+        );
+    }
+
     /* ---------- delete ---------- */
 
     public function testDeleteOfAMaterialInARecipeAsksToDeactivateInstead(): void

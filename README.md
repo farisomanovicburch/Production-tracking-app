@@ -137,7 +137,7 @@ Test accounts (created by `database/production_tracker.sql`):
 
 ## REST API
 
-The backend is a REST API built with FlightPHP: 76 endpoints that create, read, update and
+The backend is a REST API built with FlightPHP: 77 endpoints that create, read, update and
 delete the data of all 15 tables, plus login, the own account and the weather.
 
 **Documentation:** Swagger UI at <http://localhost:8000/backend/public/v1/docs/> once the
@@ -153,7 +153,7 @@ sends real requests.
 | Machine parameters | `GET, POST /machines/{id}/parameters` · `GET, PUT, DELETE /machine-parameters/{id}` |
 | Machine products | `GET, POST /machines/{id}/products` · `DELETE /machine-products/{id}` |
 | Products | `GET, POST /products` · `GET, PUT, DELETE /products/{id}` |
-| Materials | `GET, POST /materials` · `GET, PUT, DELETE /materials/{id}` · `PUT /materials/{id}/delivery` |
+| Materials | `GET, POST /materials` · `GET /materials/low-stock` · `GET, PUT, DELETE /materials/{id}` · `PUT /materials/{id}/delivery` |
 | Recipes | `GET, POST /recipes` · `GET, PUT, DELETE /recipes/{id}` |
 | Recipe items | `GET, POST /recipes/{id}/items` · `PUT, DELETE /recipe-items/{id}` |
 | Recipe products | `GET, POST /recipes/{id}/products` · `PUT, DELETE /recipe-products/{id}` |

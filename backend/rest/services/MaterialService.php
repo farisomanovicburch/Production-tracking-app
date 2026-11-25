@@ -37,6 +37,11 @@ class MaterialService extends BaseService
         return parent::update($material, $id);
     }
 
+    public function getLowStock()
+    {
+        return $this->dao->getLowStock();
+    }
+
     public function addDelivery($id, $delivery)
     {
         $this->getById($id);
