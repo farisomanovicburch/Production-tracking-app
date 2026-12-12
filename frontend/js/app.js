@@ -369,7 +369,13 @@ const app = $.spapp({
 
 app.route({
     view: 'dashboard',
-    onReady: startDashboardClock
+    onCreate: DashboardPage.init,
+    onReady: function () {
+        startDashboardClock();
+        if (mayLoad('dashboard')) {
+            DashboardPage.load();
+        }
+    }
 });
 
 // Handlers are attached in onCreate, which runs once per view. In onReady,
