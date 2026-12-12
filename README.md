@@ -111,6 +111,10 @@ Relationships:
 - Every material answer carries a calculated `stock_status`: `none` (no minimum), `out`
   (nothing left), `low` (at or below the minimum) or `ok`. The materials page and the
   dashboard's low-stock list use the same rule.
+- Every recipe answer carries three calculated fields: `item_count` (its materials),
+  `total_percentage` (what their shares add up to, as `"100.00"`) and `is_complete` (1 when
+  the total is exactly 100, the condition for using the recipe in a run). The recipe pages
+  show them instead of working them out.
 
 ## Roles and test accounts
 

@@ -293,7 +293,10 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'id', type: 'integer', example: 4),
         new OA\Property(property: 'name', type: 'string', example: 'Blue film'),
         new OA\Property(property: 'notes', type: 'string', nullable: true, example: 'Mix the masterbatch first.'),
-        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1)
+        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1),
+        new OA\Property(property: 'item_count', type: 'integer', example: 3, description: 'Calculated, not stored: how many materials the recipe has'),
+        new OA\Property(property: 'total_percentage', type: 'string', example: '100.00', description: 'Calculated, not stored: what the shares of its materials add up to'),
+        new OA\Property(property: 'is_complete', type: 'integer', enum: [0, 1], example: 1, description: 'Calculated, not stored: 1 when the shares add up to exactly 100. Only such a recipe can be used in a production run')
     ]
 )]
 #[OA\Schema(

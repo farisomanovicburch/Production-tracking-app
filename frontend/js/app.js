@@ -433,7 +433,27 @@ app.route({
     }
 });
 
-const recordViews = ['run-detail', 'conversion-detail', 'maintenance-detail', 'recipe-setup'];
+app.route({
+    view: 'recipes',
+    onCreate: RecipesPage.init,
+    onReady: function () {
+        if (mayLoad('recipes')) {
+            RecipesPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'recipe-setup',
+    onCreate: RecipeSetupPage.init,
+    onReady: function () {
+        if (mayLoad('recipe-setup')) {
+            RecipeSetupPage.load();
+        }
+    }
+});
+
+const recordViews = ['run-detail', 'conversion-detail', 'maintenance-detail'];
 recordViews.forEach(function (view) {
     app.route({
         view: view,

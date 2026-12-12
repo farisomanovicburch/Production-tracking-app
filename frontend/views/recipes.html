@@ -6,7 +6,6 @@
         </button>
     </div>
 
-    <!-- Sample rows until the API is connected. -->
     <div class="card mb-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -18,37 +17,8 @@
                         <th scope="col" class="text-end pe-3">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td class="ps-3">Clear film</td>
-                        <td class="d-none d-sm-table-cell text-end">2</td>
-                        <td class="d-none d-md-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="#recipe-setup?id=1"><i class="fa-solid fa-sliders"></i><span class="d-none d-lg-inline ms-1">Setup</span></a>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#recipeModal" data-modal-title="Edit recipe" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">White film</td>
-                        <td class="d-none d-sm-table-cell text-end">3</td>
-                        <td class="d-none d-md-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="#recipe-setup?id=2"><i class="fa-solid fa-sliders"></i><span class="d-none d-lg-inline ms-1">Setup</span></a>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#recipeModal" data-modal-title="Edit recipe" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">Black waste-bag film</td>
-                        <td class="d-none d-sm-table-cell text-end">3</td>
-                        <td class="d-none d-md-table-cell"><span class="badge text-bg-secondary">Inactive</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="#recipe-setup?id=3"><i class="fa-solid fa-sliders"></i><span class="d-none d-lg-inline ms-1">Setup</span></a>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#recipeModal" data-modal-title="Edit recipe" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
+                <tbody id="recipesBody">
+                    <tr><td colspan="4" class="ps-3 text-muted">Loading…</td></tr>
                 </tbody>
             </table>
         </div>
@@ -56,12 +26,13 @@
 
     <div class="modal fade" id="recipeModal" tabindex="-1" aria-labelledby="recipeModalTitle" aria-hidden="true">
         <div class="modal-dialog">
-            <form class="modal-content" novalidate>
+            <form class="modal-content" data-connected novalidate>
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="recipeModalTitle">Add recipe</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="recipeError" role="alert"></div>
                     <p class="text-muted small">The materials and their shares are set on the recipe's Setup page.</p>
                     <div class="mb-3">
                         <label class="form-label" for="recipeName">Name</label>

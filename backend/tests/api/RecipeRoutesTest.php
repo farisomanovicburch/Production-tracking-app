@@ -29,6 +29,27 @@ final class RecipeRoutesTest extends ApiTestCase
         $this->assertDocumented('GET', '/recipes/{id}', 200);
     }
 
+    // White film (sample data): 94 + 5 + 1 percent.
+    public function testTheListAndOneRecipeTellTheirMaterialsAndTotal(): void
+    {
+        $fromList = array_column($this->request('GET', '/backend/recipes')['body'], null, 'id')[2];
+        $single = $this->request('GET', '/backend/recipes/2')['body'];
+
+        foreach ([$fromList, $single] as $recipe) {
+            $this->assertSame([3, '100.00', 1], [$recipe['item_count'], $recipe['total_percentage'], $recipe['is_complete']]);
+        }
+    }
+
+    // Swagger must show the fields the answers really have, for a list row and for a single recipe.
+    public function testTheRecipeSchemaMatchesTheAnswers(): void
+    {
+        $documented = array_keys($this->openApiDocument()['components']['schemas']['Recipe']['properties']);
+
+        $this->assertEqualsCanonicalizing($documented, array_keys($this->request('GET', '/backend/recipes')['body'][0]));
+        $this->assertEqualsCanonicalizing($documented, array_keys($this->request('GET', '/backend/recipes/2')['body']));
+        $this->assertEqualsCanonicalizing($documented, array_keys($this->createRecipeThroughTheApi('Route schema recipe')['body']));
+    }
+
     public function testGetAnUnknownRecipeIsNotFound(): void
     {
         $response = $this->request('GET', '/backend/recipes/999999');

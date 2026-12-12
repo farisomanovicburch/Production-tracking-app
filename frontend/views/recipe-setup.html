@@ -7,9 +7,9 @@
         <i class="fa-solid fa-triangle-exclamation me-1"></i>This recipe does not exist.
         <a class="alert-link" href="#recipes">Back to recipes</a>
     </div>
-    <!-- Sample recipe until the API is connected; every id shows the same recipe. -->
     <div data-record-content>
-        <p class="text-muted mb-4">Recipe #<span data-record-id></span> · <strong class="text-body">White film</strong></p>
+        <p class="text-muted mb-4">Recipe #<span data-record-id></span> · <strong class="text-body" id="setupRecipeName"></strong>
+            <span class="badge text-bg-secondary ms-1 d-none" id="setupRecipeInactive">Inactive</span></p>
         <div class="row">
             <div class="col-xl-7">
                 <div class="card mb-4">
@@ -23,52 +23,24 @@
                                     <th scope="col" class="text-end pe-3"><span class="visually-hidden">Actions</span></th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="ps-3">LDPE granulate</td>
-                                    <td class="text-end text-nowrap">94 %</td>
-                                    <td class="text-end pe-3 text-nowrap">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#recipeItemModal" data-modal-mode="edit" data-modal-title="Edit share" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="ps-3">White masterbatch</td>
-                                    <td class="text-end text-nowrap">5 %</td>
-                                    <td class="text-end pe-3 text-nowrap">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#recipeItemModal" data-modal-mode="edit" data-modal-title="Edit share" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td class="ps-3">Slip additive</td>
-                                    <td class="text-end text-nowrap">1 %</td>
-                                    <td class="text-end pe-3 text-nowrap">
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#recipeItemModal" data-modal-mode="edit" data-modal-title="Edit share" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button>
-                                    </td>
-                                </tr>
+                            <tbody id="recipeItemsBody">
+                                <tr><td colspan="3" class="ps-3 text-muted">Loading…</td></tr>
                             </tbody>
                             <tfoot>
                                 <tr class="fw-semibold">
                                     <td class="ps-3">Total</td>
-                                    <td class="text-end">100 %</td>
-                                    <td class="text-end pe-3"><span class="badge text-bg-success">Complete</span></td>
+                                    <td class="text-end text-nowrap" id="recipeTotal">—</td>
+                                    <td class="text-end pe-3"><span class="badge text-bg-secondary" id="recipeComplete">…</span></td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
                     <div class="card-footer">
-                        <form class="row g-2" id="recipeItemAddForm" data-inline-add novalidate>
+                        <form class="row g-2" id="recipeItemAddForm" data-inline-add data-connected novalidate>
                             <div class="col-sm-6">
                                 <label class="visually-hidden" for="recipeItemMaterial">Material</label>
                                 <select class="form-select" id="recipeItemMaterial" required>
                                     <option value="">Material…</option>
-                                    <option value="1">LDPE granulate</option>
-                                    <option value="2">HDPE granulate</option>
-                                    <option value="3">White masterbatch</option>
-                                    <option value="4">Black masterbatch</option>
-                                    <option value="5">Slip additive</option>
                                 </select>
                                 <div class="invalid-feedback">Choose a material.</div>
                             </div>
@@ -99,28 +71,17 @@
                                     <th scope="col" class="text-end pe-3"><span class="visually-hidden">Remove</span></th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="ps-3">LDPE film, white</td>
-                                    <td><span class="badge text-bg-primary">Default</span></td>
-                                    <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button></td>
-                                </tr>
-                                <tr>
-                                    <td class="ps-3">LDPE film, clear</td>
-                                    <td><button type="button" class="btn btn-sm btn-outline-secondary text-nowrap">Make default</button></td>
-                                    <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button></td>
-                                </tr>
+                            <tbody id="recipeProductsBody">
+                                <tr><td colspan="3" class="ps-3 text-muted">Loading…</td></tr>
                             </tbody>
                         </table>
                     </div>
                     <div class="card-footer">
-                        <form class="row g-2 align-items-center" id="recipeProductAddForm" data-inline-add novalidate>
+                        <form class="row g-2 align-items-center" id="recipeProductAddForm" data-inline-add data-connected novalidate>
                             <div class="col-sm-8 col-xl-12 col-xxl-8">
                                 <label class="visually-hidden" for="recipeProductProduct">Product</label>
                                 <select class="form-select" id="recipeProductProduct" required>
                                     <option value="">Product…</option>
-                                    <option value="1">LDPE film, clear</option>
-                                    <option value="2">LDPE film, white</option>
                                 </select>
                                 <div class="invalid-feedback">Choose a product.</div>
                             </div>
@@ -142,20 +103,16 @@
     </div>
     <div class="modal fade" id="recipeItemModal" tabindex="-1" aria-labelledby="recipeItemModalTitle" aria-hidden="true">
         <div class="modal-dialog">
-            <form class="modal-content" novalidate>
+            <form class="modal-content" data-connected novalidate>
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="recipeItemModalTitle">Edit share</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="recipeItemError" role="alert"></div>
                     <div class="mb-3">
                         <label class="form-label" for="recipeItemEditMaterial">Material</label>
                         <select class="form-select" id="recipeItemEditMaterial" required>
-                            <option value="1">LDPE granulate</option>
-                            <option value="2">HDPE granulate</option>
-                            <option value="3">White masterbatch</option>
-                            <option value="4">Black masterbatch</option>
-                            <option value="5">Slip additive</option>
                         </select>
                     </div>
                     <div>
