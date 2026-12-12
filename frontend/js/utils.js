@@ -75,6 +75,21 @@ const Utils = {
         field.value = value;
     },
 
+    // Fills a filter <select> with "All" and one option per row of an API list. The selection survives the
+    // refresh, so coming back to a page does not lose a filter. keep() lets a page leave some rows out.
+    fillFilterSelect: function (endpoint, selector, nameField, keep) {
+        RestClient.get(endpoint, function (rows) {
+            const select = $(selector);
+            const chosen = select.val();
+            select.html('<option value="">All</option>' + rows.filter(keep || function () {
+                return true;
+            }).map(function (row) {
+                return '<option value="' + Number(row.id) + '">' + Utils.escape(row[nameField]) + '</option>';
+            }).join(''));
+            select.val(chosen);
+        });
+    },
+
     // One confirmation dialog (in index.html) serves every delete in the app.
     // onConfirm runs only when the user presses the red button.
     confirm: function (message, onConfirm, buttonText) {

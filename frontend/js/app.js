@@ -496,7 +496,37 @@ app.route({
     }
 });
 
-const recordViews = ['conversion-detail', 'maintenance-detail'];
+app.route({
+    view: 'conversions',
+    onCreate: ConversionsPage.init,
+    onReady: function () {
+        if (mayLoad('conversions')) {
+            ConversionsPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'conversion-new',
+    onCreate: ConversionNewPage.init,
+    onReady: function () {
+        if (mayLoad('conversion-new')) {
+            ConversionNewPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'conversion-detail',
+    onCreate: ConversionDetailPage.init,
+    onReady: function () {
+        if (mayLoad('conversion-detail')) {
+            ConversionDetailPage.load();
+        }
+    }
+});
+
+const recordViews = ['maintenance-detail'];
 recordViews.forEach(function (view) {
     app.route({
         view: view,
@@ -510,7 +540,7 @@ recordViews.forEach(function (view) {
 });
 
 // A New page starts empty on every visit, the wizard on its first step.
-['conversion-new', 'maintenance-new'].forEach(function (view) {
+['maintenance-new'].forEach(function (view) {
     app.route({
         view: view,
         onReady: function () {

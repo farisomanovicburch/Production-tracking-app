@@ -54,24 +54,11 @@ const RunsPage = {
     // The three drop-downs. The selection survives the refresh, so coming back to the page does not lose a filter.
     loadChoices: function () {
         // Runs happen on extruders only; a conversion machine in the list would always answer "no runs".
-        RunsPage.fillSelect('machines', '#runsFilterMachine', 'name', function (machine) {
+        Utils.fillFilterSelect('machines', '#runsFilterMachine', 'name', function (machine) {
             return machine.machine_type === 'extrusion';
         });
-        RunsPage.fillSelect('products', '#runsFilterProduct', 'name');
+        Utils.fillFilterSelect('products', '#runsFilterProduct', 'name');
         // Only people who logged something, and only their names: all an operator may see (GET /operators).
-        RunsPage.fillSelect('operators', '#runsFilterOperator', 'full_name');
-    },
-
-    fillSelect: function (endpoint, selector, nameField, keep) {
-        RestClient.get(endpoint, function (rows) {
-            const select = $(selector);
-            const chosen = select.val();
-            select.html('<option value="">All</option>' + rows.filter(keep || function () {
-                return true;
-            }).map(function (row) {
-                return '<option value="' + Number(row.id) + '">' + Utils.escape(row[nameField]) + '</option>';
-            }).join(''));
-            select.val(chosen);
-        });
+        Utils.fillFilterSelect('operators', '#runsFilterOperator', 'full_name');
     }
 };
