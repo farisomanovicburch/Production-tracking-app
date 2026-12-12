@@ -3,9 +3,31 @@ require_once __DIR__ . '/BaseDao.php';
 
 class MaterialDao extends BaseDao
 {
+    /*
+     * The one rule for "how is this material's stock": none (no minimum, so no warning), out (nothing left), low (at
+     * or below the minimum) or ok. Every read and the low-stock list use this same text, so the materials page and
+     * the dashboard cannot disagree. A comparison with a NULL minimum is never true, hence the explicit first branch.
+     */
+    private const STOCK_STATUS = "CASE WHEN min_stock_qty IS NULL THEN 'none' WHEN stock_qty = 0 THEN 'out' "
+        . "WHEN stock_qty <= min_stock_qty THEN 'low' ELSE 'ok' END";
+
     public function __construct()
     {
         parent::__construct('materials', ['name', 'unit', 'supplier', 'stock_qty', 'min_stock_qty', 'is_active']);
+    }
+
+    // stock_status is computed, not a column: it is not in the writable list, and a save cannot set it.
+    public function getAll()
+    {
+        return $this->query('SELECT materials.*, ' . self::STOCK_STATUS . ' AS stock_status FROM materials ORDER BY id');
+    }
+
+    public function getById($id)
+    {
+        return $this->queryUnique(
+            'SELECT materials.*, ' . self::STOCK_STATUS . ' AS stock_status FROM materials WHERE id = :id',
+            ['id' => $id]
+        );
     }
 
     // Lets the service answer a duplicate name with a 400 before the UNIQUE index answers with a 500.
@@ -22,10 +44,10 @@ class MaterialDao extends BaseDao
     public function getLowStock()
     {
         return $this->query(
-            "SELECT materials.*, IF(stock_qty = 0, 'out', 'low') AS stock_status
+            'SELECT materials.*, ' . self::STOCK_STATUS . ' AS stock_status
              FROM materials
              WHERE is_active = 1 AND stock_qty <= min_stock_qty
-             ORDER BY COALESCE(stock_qty / min_stock_qty, 0), name"
+             ORDER BY COALESCE(stock_qty / min_stock_qty, 0), name'
         );
     }
 

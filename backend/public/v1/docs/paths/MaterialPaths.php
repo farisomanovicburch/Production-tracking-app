@@ -32,9 +32,9 @@ class MaterialPaths
         path: '/materials/low-stock',
         tags: ['materials'],
         summary: 'List the active materials at or below their minimum, most urgent first',
-        description: 'Empty materials come first, then the smallest share of the minimum. A material without a minimum is never low.',
+        description: 'Empty materials come first, then the smallest share of the minimum. A material without a minimum is never low. Each row has stock_status out or low.',
         responses: [
-            new OA\Response(response: 200, description: 'The low materials; an empty list when there are none', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/LowStockMaterial'))),
+            new OA\Response(response: 200, description: 'The low materials; an empty list when there are none', content: new OA\JsonContent(type: 'array', items: new OA\Items(ref: '#/components/schemas/Material'))),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
         ]
     )]

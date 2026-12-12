@@ -6,7 +6,6 @@
         </button>
     </div>
 
-    <!-- Sample rows until the API is connected. -->
     <div class="card mb-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -22,59 +21,9 @@
                         <th scope="col" class="text-end pe-3">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td class="ps-3 d-none d-sm-table-cell">P-100</td>
-                        <td class="ps-3 ps-sm-2">LDPE film, clear</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">1000 mm</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">50 µm</td>
-                        <td class="d-none d-lg-table-cell text-end">—</td>
-                        <td class="d-none d-lg-table-cell">kg</td>
-                        <td class="d-none d-lg-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#productModal" data-modal-mode="edit" data-modal-title="Edit product" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3 d-none d-sm-table-cell">P-110</td>
-                        <td class="ps-3 ps-sm-2">LDPE film, white</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">800 mm</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">40 µm</td>
-                        <td class="d-none d-lg-table-cell text-end">—</td>
-                        <td class="d-none d-lg-table-cell">kg</td>
-                        <td class="d-none d-lg-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#productModal" data-modal-mode="edit" data-modal-title="Edit product" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3 d-none d-sm-table-cell">P-200</td>
-                        <td class="ps-3 ps-sm-2">Carrier bag, white</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">300 mm</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">40 µm</td>
-                        <td class="d-none d-lg-table-cell text-end">—</td>
-                        <td class="d-none d-lg-table-cell">pcs</td>
-                        <td class="d-none d-lg-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#productModal" data-modal-mode="edit" data-modal-title="Edit product" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3 d-none d-sm-table-cell">P-210</td>
-                        <td class="ps-3 ps-sm-2">Waste bag 60 L</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">600 mm</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">30 µm</td>
-                        <td class="d-none d-lg-table-cell text-end">—</td>
-                        <td class="d-none d-lg-table-cell">pcs</td>
-                        <td class="d-none d-lg-table-cell"><span class="badge text-bg-secondary">Inactive</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#productModal" data-modal-mode="edit" data-modal-title="Edit product" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
+                <!-- Filled by products-page.js. -->
+                <tbody id="productsBody">
+                    <tr><td colspan="8" class="ps-3 text-muted">Loading…</td></tr>
                 </tbody>
             </table>
         </div>
@@ -82,12 +31,13 @@
 
     <div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalTitle" aria-hidden="true">
         <div class="modal-dialog">
-            <form class="modal-content" novalidate>
+            <form class="modal-content" data-connected novalidate>
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="productModalTitle">Add product</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="productError" role="alert"></div>
                     <div class="row g-3">
                         <div class="col-sm-4">
                             <label class="form-label" for="productCode">Code</label>

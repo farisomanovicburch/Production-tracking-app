@@ -413,6 +413,26 @@ app.route({
     }
 });
 
+app.route({
+    view: 'products',
+    onCreate: ProductsPage.init,
+    onReady: function () {
+        if (mayLoad('products')) {
+            ProductsPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'materials',
+    onCreate: MaterialsPage.init,
+    onReady: function () {
+        if (mayLoad('materials')) {
+            MaterialsPage.load();
+        }
+    }
+});
+
 const recordViews = ['run-detail', 'conversion-detail', 'maintenance-detail', 'recipe-setup'];
 recordViews.forEach(function (view) {
     app.route({

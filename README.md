@@ -108,6 +108,9 @@ Relationships:
 - Machines, products, materials, recipes and users are deactivated rather than deleted,
   so old runs keep pointing at what they used.
 - A material whose `min_stock_qty` is empty never shows a low-stock warning.
+- Every material answer carries a calculated `stock_status`: `none` (no minimum), `out`
+  (nothing left), `low` (at or below the minimum) or `ok`. The materials page and the
+  dashboard's low-stock list use the same rule.
 
 ## Roles and test accounts
 

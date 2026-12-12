@@ -38,6 +38,12 @@ const Utils = {
             .replace(/'/g, '&#39;');
     },
 
+    // An empty optional number field means "no value": null, which the backend stores as NULL.
+    // Sending "" would be rejected as a number, and 0 would be a value the user never typed.
+    numberOrNull: function (value) {
+        return value === '' ? null : Number(value);
+    },
+
     // One confirmation dialog (in index.html) serves every delete in the app.
     // onConfirm runs only when the user presses the red button.
     confirm: function (message, onConfirm, buttonText) {

@@ -11,7 +11,6 @@
         </div>
     </div>
 
-    <!-- Sample rows until the API is connected; they match the dashboard's low-stock card. -->
     <div class="card mb-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -25,62 +24,9 @@
                         <th scope="col" class="text-end pe-3">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td class="ps-3">LDPE granulate</td>
-                        <td class="d-none d-lg-table-cell">Supplier A</td>
-                        <td class="text-end text-nowrap">500 kg</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">500 kg</td>
-                        <td class="d-none d-sm-table-cell"><span class="badge text-bg-warning">Low</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">HDPE granulate</td>
-                        <td class="d-none d-lg-table-cell">Supplier A</td>
-                        <td class="text-end text-nowrap">1250 kg</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">400 kg</td>
-                        <td class="d-none d-sm-table-cell"><span class="badge text-bg-success">OK</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">White masterbatch</td>
-                        <td class="d-none d-lg-table-cell">Supplier B</td>
-                        <td class="text-end text-nowrap">18 kg</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">50 kg</td>
-                        <td class="d-none d-sm-table-cell"><span class="badge text-bg-warning">Low</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">Black masterbatch</td>
-                        <td class="d-none d-lg-table-cell">Supplier B</td>
-                        <td class="text-end text-nowrap">75 kg</td>
-                        <td class="d-none d-md-table-cell text-end text-muted">none</td>
-                        <td class="d-none d-sm-table-cell"><span class="badge text-bg-light">No minimum</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">Slip additive</td>
-                        <td class="d-none d-lg-table-cell">Supplier C</td>
-                        <td class="text-end text-nowrap">0 kg</td>
-                        <td class="d-none d-md-table-cell text-end text-nowrap">25 kg</td>
-                        <td class="d-none d-sm-table-cell"><span class="badge text-bg-danger">Out of stock</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#materialModal" data-modal-mode="edit" data-modal-title="Edit material" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
+                <!-- Filled by materials-page.js. -->
+                <tbody id="materialsBody">
+                    <tr><td colspan="6" class="ps-3 text-muted">Loading…</td></tr>
                 </tbody>
             </table>
         </div>
@@ -88,22 +34,18 @@
 
     <div class="modal fade" id="deliveryModal" tabindex="-1" aria-labelledby="deliveryModalTitle" aria-hidden="true">
         <div class="modal-dialog">
-            <form class="modal-content" novalidate>
+            <form class="modal-content" data-connected novalidate>
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="deliveryModalTitle">Add delivery</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="deliveryError" role="alert"></div>
                     <p class="text-muted small">The delivered amount is added to the material's stock.</p>
                     <div class="mb-3">
                         <label class="form-label" for="deliveryMaterial">Material</label>
                         <select class="form-select" id="deliveryMaterial" required>
                             <option value="">Choose…</option>
-                            <option value="1">LDPE granulate</option>
-                            <option value="2">HDPE granulate</option>
-                            <option value="3">White masterbatch</option>
-                            <option value="4">Black masterbatch</option>
-                            <option value="5">Slip additive</option>
                         </select>
                         <div class="invalid-feedback">Choose the delivered material.</div>
                     </div>
@@ -126,12 +68,13 @@
 
     <div class="modal fade" id="materialModal" tabindex="-1" aria-labelledby="materialModalTitle" aria-hidden="true">
         <div class="modal-dialog">
-            <form class="modal-content" novalidate>
+            <form class="modal-content" data-connected novalidate>
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="materialModalTitle">Add material</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="materialError" role="alert"></div>
                     <div class="row g-3">
                         <div class="col-sm-8">
                             <label class="form-label" for="materialName">Name</label>
@@ -140,7 +83,7 @@
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label" for="materialUnit">Unit</label>
-                            <select class="form-select" id="materialUnit" required>
+                            <select class="form-select" id="materialUnit" data-locked-editing required>
                                 <option value="kg">kg</option>
                             </select>
                         </div>

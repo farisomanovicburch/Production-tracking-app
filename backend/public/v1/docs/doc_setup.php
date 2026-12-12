@@ -262,16 +262,14 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'supplier', type: 'string', nullable: true, example: 'Supplier D'),
         new OA\Property(property: 'stock_qty', type: 'string', example: '250.000'),
         new OA\Property(property: 'min_stock_qty', type: 'string', nullable: true, example: '100.000'),
-        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1)
-    ]
-)]
-#[OA\Schema(
-    schema: 'LowStockMaterial',
-    allOf: [
-        new OA\Schema(ref: '#/components/schemas/Material'),
-        new OA\Schema(properties: [
-            new OA\Property(property: 'stock_status', type: 'string', enum: ['out', 'low'], example: 'low', description: 'out: nothing left; low: at or below the minimum')
-        ])
+        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1),
+        new OA\Property(
+            property: 'stock_status',
+            type: 'string',
+            enum: ['ok', 'low', 'out', 'none'],
+            example: 'low',
+            description: 'Calculated, not stored. none: no minimum (never a warning); out: nothing left; low: at or below the minimum; ok: above it'
+        )
     ]
 )]
 #[OA\Schema(
