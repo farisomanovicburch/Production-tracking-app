@@ -163,6 +163,14 @@ main#spapp > section {
   max-width: 8rem;
 }
 
+/* A long description in a table cell is cut with "…" instead of widening the table. */
+.pt-truncate {
+  max-width: 26rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- Roles ---------- */
 
 /* app.js puts role-admin on <body> for an admin. Everything marked admin-only stays

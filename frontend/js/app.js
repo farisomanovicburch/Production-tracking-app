@@ -526,33 +526,34 @@ app.route({
     }
 });
 
-const recordViews = ['maintenance-detail'];
-recordViews.forEach(function (view) {
-    app.route({
-        view: view,
-        onReady: function () {
-            showRecordOrMissing(view);
-            // Leaving a details page halfway through an edit must not leave
-            // it unlocked, or showing unsaved values, on the next visit.
-            lockEditForms($('#' + view));
+app.route({
+    view: 'maintenance',
+    onCreate: MaintenancePage.init,
+    onReady: function () {
+        if (mayLoad('maintenance')) {
+            MaintenancePage.load();
         }
-    });
+    }
 });
 
-// A New page starts empty on every visit, the wizard on its first step.
-['maintenance-new'].forEach(function (view) {
-    app.route({
-        view: view,
-        onReady: function () {
-            const section = $('#' + view);
-            section.find('form').each(function () {
-                resetForm($(this));
-            });
-            section.find('[data-wizard]').each(function () {
-                showWizardStep($(this), 0);
-            });
+app.route({
+    view: 'maintenance-new',
+    onCreate: MaintenanceNewPage.init,
+    onReady: function () {
+        if (mayLoad('maintenance-new')) {
+            MaintenanceNewPage.load();
         }
-    });
+    }
+});
+
+app.route({
+    view: 'maintenance-detail',
+    onCreate: MaintenanceDetailPage.init,
+    onReady: function () {
+        if (mayLoad('maintenance-detail')) {
+            MaintenanceDetailPage.load();
+        }
+    }
 });
 
 app.route({

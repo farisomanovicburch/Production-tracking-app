@@ -75,6 +75,16 @@ const Utils = {
         field.value = value;
     },
 
+    // The same for a <select>: it has no defaultValue, its default is the option marked selected in the HTML,
+    // so the loaded option is marked as the default one (defaultSelected) before it is chosen.
+    setSavedSelect: function (selector, value) {
+        const select = $(selector)[0];
+        Array.from(select.options).forEach(function (option) {
+            option.defaultSelected = option.value === String(value);
+        });
+        select.value = value;
+    },
+
     // Fills a filter <select> with "All" and one option per row of an API list. The selection survives the
     // refresh, so coming back to a page does not lose a filter. keep() lets a page leave some rows out.
     fillFilterSelect: function (endpoint, selector, nameField, keep) {

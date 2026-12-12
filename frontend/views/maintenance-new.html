@@ -6,15 +6,15 @@
 
     <div class="row">
         <div class="col-xl-8">
-            <form class="card mb-4" id="maintenanceNewForm" data-new-form data-after-save="maintenance" novalidate>
+            <form class="card mb-4" id="maintenanceNewForm" data-connected novalidate>
                 <div class="card-body row g-3">
+                    <div class="col-12 d-none" id="maintenanceNewErrorBox">
+                        <div class="alert alert-danger mb-0" id="maintenanceNewError" role="alert"></div>
+                    </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="maintenanceNewMachine">Machine</label>
                         <select class="form-select" id="maintenanceNewMachine" required>
                             <option value="">Choose…</option>
-                            <option value="1">Extruder 1</option>
-                            <option value="2">Extruder 2</option>
-                            <option value="3">Bag machine 1</option>
                         </select>
                         <div class="invalid-feedback">Choose the machine.</div>
                     </div>
@@ -48,7 +48,7 @@
                     </div>
                 </div>
                 <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span class="small text-muted">Logged by Demo Admin</span>
+                    <span class="small text-muted">Logged by <span data-user-name></span></span>
                     <button type="submit" class="btn btn-primary">Save</button>
                 </div>
             </form>
