@@ -123,8 +123,13 @@ $(document).on('show.bs.modal', '.modal', function (event) {
     modal.find('[data-locked-editing]').prop('disabled', editing);
 });
 
-// Until the API exists (M4) a valid dialog has nothing to save it to, so it just closes.
-$(document).on('submit', '.modal form', function (event) {
+// Stand-ins for the pages the API is not connected to yet. A connected form has
+// data-connected, and its page script decides what happens on submit: if these
+// handlers ran as well, the dialog would close and the form would clear before the
+// answer arrives. They are deleted when the last form is connected.
+
+// A valid dialog has nothing to save it to, so it just closes.
+$(document).on('submit', '.modal form:not([data-connected])', function (event) {
     event.preventDefault();
     const form = $(this);
 
@@ -134,8 +139,8 @@ $(document).on('submit', '.modal form', function (event) {
 });
 
 // The small "Add" forms under the tables on the setup pages: valid input is
-// cleared for the next entry (in M4 it is also added as a row).
-$(document).on('submit', 'form[data-inline-add]', function (event) {
+// cleared for the next entry.
+$(document).on('submit', 'form[data-inline-add]:not([data-connected])', function (event) {
     event.preventDefault();
     const form = $(this);
 
@@ -145,15 +150,15 @@ $(document).on('submit', 'form[data-inline-add]', function (event) {
 });
 
 // Filter and profile forms only validate for now. Without preventDefault a
-// submit would reload the whole app; filtering and saving arrive with the API (M4).
-$(document).on('submit', 'form[data-validate-only]', function (event) {
+// submit would reload the whole app.
+$(document).on('submit', 'form[data-validate-only]:not([data-connected])', function (event) {
     event.preventDefault();
     validateForm($(this));
 });
 
 // New run, conversion and maintenance: once valid, go back to the list the
-// record belongs to (data-after-save). In M4 the record is sent to the API first.
-$(document).on('submit', 'form[data-new-form]', function (event) {
+// record belongs to (data-after-save).
+$(document).on('submit', 'form[data-new-form]:not([data-connected])', function (event) {
     event.preventDefault();
     const form = $(this);
 
@@ -344,6 +349,16 @@ $(document).on('submit', 'form[data-edit-form]', function (event) {
     }
 });
 
+// Pages a logged-out user sees. They stand alone, without the top bar and sidebar.
+// Declared before the routes: app.run() below can open a page at once, and its
+// onReady already needs these lists.
+const authViews = ['login', 'register'];
+
+// Pages only admins open: the same ones the sidebar hides from operators. The backend
+// answers 403 to an operator's writes anyway; this keeps them out of pages that
+// would show nothing useful and would only fire requests that fail.
+const adminViews = ['users', 'machines', 'machine-setup', 'products', 'materials', 'recipes', 'recipe-setup'];
+
 const app = $.spapp({
     defaultView: 'dashboard',
     templateDir: 'views/',
@@ -375,7 +390,30 @@ app.route({
     }
 });
 
-const recordViews = ['run-detail', 'conversion-detail', 'maintenance-detail', 'machine-setup', 'recipe-setup'];
+// Handlers are bound once (onCreate); the data is loaded on every visit (onReady),
+// so a list is never older than the visit. mayLoad skips the request when the guard
+// below is about to send the user away anyway.
+app.route({
+    view: 'machines',
+    onCreate: MachinesPage.init,
+    onReady: function () {
+        if (mayLoad('machines')) {
+            MachinesPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'machine-setup',
+    onCreate: MachineSetupPage.init,
+    onReady: function () {
+        if (mayLoad('machine-setup')) {
+            MachineSetupPage.load();
+        }
+    }
+});
+
+const recordViews = ['run-detail', 'conversion-detail', 'maintenance-detail', 'recipe-setup'];
 recordViews.forEach(function (view) {
     app.route({
         view: view,
@@ -413,13 +451,10 @@ app.route({
 
 app.run();
 
-// Pages a logged-out user sees. They stand alone, without the top bar and sidebar.
-const authViews = ['login', 'register'];
-
-// Pages only admins open: the same ones the sidebar hides from operators. The backend
-// answers 403 to an operator's writes anyway; this keeps them out of pages that
-// would show nothing useful and would only fire requests that fail.
-const adminViews = ['users', 'machines', 'machine-setup', 'products', 'materials', 'recipes', 'recipe-setup'];
+// The rule itself, without the redirect: a logged-in user, and an admin for an admin page.
+function mayLoad(view) {
+    return Auth.isLoggedIn() && (!adminViews.includes(view) || Auth.isAdmin());
+}
 
 // Decides whether the user may see a page and, if not, sends them somewhere else.
 // This is UX, not security: the backend checks the token and the role on every request.
@@ -440,7 +475,7 @@ function canOpen(view) {
         return false;
     }
 
-    if (adminViews.includes(view) && !Auth.isAdmin()) {
+    if (!mayLoad(view)) {
         Utils.toast('You do not have permission to open this page.', 'danger');
         location.hash = '#dashboard';
         return false;
