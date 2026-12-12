@@ -293,10 +293,12 @@ $(document).on('input change', 'form', function () {
 
 // ---------- Filter forms ----------
 
-// "Clear filters" is only there while there is something to clear.
+// "Clear filters" is only there while there is something to clear: a field that differs from its
+// default (the list's own starting values, e.g. "from 30 days ago", are defaults, not filters).
+// A <select> has no defaultValue; its default is "All", the empty option.
 $(document).on('input change', 'form[data-filter-form]', function () {
     const anyFilter = $(this).find('input, select').toArray().some(function (field) {
-        return field.value !== '';
+        return field.value !== (field.defaultValue || '');
     });
     $(this).find('[data-filter-clear]').toggleClass('d-none', !anyFilter);
 });
@@ -339,7 +341,7 @@ $(document).on('click', '[data-edit-cancel]', function () {
 });
 
 // Until the API exists (M4), a valid Update only locks the form again.
-$(document).on('submit', 'form[data-edit-form]', function (event) {
+$(document).on('submit', 'form[data-edit-form]:not([data-connected])', function (event) {
     event.preventDefault();
     const form = $(this);
 
@@ -463,7 +465,38 @@ app.route({
     }
 });
 
-const recordViews = ['run-detail', 'conversion-detail', 'maintenance-detail'];
+app.route({
+    view: 'runs',
+    onCreate: RunsPage.init,
+    onReady: function () {
+        if (mayLoad('runs')) {
+            RunsPage.load();
+        }
+    }
+});
+
+// A New page starts empty on every visit, the wizard on its first step; the choices come from the API.
+app.route({
+    view: 'run-new',
+    onCreate: RunNewPage.init,
+    onReady: function () {
+        if (mayLoad('run-new')) {
+            RunNewPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'run-detail',
+    onCreate: RunDetailPage.init,
+    onReady: function () {
+        if (mayLoad('run-detail')) {
+            RunDetailPage.load();
+        }
+    }
+});
+
+const recordViews = ['conversion-detail', 'maintenance-detail'];
 recordViews.forEach(function (view) {
     app.route({
         view: view,
@@ -477,7 +510,7 @@ recordViews.forEach(function (view) {
 });
 
 // A New page starts empty on every visit, the wizard on its first step.
-['run-new', 'conversion-new', 'maintenance-new'].forEach(function (view) {
+['conversion-new', 'maintenance-new'].forEach(function (view) {
     app.route({
         view: view,
         onReady: function () {

@@ -44,6 +44,37 @@ const Utils = {
         return value === '' ? null : Number(value);
     },
 
+    // The API sends times as "2026-10-22 06:00:00". They are cut as text, never turned into a Date, so no
+    // time zone can move them: what the operator typed is what is shown.
+    formatDate: function (dateTime) {
+        return dateTime ? dateTime.slice(8, 10) + '.' + dateTime.slice(5, 7) + '.' + dateTime.slice(0, 4) : '';
+    },
+
+    formatDateTime: function (dateTime) {
+        return dateTime ? Utils.formatDate(dateTime) + ' ' + dateTime.slice(11, 16) : '';
+    },
+
+    // The value a <input type="datetime-local"> wants: "2026-10-22T06:00".
+    toInputValue: function (dateTime) {
+        return dateTime ? dateTime.slice(0, 16).replace(' ', 'T') : '';
+    },
+
+    // Today minus some days as "YYYY-MM-DD" in the browser's own calendar (a <input type="date"> value).
+    daysAgo: function (days) {
+        const day = new Date();
+        day.setDate(day.getDate() - days);
+        return day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0');
+    },
+
+    // Puts a saved value into a field AND makes it the field's default. Cancel on a details page calls
+    // form.reset(), which returns every field to its default: without this, Cancel would bring back
+    // whatever the HTML file said, not what was loaded from the API.
+    setSaved: function (selector, value) {
+        const field = $(selector)[0];
+        field.defaultValue = value;
+        field.value = value;
+    },
+
     // One confirmation dialog (in index.html) serves every delete in the app.
     // onConfirm runs only when the user presses the red button.
     confirm: function (message, onConfirm, buttonText) {

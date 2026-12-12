@@ -4,8 +4,7 @@
         <a class="btn btn-outline-secondary" href="#runs"><i class="fa-solid fa-arrow-left me-1"></i>Runs</a>
     </div>
 
-    <!-- Sample machines, products and recipe until the API is connected. -->
-    <form class="card mb-4" id="runNewForm" data-wizard data-new-form data-after-save="runs" novalidate>
+    <form class="card mb-4" id="runNewForm" data-wizard data-connected novalidate>
         <div class="card-header">
             <ol class="list-inline mb-0 small" data-wizard-progress>
                 <li class="list-inline-item me-3">1. Basics</li>
@@ -15,6 +14,7 @@
             </ol>
         </div>
         <div class="card-body">
+            <div class="alert alert-danger d-none" id="runNewError" role="alert"></div>
             <fieldset data-wizard-step>
                 <legend class="fs-5 mb-3">Basics</legend>
                 <div class="row g-3">
@@ -45,17 +45,13 @@
                         <label class="form-label" for="runNewMachine">Machine</label>
                         <select class="form-select" id="runNewMachine" required>
                             <option value="">Choose…</option>
-                            <option value="1">Extruder 1</option>
-                            <option value="2">Extruder 2</option>
                         </select>
                         <div class="invalid-feedback">Choose the extruder.</div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewProduct">Product</label>
                         <select class="form-select" id="runNewProduct" required>
-                            <option value="">Choose…</option>
-                            <option value="1" data-unit="kg">LDPE film, clear</option>
-                            <option value="2" data-unit="kg">LDPE film, white</option>
+                            <option value="">Choose a machine first…</option>
                         </select>
                         <div class="invalid-feedback">Choose what was made.</div>
                     </div>
@@ -68,9 +64,7 @@
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewRecipe">Recipe</label>
                         <select class="form-select" id="runNewRecipe" required>
-                            <option value="">Choose…</option>
-                            <option value="1">Clear film</option>
-                            <option value="2">White film</option>
+                            <option value="">Choose a product first…</option>
                         </select>
                         <div class="invalid-feedback">Choose the recipe.</div>
                     </div>
@@ -93,22 +87,8 @@
                                 <th scope="col" class="text-end">Used</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr>
-                                <td><label for="runNewMaterial1">LDPE granulate</label></td>
-                                <td class="text-end">94 %</td>
-                                <td class="text-end"><input class="form-control form-control-sm text-end ms-auto pt-amount" id="runNewMaterial1" type="number" min="0" step="0.001" required data-share="94"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="runNewMaterial2">White masterbatch</label></td>
-                                <td class="text-end">5 %</td>
-                                <td class="text-end"><input class="form-control form-control-sm text-end ms-auto pt-amount" id="runNewMaterial2" type="number" min="0" step="0.001" required data-share="5"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="runNewMaterial3">Slip additive</label></td>
-                                <td class="text-end">1 %</td>
-                                <td class="text-end"><input class="form-control form-control-sm text-end ms-auto pt-amount" id="runNewMaterial3" type="number" min="0" step="0.001" required data-share="1"></td>
-                            </tr>
+                        <tbody id="runNewMaterialsBody">
+                            <tr><td colspan="3" class="text-muted">Choose a recipe to see its materials.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -116,22 +96,8 @@
 
             <fieldset class="d-none" data-wizard-step>
                 <legend class="fs-5 mb-3">Machine parameters</legend>
-                <div class="row g-3">
-                    <div class="col-sm-4">
-                        <label class="form-label" for="runNewParam1">Zone 1 temperature (°C)</label>
-                        <input class="form-control" id="runNewParam1" type="number" step="0.001" required>
-                        <div class="invalid-feedback">Enter the value.</div>
-                    </div>
-                    <div class="col-sm-4">
-                        <label class="form-label" for="runNewParam2">Screw speed (rpm)</label>
-                        <input class="form-control" id="runNewParam2" type="number" step="0.001" required>
-                        <div class="invalid-feedback">Enter the value.</div>
-                    </div>
-                    <div class="col-sm-4">
-                        <label class="form-label" for="runNewParam3">Haul-off speed (m/min)</label>
-                        <input class="form-control" id="runNewParam3" type="number" step="0.001" required>
-                        <div class="invalid-feedback">Enter the value.</div>
-                    </div>
+                <div class="row g-3" id="runNewParameters">
+                    <p class="text-muted mb-0">Choose a machine to see its parameters.</p>
                 </div>
             </fieldset>
 
@@ -179,7 +145,7 @@
             </fieldset>
         </div>
         <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span class="small text-muted">Logged by Demo Admin</span>
+            <span class="small text-muted">Logged by <span data-user-name></span></span>
             <div class="d-flex gap-2 ms-auto">
                 <button type="button" class="btn btn-outline-secondary d-none" data-wizard-back>Back</button>
                 <button type="button" class="btn btn-primary" data-wizard-next>Next</button>
