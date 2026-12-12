@@ -118,7 +118,7 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 9 | feat: list filters, paging and sorting (item 15) | none (own design) | done |
 | 10 | feat: low-stock and role-aware dashboard endpoints (item 14) | 8 (the role-aware part) | done |
 | 11 | fix: sync the pages with the schema (items 8-11, checked at 360px) | none | done |
-| 12 | feat: API client in js/services/, token storage, 401 to login, 403 message, login/register/logout connected (items 12, 16) | 10 | waits for lecture 10 (its code is already in the course repo) |
+| 12 | feat: API client in js/services/, token storage, 401 to login, 403 message, login/register/logout connected (items 12, 16) | 10 | done |
 | 13 | feat: master data pages connected (machines, products, materials, recipes, users), buttons by role | 10 | |
 | 14 | feat: runs, conversions and maintenance connected | 10 | |
 | 15 | feat: dashboard, weather card and profile connected (items 13, 14) | 10 | |

@@ -359,14 +359,9 @@ app.route({
 // which runs on every visit, each visit would add another handler and one
 // click would submit the form several times. The form is cleared on every
 // visit instead, so Logout never shows the previous user's email.
-// Until the backend exists (M4), a valid form only moves to the next page.
 app.route({
     view: 'login',
-    onCreate: function () {
-        bindValidatedForm($('#loginForm'), function () {
-            location.hash = 'dashboard';
-        });
-    },
+    onCreate: LoginPage.init,
     onReady: function () {
         resetForm($('#loginForm'));
     }
@@ -374,12 +369,7 @@ app.route({
 
 app.route({
     view: 'register',
-    onCreate: function () {
-        requireMatchingPasswords($('#registerPassword'), $('#registerPasswordConfirm'));
-        bindValidatedForm($('#registerForm'), function () {
-            location.hash = 'login';
-        });
-    },
+    onCreate: RegisterPage.init,
     onReady: function () {
         resetForm($('#registerForm'));
     }
@@ -426,6 +416,39 @@ app.run();
 // Pages a logged-out user sees. They stand alone, without the top bar and sidebar.
 const authViews = ['login', 'register'];
 
+// Pages only admins open: the same ones the sidebar hides from operators. The backend
+// answers 403 to an operator's writes anyway; this keeps them out of pages that
+// would show nothing useful and would only fire requests that fail.
+const adminViews = ['users', 'machines', 'machine-setup', 'products', 'materials', 'recipes', 'recipe-setup'];
+
+// Decides whether the user may see a page and, if not, sends them somewhere else.
+// This is UX, not security: the backend checks the token and the role on every request.
+function canOpen(view) {
+    const loggedIn = Auth.isLoggedIn();
+
+    if (authViews.includes(view)) {
+        // Someone who is logged in has no use for the login and register pages.
+        if (loggedIn) {
+            location.hash = '#dashboard';
+            return false;
+        }
+        return true;
+    }
+
+    if (!loggedIn) {
+        location.hash = '#login';
+        return false;
+    }
+
+    if (adminViews.includes(view) && !Auth.isAdmin()) {
+        Utils.toast('You do not have permission to open this page.', 'danger');
+        location.hash = '#dashboard';
+        return false;
+    }
+
+    return true;
+}
+
 // Pages with no sidebar item of their own light up the item of their area.
 // A page in neither list nor the sidebar (profile, not-found) lights up nothing.
 const sidebarAreaOf = {
@@ -471,8 +494,31 @@ function closeOpenDialogs() {
     });
 }
 
+// The role class lets CSS hide what the user may not use (.admin-only), and the
+// name in the top bar comes from the stored user. Text goes in with .text(), so a
+// name containing HTML is shown as characters and never run.
+function showUser() {
+    const user = Auth.isLoggedIn() ? Auth.getUser() : null;
+
+    $('body').toggleClass('role-admin', Auth.isAdmin());
+    $('[data-user-name]').text(user ? user.full_name : '');
+}
+
+// The link has href="#login" only so it looks like a link: the token must be
+// removed first, or the login page would redirect straight back (canOpen).
+$(document).on('click', '[data-logout]', function (event) {
+    event.preventDefault();
+    Auth.logout();
+    Utils.toast('You have been logged out.', 'info');
+});
+
 function updateShell() {
     const view = currentView();
+    // A redirect changes the hash, which runs updateShell again for the page the user lands on.
+    if (!canOpen(view)) {
+        return;
+    }
+    showUser();
     highlightSidebar(view);
     toggleAuthLayout(view);
     closeOpenDialogs();
@@ -483,3 +529,15 @@ function updateShell() {
 // which is shown without a hashchange when the address already has a hash.
 window.addEventListener('hashchange', updateShell);
 updateShell();
+
+// The user saved at login can be out of date: an admin may have changed the name
+// or the role since. The backend always reads the real role from the database, so
+// this only keeps what the page SHOWS in step with it. A deactivated account gets
+// a 401 here, and RestClient sends it to the login page. updateShell() runs again
+// so the guard and the role class use the fresh role at once.
+if (Auth.isLoggedIn()) {
+    RestClient.get('auth/me', function (user) {
+        Auth.saveUser(user);
+        updateShell();
+    });
+}

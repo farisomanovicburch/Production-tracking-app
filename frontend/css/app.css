@@ -163,6 +163,15 @@ main#spapp > section {
   max-width: 8rem;
 }
 
+/* ---------- Roles ---------- */
+
+/* app.js puts role-admin on <body> for an admin. Everything marked admin-only stays
+   hidden for operators and for logged-out visitors. Hiding is only about what is
+   shown: the backend still refuses an operator's request with 403. */
+body:not(.role-admin) .admin-only {
+  display: none !important;
+}
+
 /* ---------- Pages outside the app layout (login, register) ---------- */
 
 /* app.js puts pt-auth-page on <body> for these pages. Hiding the bars is not
