@@ -453,6 +453,16 @@ app.route({
     }
 });
 
+app.route({
+    view: 'users',
+    onCreate: UsersPage.init,
+    onReady: function () {
+        if (mayLoad('users')) {
+            UsersPage.load();
+        }
+    }
+});
+
 const recordViews = ['run-detail', 'conversion-detail', 'maintenance-detail'];
 recordViews.forEach(function (view) {
     app.route({
