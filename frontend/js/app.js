@@ -615,6 +615,18 @@ $(document).on('click', '[data-logout]', function (event) {
     Utils.toast('You have been logged out.', 'info');
 });
 
+// Below 992px the template shows the sidebar as a drawer over the page, and sb-sidenav-toggled
+// means "open". Left open after a tap on a link, the page that opens would be hidden behind it
+// and a dark backdrop, and only the button in the top bar could close it. From 992px the sidebar
+// is part of the layout and the same class means "collapsed by the user", so it is left alone.
+const drawerLayout = window.matchMedia('(max-width: 991.98px)');
+
+$(document).on('click', '#sidenavAccordion .nav-link', function () {
+    if (drawerLayout.matches) {
+        $('body').removeClass('sb-sidenav-toggled');
+    }
+});
+
 function updateShell() {
     const view = currentView();
     // A redirect changes the hash, which runs updateShell again for the page the user lands on.
