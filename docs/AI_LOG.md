@@ -527,3 +527,221 @@
   has this step. Turning certificate checks off was rejected, because then anyone between the
   server and Open-Meteo could fake its answers. Lesson: tests against a fake prove the logic,
   not the connection, so one live test is worth keeping.
+
+## Milestone 4
+
+### Tools and tasks
+
+**1. Planning Milestone 4 and the debt in todo.md**
+- **Tool:** Claude Code, model Claude Sonnet 5.5.
+- **Task:** read the Milestone 3 code and the Milestone 4 requirements, and write down everything
+  that was missing or wrong, with the file and line that shows it, before building anything.
+- **Main prompt:** a request to audit the project against the requirements and list the
+  work for Milestone 4.
+- **What was generated:** `todo.md` with 21 numbered items, the decisions that go with them, and a
+  table of the commits for the milestone.
+- **What I kept, changed or rejected:** I decided that the token holds only the user's id and that
+  the role and the active flag are read from the database on every request, so a deactivated user
+  or a changed role counts at once. This departs from the lecture, which trusts the token.
+
+**2. Logging and error handling (commits 1 to 4, lecture 7)**
+- **Tool:** Claude Code, model Claude Sonnet 5.5.
+- **Task:** a Logger for `info.log` and `error.log`, one error middleware, a log line for every
+  request, and a log line for every call to Open-Meteo.
+- **Main prompt:** the commits were worked through one at a time, as in Milestone 3.
+- **What was generated:** a Logger that never writes passwords or tokens, `ErrorMiddleware` that
+  turns every exception and every unknown address into the same JSON, request logging with the
+  user, and tests that read the log files of a test server.
+
+**3. Login, JWT and protecting the API (commits 5, 6a, 6b)**
+- **Tool:** Claude Code, model Claude Sonnet 5.5.
+- **Task:** register, login, `GET /auth/me`, `AuthMiddleware` on every route except login and
+  register, and the 401 answers in Swagger.
+- **What was generated:** `AuthService`, the middleware, the *Authorize* button in Swagger UI, a
+  test that calls every route without a token and expects 401, and a header rule in `.htaccess` so
+  Apache hands the token to PHP.
+- **What I kept, changed or rejected:** I chose that registering always creates an operator. The AI
+  built `AuthMiddleware` one commit earlier than planned (`GET /auth/me` needed it) and said so.
+
+**4. Roles, ownership and the own account (commits 7, 8a to 8d)**
+- **Tool:** Claude Code, model Claude Sonnet 5.5 (8d: Claude Opus 5.5).
+- **Task:** admin-only routes, operators who change only their own records, and the profile
+  endpoints.
+- **What was generated:** `RoleMiddleware`; the role matrix as data in one file that a test reads, so
+  a new route cannot be forgotten; `docs/permission-matrix.md`; ownership checks for runs,
+  conversions, maintenance records and the rows under them; `PUT /auth/me` and
+  `PUT /auth/me/password`.
+- **What I kept, changed or rejected:** I decided that operators write only runs, conversions and
+  maintenance records and only their own, and that the rows under a run are checked through the
+  run. The lecture blocks only deleting yourself; I extended it to deactivating and demoting
+  yourself, because users are deactivated and never deleted. For the profile I chose: the name only,
+  the password only with the current one, the email left to an admin. I decided that a wrong
+  current password is a 400, not a 401, because the user is logged in.
+
+**5. Filters, paging and sorting for the long lists (commit 9)**
+- **Tool:** Claude Code, model Claude Opus 5.5.
+- **Task:** the filter forms of runs, conversions and maintenance needed an API behind them.
+- **What was generated:** three options (filter on the server and sort in the browser, everything on
+  the server with a total, or only a count header); then `PagedService` and `PagedDao`, allow-lists
+  for filters and sort columns, `GET /operators` for the operator filter, and Swagger parameters.
+- **What I kept, changed or rejected:** I chose everything on the server with `{data, total, page,
+  per_page}`, because I will use the app in my business and the lists will grow. I kept the notes
+  search. I rejected the DataTables library for these lists. I rejected an index on `started_at`
+  (see "Where the AI was wrong").
+
+**6. Low-stock, stock status and recipe totals (commits 10, 13b, 13c)**
+- **Tool:** Claude Code, model Claude Opus 5.5 (10) and Claude Sonnet 5.5.
+- **Task:** feed the dashboard's low-stock card and the Materials and Recipes pages from the API.
+- **What was generated:** `GET /materials/low-stock`; a calculated `stock_status` (`none`, `out`,
+  `low`, `ok`) on every material; `item_count`, `total_percentage` and `is_complete` on every recipe,
+  summed exactly in SQL so `90.2 + 0.9 + 8.9` is 100; the tests, written first.
+- **What I kept, changed or rejected:** I decided that `stock_status` is on every material read, so
+  the page and the dashboard cannot disagree.
+
+**7. Syncing the pages with the database (commit 11)**
+- **Tool:** Claude Code, model Claude Opus 5.5.
+- **Task:** the pages still had fields from an older design (energy meters) and lacked fields the
+  schema has (warm-up, stable time, weights per unit, product length).
+- **What was generated:** the corrected forms, checked at 360, 768 and 1280px in a headless browser.
+- **What I kept, changed or rejected:** I chose one date-and-time field for the start and the end of
+  runs and conversions (instead of a date field plus a time field), and I accepted all four extra
+  fixes the AI offered.
+
+**8. Planning the frontend after lecture 10**
+- **Tool:** Claude Code, model Claude Sonnet 5.5.
+- **Task:** an outline of the frontend commits and a check for gaps. No code.
+- **What was generated:** six commits split into parts, and the question whether the pages call
+  `RestClient` directly (lecture 10) or through `js/services/` (week 11).
+- **What I kept, changed or rejected:** I chose that the pages call `RestClient` directly, for
+  simplicity and a short request trace, and that the split is Milestone 5. I skipped DataTables, set
+  the lists to open on the last 30 days (the AI had suggested 90), and let `stock_status` come from
+  the API. I decided that registering has no role choice.
+
+**9. Connecting the pages to the API (commits 12 to 16)**
+- **Tool:** Claude Code, model Claude Sonnet 5.5.
+- **Task:** login, register and logout; machines, products, materials, recipes and users; the run
+  wizard, conversions and maintenance; the dashboard and the profile; then deleting the stand-in
+  form handlers and a click-through at 360px.
+- **What was generated:** `config.js`, `auth.js`, `rest-client.js`, `utils.js`, `paged-list.js`, one
+  `pages/*-page.js` per page, and a script for each part that drove a real headless Edge: it logged
+  in, clicked and typed, and printed pass or fail. The expectations came from the API, never from the
+  sample data, because my own testing changes the database.
+- **What I kept, changed or rejected:** I asked for one message per part (build it, verify it,
+  explain it, then wait), and I committed each part myself.
+
+**10. Phone problems found by the click-through**
+- **Tool:** Claude Code, model Claude Sonnet 5.5.
+- **Task:** use the real mouse and keyboard at 360px, and report what a thumb cannot do.
+- **What was generated:** four findings with steps to reproduce each (one of them was withdrawn, see
+  below), then the fixes I accepted: the sidebar closes when a link is tapped, and a request that gets
+  no answer or a 403 now reaches the page's `onError`, so a stuck Save button and a list that said
+  "Loading…" for ever work again. Both had their browser check written first and seen failing. The
+  third, closing the sidebar when the dark area is tapped, was changed without a browser check, at my
+  request, because I wanted to test it myself.
+- **What I kept, changed or rejected:** I dropped the toast problem. The AI proposed two fixes and I
+  rejected both; I judged it not worth the cost. I also asked the AI to check two things I saw in my
+  browser (a clipped "Unlock to save this login" bar and a lost cursor); it found that our page keeps
+  focus and that the bar is the Bitwarden extension's.
+
+**11. Documentation**
+- **Tool:** Claude Code, model Claude Sonnet 5.5.
+- **Task:** bring the README and CLAUDE.md in line with Milestone 4, write this log, and draft the
+  pull request description.
+- **Main prompt:** "Lets move to docs now."
+- **What was generated:** the README sections on login, logs and the frontend, with its known limits;
+  the CLAUDE.md rules for the middleware, ownership, `RestClient` and the paged lists; this section;
+  the pull request description.
+
+### Where the AI was wrong
+
+**1. An audit that was wrong twice**
+- **What was wrong:** the first audit said that runs allow equal start and end times, and that the
+  README has no test accounts.
+- **How I noticed:** each todo item was checked against the code line by line. Runs and conversions
+  have no start/end check on the pages at all (only maintenance allows equal times), and the README
+  lists the three test accounts.
+- **How I fixed it:** both entries in `todo.md` were corrected and say that the audit was wrong.
+  Lesson: an audit is a claim, and every claim needs the file and line that shows it.
+
+**2. An invalidation scheme that could not work**
+- **What was wrong:** to log out old tokens after a password change, the AI proposed a
+  `password_changed_at` column and comparing it with the token's issue time.
+- **How I noticed:** I asked how it would work. The token's `iat` has whole seconds, so a password
+  changed and a token issued in the same second cannot be told apart.
+- **How I fixed it:** the AI corrected the proposal to a version number in the user row and in the
+  token. I decided not to build it in this milestone; the README names it as a limit.
+
+**3. An index that did not help**
+- **What was wrong:** the AI expected an index on `started_at` to make the lists fast.
+- **How I noticed:** it measured with 60,000 runs. A list with a date filter went from 148 to 2
+  ms, but the first page without a filter stayed at about 1.2 s, because the joins undo the index
+  order.
+- **How I fixed it:** I discarded the index. The lists open on the last 30 days instead, which
+  uses the filter that is fast.
+
+**4. A reminder read as an order**
+- **What was wrong:** I asked the AI to remind me to add a line about the index to `todo.md`. It built
+  the index and a schema test.
+- **How I noticed:** I told the AI that I had meant a line in `todo.md` for after the milestone, not
+  code.
+- **How I fixed it:** the code was discarded. Lesson: when a request can mean "tell me" or "do it",
+  the AI should ask.
+
+**5. Swagger schemas that vanished**
+- **What was wrong:** the AI put a query parameter and a schema in one class for the filter
+  parameters. swagger-php then nested the schemas under the parameter and every shared schema
+  disappeared from the generated document.
+- **How I noticed:** the generated document no longer listed the schemas.
+- **How I fixed it:** the parameters live on their own class, `ListParameters`.
+
+**6. A sabotage that changed nothing**
+- **What was wrong:** to prove a test could fail, the AI broke a line of the code, ran the suite and
+  reported it. But the file has Windows line endings, the search text had Unix ones, so zero lines
+  were replaced, and the suite was green because the code was untouched.
+- **How I noticed:** the suite stayed green with the "broken" code, so the AI checked how many lines
+  the replacement changed.
+- **How I fixed it:** the sabotage was repeated with the right line endings, and the test went red.
+  Lesson: a sabotage must show the failure message before it counts.
+
+**7. Handoff prompts that were out of date**
+- **What was wrong:** a handoff prompt for a new chat said that a part of the work was not yet
+  committed when I had already committed it (the first time commit 8b, the second time the dashboard,
+  `4183f12`).
+- **How I noticed:** the second time, `git log` and `git status` at the start of the session showed a
+  clean tree and the commit.
+- **How I fixed it:** the AI trusted git, not the text of the prompt. Lesson: a handoff prompt is a
+  memory, and the repository is the fact.
+
+**8. A bug that only the browser could show**
+- **What was wrong:** after Cancel on a form, the calculated texts (scrap, duration, unit) still
+  showed the values of the abandoned edit.
+- **How I noticed:** the check that drove a real browser clicked Edit, typed, pressed Cancel and read
+  the page. No PHP test could have seen it.
+- **How I fixed it:** `resetForm()` now works the calculated texts out again.
+
+**9. A finding that did not exist**
+- **What was wrong:** the AI reported that the page keeps its scroll position when it opens another
+  page, so a record opened from the bottom of a list would be hidden.
+- **How I noticed:** I asked for steps to reproduce each finding. The AI ran them again and the new page
+  opened at the top. The first measurement was spoiled by a smooth scroll that had not finished and by a
+  test block that never went away.
+- **How I fixed it:** the finding was withdrawn before any code was written. Lesson: measure again
+  before asking somebody to act on a claim.
+
+**10. Browser checks that depended on the day**
+- **What was wrong:** two of the AI's browser checks compared the number of records "from today" with
+  the number "of the last 30 days". They passed only while all test records were from the same day.
+- **How I noticed:** the day after I had entered records by hand, both failed, and the page was fine.
+- **How I fixed it:** both now compare the same range. A second check, for the profile page, expected
+  that a name of one letter set by a script is refused by `minlength`; browsers apply `minlength` only to
+  typed text. The check now types the letter.
+
+**11. A problem that was not worth a fix**
+- **What was wrong:** the AI treated a toast that covers the user menu on a phone as a defect and
+  proposed fixes. The first (toasts at the bottom) covered the Update button instead, and its own
+  check showed it. The second (the toast ignores the pointer and loses its close button) changed how
+  toasts behave for a small gain.
+- **How I noticed:** I read the cost of each fix next to what it solved and decided it was a minor
+  problem.
+- **How I fixed it:** I rejected both. The README lists it under known limits. Lesson: a finding comes
+  with a cost for its fix, and the user decides if it is worth paying.
