@@ -122,5 +122,5 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 13 | feat: master data pages connected (machines, products, materials, recipes, users), buttons by role | 10 | done |
 | 14 | feat: runs, conversions and maintenance connected | 10 | |
 | 15 | feat: dashboard, weather card and profile connected (items 13, 14) | 10 | done |
-| 16 | fix: end-to-end click-through, no static data left, checked at 360px | 10 | |
+| 16 | fix: end-to-end click-through, no static data left, checked at 360px | 10 | done |
 | 17 | docs: README, AI_LOG, CLAUDE.md, then the PR description (items 17-19) | none | last |

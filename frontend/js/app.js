@@ -627,6 +627,15 @@ $(document).on('click', '#sidenavAccordion .nav-link', function () {
     }
 });
 
+// The dark layer behind the open drawer is a pseudo-element of the content area (::before), which
+// cannot be clicked by itself: a tap on it reaches #layoutSidenav_content as the event's own target.
+// A tap on anything inside the page has a child as its target, so it does not close the drawer.
+$(document).on('click', '#layoutSidenav_content', function (event) {
+    if (event.target === this && drawerLayout.matches) {
+        $('body').removeClass('sb-sidenav-toggled');
+    }
+});
+
 function updateShell() {
     const view = currentView();
     // A redirect changes the hash, which runs updateShell again for the page the user lands on.
