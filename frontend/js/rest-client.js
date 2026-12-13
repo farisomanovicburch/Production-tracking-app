@@ -47,13 +47,9 @@ const RestClient = {
         // Our backend always answers errors as {"status": ..., "error": "..."}.
         const message = xhr.responseJSON && xhr.responseJSON.error;
 
-        if (xhr.status === 0) {
-            Utils.toast('Cannot reach the server. Is the backend running?', 'danger');
-            return;
-        }
-
         // A wrong password on the login page is also a 401, but the user is already on
         // the login page: that page shows the message itself, so there is no redirect.
+        // A 401 elsewhere ends the session, so the page's own handler never hears of it.
         if (xhr.status === 401 && url !== 'auth/login') {
             Auth.clear();
             Utils.toast(message || 'Your session has expired. Please log in again.', 'warning');
@@ -61,17 +57,20 @@ const RestClient = {
             return;
         }
 
-        if (xhr.status === 403) {
-            Utils.toast(message || 'You do not have permission to do this.', 'danger');
-            return;
+        let text = message || 'Something went wrong. Please try again.';
+        if (xhr.status === 0) {
+            text = 'Cannot reach the server. Is the backend running?';
+        } else if (xhr.status === 403) {
+            text = message || 'You do not have permission to do this.';
         }
 
-        // 400 and the rest: the page that sent the request knows where to show the message
-        // (under a form, in a card). A page without an own handler gets a toast.
+        // Every other failure, "no answer" and 403 included, goes to the page that sent the request: it
+        // knows where to show the message (under a form, in a card, in the table) and what to undo, e.g.
+        // a Save button it disabled while waiting. A page without an own handler gets a toast.
         if (onError) {
-            onError(message || 'Something went wrong. Please try again.', xhr);
+            onError(text, xhr);
         } else {
-            Utils.toast(message || 'Something went wrong. Please try again.', 'danger');
+            Utils.toast(text, 'danger');
         }
     }
 };
