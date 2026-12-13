@@ -564,8 +564,11 @@ app.route({
 
 app.route({
     view: 'profile',
-    onCreate: function () {
-        requireMatchingPasswords($('#profileNewPassword'), $('#profileNewPasswordConfirm'));
+    onCreate: ProfilePage.init,
+    onReady: function () {
+        if (mayLoad('profile')) {
+            ProfilePage.load();
+        }
     }
 });
 
