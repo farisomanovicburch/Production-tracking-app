@@ -123,50 +123,6 @@ $(document).on('show.bs.modal', '.modal', function (event) {
     modal.find('[data-locked-editing]').prop('disabled', editing);
 });
 
-// Stand-ins for the pages the API is not connected to yet. A connected form has
-// data-connected, and its page script decides what happens on submit: if these
-// handlers ran as well, the dialog would close and the form would clear before the
-// answer arrives. They are deleted when the last form is connected.
-
-// A valid dialog has nothing to save it to, so it just closes.
-$(document).on('submit', '.modal form:not([data-connected])', function (event) {
-    event.preventDefault();
-    const form = $(this);
-
-    if (validateForm(form)) {
-        bootstrap.Modal.getInstance(form.closest('.modal')[0]).hide();
-    }
-});
-
-// The small "Add" forms under the tables on the setup pages: valid input is
-// cleared for the next entry.
-$(document).on('submit', 'form[data-inline-add]:not([data-connected])', function (event) {
-    event.preventDefault();
-    const form = $(this);
-
-    if (validateForm(form)) {
-        resetForm(form);
-    }
-});
-
-// Filter and profile forms only validate for now. Without preventDefault a
-// submit would reload the whole app.
-$(document).on('submit', 'form[data-validate-only]:not([data-connected])', function (event) {
-    event.preventDefault();
-    validateForm($(this));
-});
-
-// New run, conversion and maintenance: once valid, go back to the list the
-// record belongs to (data-after-save).
-$(document).on('submit', 'form[data-new-form]:not([data-connected])', function (event) {
-    event.preventDefault();
-    const form = $(this);
-
-    if (validateForm(form)) {
-        location.hash = form.data('after-save');
-    }
-});
-
 // ---------- Wizard (New run) ----------
 
 // Steps are fieldsets with data-wizard-step; only one is visible at a time.
@@ -338,17 +294,6 @@ $(document).on('click', '[data-edit-cancel]', function () {
     const form = $(this).closest('form');
     resetForm(form);
     setEditing(form, false);
-});
-
-// Until the API exists (M4), a valid Update only locks the form again.
-$(document).on('submit', 'form[data-edit-form]:not([data-connected])', function (event) {
-    event.preventDefault();
-    const form = $(this);
-
-    if (validateForm(form)) {
-        form.removeClass('was-validated');
-        setEditing(form, false);
-    }
 });
 
 // Pages a logged-out user sees. They stand alone, without the top bar and sidebar.

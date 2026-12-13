@@ -29,7 +29,7 @@
                         </table>
                     </div>
                     <div class="card-footer">
-                        <form class="row g-2" id="productLinkForm" data-inline-add data-connected novalidate>
+                        <form class="row g-2" id="productLinkForm" novalidate>
                             <div class="col-sm-6">
                                 <label class="visually-hidden" for="productLinkProduct">Product</label>
                                 <select class="form-select" id="productLinkProduct" required>
@@ -70,7 +70,7 @@
                         </table>
                     </div>
                     <div class="card-footer">
-                        <form class="row g-2" id="parameterAddForm" data-inline-add data-connected novalidate>
+                        <form class="row g-2" id="parameterAddForm" novalidate>
                             <div class="col-sm-6">
                                 <label class="visually-hidden" for="parameterName">Parameter name</label>
                                 <input class="form-control" id="parameterName" type="text" placeholder="Parameter name" maxlength="100" required>
@@ -91,7 +91,7 @@
     </div>
     <div class="modal fade" id="parameterModal" tabindex="-1" aria-labelledby="parameterModalTitle" aria-hidden="true">
         <div class="modal-dialog">
-            <form class="modal-content" data-connected novalidate>
+            <form class="modal-content" novalidate>
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="parameterModalTitle">Edit parameter</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
