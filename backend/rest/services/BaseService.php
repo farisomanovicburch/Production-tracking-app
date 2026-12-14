@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../utils/exceptions.php';
 require_once __DIR__ . '/../../utils/Validator.php';
+require_once __DIR__ . '/../../utils/Roles.php';
 
 /*
  * The CRUD every service shares, written once. A child service names its entity, passes its DAO to the constructor
@@ -30,8 +31,15 @@ class BaseService
         return $this->dao->getAll();
     }
 
-    // A DAO answers null for a missing row; turning that into an exception means no caller can forget the check.
     public function getById($id)
+    {
+        return $this->findRow($id);
+    }
+
+    // A DAO answers null for a missing row; turning that into an exception means no caller can forget the check.
+    // Apart from getById() because a service may make that return more (a run adds its values and usages), and the
+    // owner checks below only need the row itself.
+    protected function findRow($id)
     {
         $entity = $this->dao->getById($id);
         if (!$entity) {
@@ -72,6 +80,51 @@ class BaseService
                 throw $exception;
             }
             throw new ValidationException($this->inUseMessage ?? "{$this->entityName} is still in use and cannot be deleted.");
+        }
+    }
+
+    /*
+     * "Is this ROW yours?" The third question of a protected request: AuthMiddleware asks who you are, RoleMiddleware
+     * whether your role may call the route, and only a service can ask this one, because it needs the row. The user who
+     * logged a row and any admin may change it; for everybody else it is a 403.
+     *
+     * $currentUser is a required array (the 'user' of Flight: id and role), not "null by default": a route that forgets
+     * to pass it fails with an error, instead of quietly checking nothing. PHP does not let update() or delete() grow a
+     * required parameter in a subclass, so routes call these two instead of the plain ones, and OwnershipRoutesTest
+     * fails for any route that still calls a plain one.
+     * Order: load the row first (a missing id is a 404), then check the owner (403).
+     */
+    public function updateIfOwner($entity, $id, array $currentUser)
+    {
+        $this->checkOwner($this->ownerIdOf($this->findRow($id)), $currentUser);
+        return $this->update($entity, $id);
+    }
+
+    public function deleteIfOwner($id, array $currentUser)
+    {
+        $this->checkOwner($this->ownerIdOf($this->findRow($id)), $currentUser);
+        $this->delete($id);
+    }
+
+    // Who owns a row: the user_id it carries. A row without one (a machine) has no owner, so asking is a bug in the
+    // caller; throwing makes it loud, where "everybody is refused" would only look like a permissions problem.
+    // A service whose rows belong to a user THROUGH another row (a run's values) overrides this.
+    protected function ownerIdOf($row)
+    {
+        if (!array_key_exists('user_id', $row)) {
+            throw new LogicException("{$this->entityName} has no owner.");
+        }
+        return $row['user_id'];
+    }
+
+    // $what names the row in the message when it is not this service's own entity (a value is refused because of its run).
+    protected function checkOwner($ownerId, array $currentUser, $what = null)
+    {
+        if (($currentUser['role'] ?? null) === Roles::ADMIN) {
+            return;
+        }
+        if ((int) $ownerId !== (int) ($currentUser['id'] ?? 0)) {
+            throw new ForbiddenException('This ' . ($what ?? strtolower($this->entityName)) . ' belongs to another user.');
         }
     }
 

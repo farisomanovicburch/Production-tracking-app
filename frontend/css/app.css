@@ -76,6 +76,14 @@
   border-color: var(--pt-primary);
 }
 
+.pagination {
+  --bs-pagination-color: var(--pt-primary);
+  --bs-pagination-hover-color: var(--pt-primary-hover);
+  --bs-pagination-focus-color: var(--pt-primary-hover);
+  --bs-pagination-active-bg: var(--pt-primary);
+  --bs-pagination-active-border-color: var(--pt-primary);
+}
+
 .dropdown-menu {
   --bs-dropdown-link-active-bg: var(--pt-primary);
 }
@@ -153,6 +161,23 @@ main#spapp > section {
    "1234.5", narrow enough that the material name keeps the room on a phone. */
 .pt-amount {
   max-width: 8rem;
+}
+
+/* A long description in a table cell is cut with "…" instead of widening the table. */
+.pt-truncate {
+  max-width: 26rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Roles ---------- */
+
+/* app.js puts role-admin on <body> for an admin. Everything marked admin-only stays
+   hidden for operators and for logged-out visitors. Hiding is only about what is
+   shown: the backend still refuses an operator's request with 403. */
+body:not(.role-admin) .admin-only {
+  display: none !important;
 }
 
 /* ---------- Pages outside the app layout (login, register) ---------- */

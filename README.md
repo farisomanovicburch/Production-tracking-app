@@ -1,11 +1,12 @@
 # Production Tracker
 
-> **Status: Milestone 3.** The backend is complete as a REST API: a service for every
-> entity with the business rules, FlightPHP routes for all create, read, update and delete
-> operations, OpenAPI documentation shown with Swagger UI, and the weather from the external
-> Open-Meteo API. The frontend is still static: every page exists and navigation works as a
-> single-page application, but the pages show sample data written into the HTML. Milestone 4
-> connects the pages to the API and adds login.
+> **Status: Milestone 4.** The application works from the page to the database. Every page
+> of the single-page application loads and saves its data through the REST API. Users log in
+> with a JWT, and the API enforces the roles: admins manage everything, operators log
+> production runs, conversions and maintenance and change only their own. The API also
+> filters, sorts and pages the long lists, and logs requests and errors to files. The weather
+> on the dashboard comes from the external Open-Meteo API. Milestone 5 deploys the application
+> and splits the frontend into services and controllers.
 
 ## Project description
 
@@ -46,7 +47,7 @@ domain knowledge and for lessons about what to do differently.
 | API documentation | OpenAPI 3 generated with swagger-php, shown with Swagger UI |
 | External API | [Open-Meteo](https://open-meteo.com/) (weather) |
 | Database | MySQL 8 |
-| Authentication | JWT (Milestone 4) |
+| Authentication | JWT (HS256, valid for 24 hours), passwords hashed with bcrypt |
 | Tests | PHPUnit 13 |
 
 All frontend libraries are stored in `frontend/assets/lib/`, so the app runs without
@@ -56,7 +57,7 @@ internet access.
 
 | Area | Pages |
 |---|---|
-| Start | Dashboard (quick actions, low-stock materials, weather) |
+| Start | Dashboard (quick actions, low-stock materials, your last run, weather) |
 | Production | Runs, New run (four-step form with a recipe calculator), Run details; Conversions, New conversion, Conversion details |
 | Maintenance | Maintenance log, New maintenance, Maintenance details |
 | Master data (admin) | Machines, Machine setup (linked products and parameters), Products, Materials (with "Add delivery"), Recipes, Recipe setup (materials and their shares) |
@@ -67,6 +68,11 @@ internet access.
 Details and setup pages carry the record in the address, for example
 `#run-detail?id=17`, so refreshing, the back button and bookmarks keep the same record.
 A details page opens locked; Edit unlocks it, and Cancel returns to the saved values.
+
+The lists of runs, conversions and maintenance records open on the last 30 days, are filtered
+and sorted by the server and show 20 rows per page. Admin pages are hidden from operators and
+the app sends an operator who types such an address back to the dashboard; the API refuses
+the request anyway. See [How the frontend works](#how-the-frontend-works).
 
 ## Entities and relationships
 
@@ -108,6 +114,13 @@ Relationships:
 - Machines, products, materials, recipes and users are deactivated rather than deleted,
   so old runs keep pointing at what they used.
 - A material whose `min_stock_qty` is empty never shows a low-stock warning.
+- Every material answer carries a calculated `stock_status`: `none` (no minimum), `out`
+  (nothing left), `low` (at or below the minimum) or `ok`. The materials page and the
+  dashboard's low-stock list use the same rule.
+- Every recipe answer carries three calculated fields: `item_count` (its materials),
+  `total_percentage` (what their shares add up to, as `"100.00"`) and `is_complete` (1 when
+  the total is exactly 100, the condition for using the recipe in a run). The recipe pages
+  show them instead of working them out.
 
 ## Roles and test accounts
 
@@ -116,8 +129,30 @@ Relationships:
 | **Admin** | Everything: manage machines, products, materials, recipes and users, plus everything an operator can do. |
 | **Operator** | Log production runs, conversions and maintenance; view all runs, conversions and maintenance records, including other operators' (they are often needed as a reference); see recipes (including material percentages, needed for mixing), the low-stock warnings and the weather. |
 
+An operator who calls an admin-only route gets `403`: that is every write to machines, products,
+materials (deliveries included), recipes and users, and also reading the users. An operator changes
+or deletes only the runs, conversions and maintenance records they logged themselves (and the values
+and material usages under them): the row of somebody else answers `403`, while an admin may change
+any row. An admin cannot delete, deactivate or demote their own account (`400`). Every user changes
+their own name and, by giving the current one, their own password; email and role are changed by an
+admin. The route-by-route table is in [docs/permission-matrix.md](docs/permission-matrix.md).
+
 Registering creates an active operator; the first admin account is created by the
 database script.
+
+How login works:
+
+- `POST /auth/login` (and `POST /auth/register`, which logs the new user in at once) answers
+  `{"user": ..., "token": ...}`. Every other request sends the token as
+  `Authorization: Bearer <token>`; in Swagger UI the *Authorize* button does that.
+- The token holds only the user's id and its expiry (24 hours, `JWT_EXPIRATION`). The role and
+  the active flag are read from the database on every request, so deactivating a user or
+  changing a role takes effect at once, even for a token that has not expired.
+- The browser keeps the token and the user in `localStorage` and sends the user to the login
+  page on a `401`. Logout only removes them: the token itself stays valid until it expires.
+  The same is true after a password change; old tokens are not revoked (a possible later
+  improvement is a version number in the user row and in the token).
+- The login and the register request are the only public ones, apart from `GET /`.
 
 Test accounts (created by `database/production_tracker.sql`):
 
@@ -129,8 +164,8 @@ Test accounts (created by `database/production_tracker.sql`):
 
 ## REST API
 
-The backend is a REST API built with FlightPHP: 70 endpoints that create, read, update and
-delete the data of all 15 tables, plus the weather.
+The backend is a REST API built with FlightPHP: 77 endpoints that create, read, update and
+delete the data of all 15 tables, plus login, the own account and the weather.
 
 **Documentation:** Swagger UI at <http://localhost:8000/backend/public/v1/docs/> once the
 project runs locally (see [Running the project locally](#running-the-project-locally)).
@@ -139,12 +174,13 @@ sends real requests.
 
 | Resource | Endpoints |
 |---|---|
-| Users | `GET, POST /users` · `GET, PUT, DELETE /users/{id}` |
+| Login and own account | `POST /auth/register` · `POST /auth/login` · `GET, PUT /auth/me` · `PUT /auth/me/password` |
+| Users | `GET, POST /users` · `GET, PUT, DELETE /users/{id}` · `GET /operators` (names for the operator filter) |
 | Machines | `GET, POST /machines` · `GET, PUT, DELETE /machines/{id}` |
 | Machine parameters | `GET, POST /machines/{id}/parameters` · `GET, PUT, DELETE /machine-parameters/{id}` |
 | Machine products | `GET, POST /machines/{id}/products` · `DELETE /machine-products/{id}` |
 | Products | `GET, POST /products` · `GET, PUT, DELETE /products/{id}` |
-| Materials | `GET, POST /materials` · `GET, PUT, DELETE /materials/{id}` · `PUT /materials/{id}/delivery` |
+| Materials | `GET, POST /materials` · `GET /materials/low-stock` · `GET, PUT, DELETE /materials/{id}` · `PUT /materials/{id}/delivery` |
 | Recipes | `GET, POST /recipes` · `GET, PUT, DELETE /recipes/{id}` |
 | Recipe items | `GET, POST /recipes/{id}/items` · `PUT, DELETE /recipe-items/{id}` |
 | Recipe products | `GET, POST /recipes/{id}/products` · `PUT, DELETE /recipe-products/{id}` |
@@ -163,7 +199,16 @@ How the API behaves:
   `{"status": 400, "error": "The selected machine is not an extrusion machine."}`:
   `400` for invalid input or a broken business rule, `404` for an unknown id or address,
   `500` for an unexpected server error (the details go only to the server log), `503` when
-  the weather service is unavailable. `401` and `403` come with login in Milestone 4.
+  the weather service is unavailable, `401` when the token is missing, invalid or expired (or
+  the account was deactivated), `403` when the role of the logged-in user may not call the
+  endpoint or the row belongs to another operator (see [Roles and test accounts](#roles-and-test-accounts)).
+- The lists that grow forever (production runs, conversion runs, maintenance records) are answered
+  page by page: `{"data": [...], "total": 137, "page": 1, "per_page": 20}`, where `total` counts the
+  matching rows of all pages. `page` and `per_page` (at most 100) choose the page, `sort` and
+  `direction` (`asc`, `desc`) the order; the newest come first. All three are filtered by `from`
+  and `to` (days, both included, compared with the start), `machine_id` and `user_id`; runs also by
+  `product_id` and `search` (text in the notes), conversions by `output_product_id`, maintenance by
+  `maintenance_type`. A value that makes no sense answers `400`. Every other list is a plain array.
 - Times can be sent as `2026-11-02T06:00` (what a `datetime-local` field sends) or as
   `2026-11-02 06:00:00`; answers always use the second form. Decimal amounts are returned as
   strings with fixed decimals (`"500.000"`), so no precision is lost on the way.
@@ -178,8 +223,14 @@ How the API behaves:
 - Master data that runs still use cannot be deleted (answer `400`); it is deactivated
   instead. Deactivated machines, products, recipes, materials and users cannot be used for
   new runs and conversions, but old records that use them stay editable.
-- Until login exists (Milestone 4), runs, conversions and maintenance records take the
-  `user_id` from the request body.
+- A run, conversion or maintenance record is logged for the user in the login token. A
+  `user_id` in the request body is ignored, and the user of a saved record cannot be changed.
+- Two log files are written to `backend/logs/` (created on first use, ignored by Git):
+  `info.log` has every request, successful logins and registrations and every call to
+  Open-Meteo; `error.log` has failed logins, every `401`, `403`, `500` and `503`, and every
+  address that does not exist. Each line says which user did it. Passwords and tokens are
+  never written. A client never sees more than the short message; the details of a `500` are
+  only in `error.log`.
 
 ## External API
 
@@ -198,7 +249,12 @@ also says whether one is expected at any time in the next 12 hours.
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the dashboard card credits it.
 - Milestone 1 planned OpenWeather. It was replaced by Open-Meteo in Milestone 3 because
   OpenWeather requires an account.
-- The card in the frontend still shows sample values; Milestone 4 connects it to the endpoint.
+- The dashboard card asks `GET /weather` on its own request, so a slow Open-Meteo never holds
+  up the other cards. The browser keeps the answer for 10 minutes. When the endpoint answers
+  `503`, the card says so quietly; a forecast thunderstorm shows a warning in the card.
+- Open-Meteo answered in about 3 seconds on some days. PHP's built-in server (`php -S`) handles
+  one request at a time, so while it waits for the weather nothing else is answered. A real
+  web server (Apache) does not have this problem.
 
 ## Running the project locally
 
@@ -222,8 +278,10 @@ also says whether one is expected at any time in the next 12 hours.
    (or open the file in MySQL Workbench or DataGrip and run it). The script drops and
    recreates the whole `production_tracker` database, so never keep data you need in it.
 2. **Create the configuration file:** copy `backend/config/config.example.php` to
-   `backend/config/config.php` and enter your MySQL user and password (the weather
-   settings can stay as they are). `config.php` is ignored by Git because it holds secrets.
+   `backend/config/config.php` and enter your MySQL user and password and a new `JWT_SECRET`
+   (a long random string, at least 32 characters; anybody who knows it can sign tokens for
+   any user). The weather settings can stay as they are. `config.php` is ignored by Git
+   because it holds secrets.
 3. **Install the backend dependencies:**
    ```
    cd backend
@@ -251,7 +309,12 @@ also says whether one is expected at any time in the next 12 hours.
 | <http://localhost:8000/backend/> | The REST API, for example <http://localhost:8000/backend/machines> |
 | <http://localhost:8000/backend/public/v1/docs/> | Swagger UI |
 
-With Apache (XAMPP), `backend/.htaccess` routes the API requests instead of `server.php`.
+With Apache (XAMPP), `backend/.htaccess` routes the API requests instead of `server.php`. It
+also passes the `Authorization` header on to PHP, which Apache otherwise drops.
+
+Log in with one of the [test accounts](#roles-and-test-accounts) (`admin@example.com` sees
+everything; `operator@example.com` has no admin pages). The test run rebuilds the database,
+so any data you entered is gone after `php vendor/bin/phpunit`.
 
 ### Frontend
 
@@ -260,9 +323,52 @@ The pages are loaded with AJAX, so opening `frontend/index.html` straight from d
 step 5 does that. VS Code's **Live Server** extension also works for the pages (go to
 `/frontend/`), but it does not run the API.
 
+## How the frontend works
+
+The pages are plain HTML files in `frontend/views/`, one per page, loaded on first use by
+spapp. Everything else is in `frontend/js/`:
+
+| File | Job |
+|---|---|
+| `config.js` | The API address (worked out from the address of the page, so it needs no editing after deployment) and the keys under which the token and the user are stored |
+| `auth.js` | Keeps the token and the logged-in user in `localStorage`; says whether somebody is logged in (the token's expiry has not passed) and whether they are an admin |
+| `rest-client.js` | The only place that calls `$.ajax`: adds the base address and the `Authorization` header and handles the errors |
+| `utils.js` | Toast messages, the confirmation dialog, escaping of text and date formatting |
+| `paged-list.js` | What the runs, conversions and maintenance lists share: filters, sorting, the pager |
+| `pages/*-page.js` | One script per page. `init` binds the page's events once; `load` fetches the data on every visit |
+| `app.js` | The routes, the check that a page may be opened, the sidebar and the helpers for forms |
+
+In Milestone 4 the page scripts call `RestClient` directly. Milestone 5 moves the calls into
+`js/services/` and the page logic into controllers.
+
+How errors reach the user:
+
+- A `401` ends the session: the stored token is removed and the login page opens.
+- Every other failure, including "the server cannot be reached" and `403`, goes to the
+  page that sent the request, which shows the message where it shows its other errors (in the
+  dialog, under the form, in the table) and enables its Save button again. A request whose
+  page has no handler gets a toast.
+- Text from the API or from a user is always inserted as text, never as HTML, so a name such
+  as `<b>x</b>` is shown as typed.
+- The checks of the pages (a required field, a password rule, an end after its start) run in
+  the browser to save a round trip. The API repeats every rule, because it cannot trust the
+  browser.
+
+### Known limits
+
+- A toast sits over the top bar for 4 seconds (errors 8). On a phone it is as wide as the
+  screen, so in that time a tap on the user menu lands on the toast.
+- Updating a run or a conversion on its details page sends several requests (the changed
+  material usages and parameter values, then the record itself), not one, so an interruption
+  in the middle can leave it half saved. A single request that carries all of it is a
+  candidate for Milestone 5.
+- The wizard that creates a run asks for the recipes of the product one request per recipe;
+  a `GET /products/{id}/recipes` endpoint would replace those requests.
+- Old tokens are not revoked on logout or after a password change (see
+  [Roles and test accounts](#roles-and-test-accounts)).
+
 ## Coming in later milestones
 
 | Milestone | Adds to this README |
 |---|---|
-| 4 | Login with JWT, roles enforced by the API, the pages connected to the API |
-| 5 | The link to the deployed application and its Swagger documentation |
+| 5 | The link to the deployed application and its Swagger documentation; the frontend split into services and controllers; a MySQL user of its own for the application |

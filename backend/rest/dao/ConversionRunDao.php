@@ -1,7 +1,7 @@
 <?php
-require_once __DIR__ . '/BaseDao.php';
+require_once __DIR__ . '/PagedDao.php';
 
-class ConversionRunDao extends BaseDao
+class ConversionRunDao extends PagedDao
 {
     // Scrap is calculated here, never stored, so it cannot disagree with input and output.
     // products is joined twice under two aliases: once for the film that went in, once for the bags.
@@ -24,11 +24,14 @@ class ConversionRunDao extends BaseDao
             'machine_id', 'user_id', 'input_product_id', 'output_product_id',
             'started_at', 'ended_at', 'input_kg', 'output_kg', 'bag_count', 'notes',
         ]);
-    }
-
-    public function getAll()
-    {
-        return $this->query(self::SELECT . ' ORDER BY cr.started_at DESC, cr.id DESC');
+        $this->select = self::SELECT;
+        $this->alias = 'cr';
+        $this->filters = self::commonFilters('cr') + ['output_product_id' => 'cr.output_product_id = :output_product_id'];
+        $this->sorts = [
+            'started_at' => 'cr.started_at', 'machine_name' => 'm.name', 'input_product_name' => 'ip.name',
+            'output_product_name' => 'op.name', 'bag_count' => 'cr.bag_count', 'scrap_kg' => 'cr.input_kg - cr.output_kg',
+            'user_name' => 'u.full_name',
+        ];
     }
 
     public function getById($id)

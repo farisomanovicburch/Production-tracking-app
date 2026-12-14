@@ -6,7 +6,6 @@
         </button>
     </div>
 
-    <!-- Sample rows until the API is connected. -->
     <div class="card mb-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -19,51 +18,9 @@
                         <th scope="col" class="text-end pe-3">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td class="ps-3">Extruder 1</td>
-                        <td class="d-none d-sm-table-cell">EX-01</td>
-                        <td><span class="badge text-bg-primary">Extrusion</span></td>
-                        <td class="d-none d-md-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="#machine-setup?id=1"><i class="fa-solid fa-sliders"></i><span class="d-none d-lg-inline ms-1">Setup</span></a>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#machineModal" data-modal-title="Edit machine" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">Extruder 2</td>
-                        <td class="d-none d-sm-table-cell">EX-02</td>
-                        <td><span class="badge text-bg-primary">Extrusion</span></td>
-                        <td class="d-none d-md-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="#machine-setup?id=2"><i class="fa-solid fa-sliders"></i><span class="d-none d-lg-inline ms-1">Setup</span></a>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#machineModal" data-modal-title="Edit machine" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">Bag machine 1</td>
-                        <td class="d-none d-sm-table-cell">BM-01</td>
-                        <td><span class="badge text-bg-info">Conversion</span></td>
-                        <td class="d-none d-md-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="#machine-setup?id=3"><i class="fa-solid fa-sliders"></i><span class="d-none d-lg-inline ms-1">Setup</span></a>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#machineModal" data-modal-title="Edit machine" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">Extruder 3</td>
-                        <td class="d-none d-sm-table-cell">EX-03</td>
-                        <td><span class="badge text-bg-primary">Extrusion</span></td>
-                        <td class="d-none d-md-table-cell"><span class="badge text-bg-secondary">Inactive</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="#machine-setup?id=4"><i class="fa-solid fa-sliders"></i><span class="d-none d-lg-inline ms-1">Setup</span></a>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#machineModal" data-modal-title="Edit machine" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
+                <!-- Filled by machines-page.js. -->
+                <tbody id="machinesBody">
+                    <tr><td colspan="5" class="ps-3 text-muted">Loading…</td></tr>
                 </tbody>
             </table>
         </div>
@@ -77,19 +34,20 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="machineError" role="alert"></div>
                     <div class="mb-3">
                         <label class="form-label" for="machineName">Name</label>
-                        <input class="form-control" id="machineName" type="text" maxlength="100" required>
+                        <input class="form-control" id="machineName" type="text" minlength="2" maxlength="100" required>
                         <div class="invalid-feedback">Enter the machine's name.</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="machineCode">Code</label>
-                        <input class="form-control" id="machineCode" type="text" maxlength="20" required>
+                        <input class="form-control" id="machineCode" type="text" minlength="2" maxlength="20" required>
                         <div class="invalid-feedback">Enter a short code, e.g. EX-04.</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="machineType">Type</label>
-                        <select class="form-select" id="machineType" required>
+                        <select class="form-select" id="machineType" data-locked-editing required>
                             <option value="">Choose…</option>
                             <option value="extrusion">Extrusion</option>
                             <option value="conversion">Conversion (bag-making)</option>

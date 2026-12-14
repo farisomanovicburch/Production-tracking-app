@@ -4,8 +4,7 @@
         <a class="btn btn-outline-secondary" href="#runs"><i class="fa-solid fa-arrow-left me-1"></i>Runs</a>
     </div>
 
-    <!-- Sample machines, products and recipe until the API is connected. -->
-    <form class="card mb-4" id="runNewForm" data-wizard data-new-form data-after-save="runs" novalidate>
+    <form class="card mb-4" id="runNewForm" data-wizard novalidate>
         <div class="card-header">
             <ol class="list-inline mb-0 small" data-wizard-progress>
                 <li class="list-inline-item me-3">1. Basics</li>
@@ -15,39 +14,44 @@
             </ol>
         </div>
         <div class="card-body">
+            <div class="alert alert-danger d-none" id="runNewError" role="alert"></div>
             <fieldset data-wizard-step>
                 <legend class="fs-5 mb-3">Basics</legend>
                 <div class="row g-3">
-                    <div class="col-sm-4">
-                        <label class="form-label" for="runNewDate">Date</label>
-                        <input class="form-control" id="runNewDate" type="date" required>
-                        <div class="invalid-feedback">Choose the date.</div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="runNewWarmup">Warm-up start <span class="text-muted">(optional)</span></label>
+                        <input class="form-control" id="runNewWarmup" type="datetime-local">
                     </div>
-                    <div class="col-6 col-sm-4">
+                    <div class="col-sm-6">
                         <label class="form-label" for="runNewStart">Start</label>
-                        <input class="form-control" id="runNewStart" type="time" required>
-                        <div class="invalid-feedback">Enter the start time.</div>
+                        <input class="form-control" id="runNewStart" type="datetime-local" required data-after="#runNewWarmup" data-order-message="The run must start after the warm-up began." data-copy-to="#runNewEnd">
+                        <div class="invalid-feedback">Enter the start, after the warm-up began.</div>
                     </div>
-                    <div class="col-6 col-sm-4">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="runNewStable">Stable from <span class="text-muted">(optional)</span></label>
+                        <input class="form-control" id="runNewStable" type="datetime-local" data-after="#runNewStart" data-order-message="The run becomes stable after it starts.">
+                        <div class="invalid-feedback">After the start.</div>
+                    </div>
+                    <div class="col-sm-6">
                         <label class="form-label" for="runNewEnd">End</label>
-                        <input class="form-control" id="runNewEnd" type="time" required>
-                        <div class="invalid-feedback">Enter the end time.</div>
+                        <input class="form-control" id="runNewEnd" type="datetime-local" required data-after="#runNewStart, #runNewStable" data-order-message="The run must end after it started and became stable.">
+                        <div class="invalid-feedback">Enter the end, after the start and the stable time.</div>
+                    </div>
+                    <div class="col-12">
+                        <span class="text-muted">Duration:</span>
+                        <output class="fw-semibold" data-duration-from="#runNewStart" data-duration-to="#runNewEnd">—</output>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewMachine">Machine</label>
                         <select class="form-select" id="runNewMachine" required>
                             <option value="">Choose…</option>
-                            <option value="1">Extruder 1</option>
-                            <option value="2">Extruder 2</option>
                         </select>
                         <div class="invalid-feedback">Choose the extruder.</div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewProduct">Product</label>
                         <select class="form-select" id="runNewProduct" required>
-                            <option value="">Choose…</option>
-                            <option value="1">LDPE film, clear</option>
-                            <option value="2">LDPE film, white</option>
+                            <option value="">Choose a machine first…</option>
                         </select>
                         <div class="invalid-feedback">Choose what was made.</div>
                     </div>
@@ -60,16 +64,14 @@
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewRecipe">Recipe</label>
                         <select class="form-select" id="runNewRecipe" required>
-                            <option value="">Choose…</option>
-                            <option value="1">Clear film</option>
-                            <option value="2">White film</option>
+                            <option value="">Choose a product first…</option>
                         </select>
                         <div class="invalid-feedback">Choose the recipe.</div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewBatchTotal">Batch total</label>
                         <div class="input-group has-validation">
-                            <input class="form-control" id="runNewBatchTotal" type="number" min="0.1" step="0.1" required data-batch-total>
+                            <input class="form-control" id="runNewBatchTotal" type="number" min="0.001" step="0.001" required data-batch-total>
                             <span class="input-group-text">kg</span>
                             <div class="invalid-feedback">Enter the total mixed, above 0.</div>
                         </div>
@@ -85,22 +87,8 @@
                                 <th scope="col" class="text-end">Used</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <tr>
-                                <td><label for="runNewMaterial1">LDPE granulate</label></td>
-                                <td class="text-end">94 %</td>
-                                <td class="text-end"><input class="form-control form-control-sm text-end ms-auto pt-amount" id="runNewMaterial1" type="number" min="0" step="0.1" required data-share="94"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="runNewMaterial2">White masterbatch</label></td>
-                                <td class="text-end">5 %</td>
-                                <td class="text-end"><input class="form-control form-control-sm text-end ms-auto pt-amount" id="runNewMaterial2" type="number" min="0" step="0.1" required data-share="5"></td>
-                            </tr>
-                            <tr>
-                                <td><label for="runNewMaterial3">Slip additive</label></td>
-                                <td class="text-end">1 %</td>
-                                <td class="text-end"><input class="form-control form-control-sm text-end ms-auto pt-amount" id="runNewMaterial3" type="number" min="0" step="0.1" required data-share="1"></td>
-                            </tr>
+                        <tbody id="runNewMaterialsBody">
+                            <tr><td colspan="3" class="text-muted">Choose a recipe to see its materials.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -108,22 +96,8 @@
 
             <fieldset class="d-none" data-wizard-step>
                 <legend class="fs-5 mb-3">Machine parameters</legend>
-                <div class="row g-3">
-                    <div class="col-sm-4">
-                        <label class="form-label" for="runNewParam1">Zone 1 temperature (°C)</label>
-                        <input class="form-control" id="runNewParam1" type="number" step="0.1" required>
-                        <div class="invalid-feedback">Enter the value.</div>
-                    </div>
-                    <div class="col-sm-4">
-                        <label class="form-label" for="runNewParam2">Screw speed (rpm)</label>
-                        <input class="form-control" id="runNewParam2" type="number" step="0.1" required>
-                        <div class="invalid-feedback">Enter the value.</div>
-                    </div>
-                    <div class="col-sm-4">
-                        <label class="form-label" for="runNewParam3">Haul-off speed (m/min)</label>
-                        <input class="form-control" id="runNewParam3" type="number" step="0.1" required>
-                        <div class="invalid-feedback">Enter the value.</div>
-                    </div>
+                <div class="row g-3" id="runNewParameters">
+                    <p class="text-muted mb-0">Choose a machine to see its parameters.</p>
                 </div>
             </fieldset>
 
@@ -133,35 +107,36 @@
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewOutputKg">Produced</label>
                         <div class="input-group has-validation">
-                            <input class="form-control" id="runNewOutputKg" type="number" min="0" step="0.1" required>
-                            <span class="input-group-text">kg</span>
+                            <input class="form-control" id="runNewOutputKg" type="number" min="0" step="0.001" required>
+                            <span class="input-group-text" data-unit-from="#runNewProduct">kg</span>
                             <div class="invalid-feedback">Enter 0 or more.</div>
                         </div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewScrapKg">Scrap</label>
                         <div class="input-group has-validation">
-                            <input class="form-control" id="runNewScrapKg" type="number" min="0" step="0.1" required>
+                            <input class="form-control" id="runNewScrapKg" type="number" min="0" step="0.001" required>
                             <span class="input-group-text">kg</span>
                             <div class="invalid-feedback">Enter 0 or more.</div>
                         </div>
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label" for="runNewEnergyStart">Energy meter at start</label>
+                        <label class="form-label" for="runNewNetWeight">Net weight per unit <span class="text-muted">(optional)</span></label>
                         <div class="input-group has-validation">
-                            <input class="form-control" id="runNewEnergyStart" type="number" min="0" step="0.1" required>
-                            <span class="input-group-text">kWh</span>
-                            <div class="invalid-feedback">Enter the meter reading.</div>
+                            <input class="form-control" id="runNewNetWeight" type="number" min="0.0001" step="0.0001" aria-describedby="runNewWeightHelp">
+                            <span class="input-group-text">kg</span>
+                            <div class="invalid-feedback">Use a weight above 0.</div>
                         </div>
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label" for="runNewEnergyEnd">Energy meter at end</label>
+                        <label class="form-label" for="runNewGrossWeight">Gross weight per unit <span class="text-muted">(optional)</span></label>
                         <div class="input-group has-validation">
-                            <input class="form-control" id="runNewEnergyEnd" type="number" min="0" step="0.1" required data-not-before="#runNewEnergyStart" data-order-message="The end reading must not be lower than the start reading.">
-                            <span class="input-group-text">kWh</span>
-                            <div class="invalid-feedback">Not lower than the start reading.</div>
+                            <input class="form-control" id="runNewGrossWeight" type="number" min="0.0001" step="0.0001" aria-describedby="runNewWeightHelp" data-not-before="#runNewNetWeight" data-order-message="The gross weight must be at least the net weight.">
+                            <span class="input-group-text">kg</span>
+                            <div class="invalid-feedback">Above 0, and at least the net weight.</div>
                         </div>
                     </div>
+                    <div class="col-12 form-text mt-1" id="runNewWeightHelp">One unit is e.g. one roll: net is the film alone, gross is the film with its core.</div>
                     <div class="col-12">
                         <label class="form-label" for="runNewNotes">Notes <span class="text-muted">(optional)</span></label>
                         <textarea class="form-control" id="runNewNotes" rows="2" maxlength="1000"></textarea>
@@ -170,7 +145,7 @@
             </fieldset>
         </div>
         <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span class="small text-muted">Logged by Demo Admin</span>
+            <span class="small text-muted">Logged by <span data-user-name></span></span>
             <div class="d-flex gap-2 ms-auto">
                 <button type="button" class="btn btn-outline-secondary d-none" data-wizard-back>Back</button>
                 <button type="button" class="btn btn-primary" data-wizard-next>Next</button>

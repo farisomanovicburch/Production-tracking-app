@@ -13,11 +13,11 @@ final class ProductionRunRoutesTest extends ApiTestCase
 
     public function testListRunsWithoutTheirChildren(): void
     {
-        $response = $this->request('GET', '/backend/production-runs');
+        $response = $this->request('GET', '/backend/production-runs?to=2026-10-31');
 
         $this->assertSame(200, $response['status']);
-        $this->assertContains('Extruder 1', array_column($response['body'], 'machine_name'));
-        $this->assertArrayNotHasKey('material_usages', $response['body'][0]);
+        $this->assertContains('Extruder 1', array_column($response['body']['data'], 'machine_name'));
+        $this->assertArrayNotHasKey('material_usages', $response['body']['data'][0]);
         $this->assertDocumented('GET', '/production-runs', 200);
     }
 
@@ -50,6 +50,18 @@ final class ProductionRunRoutesTest extends ApiTestCase
         $this->assertSame(['2026-11-02 06:00:00', '180.000'], [$response['body']['started_at'], $response['body']['parameter_values'][0]['value']]);
         $this->assertSame('990.000', $this->stockOf($setup['material_id']));
         $this->assertDocumented('POST', '/production-runs', 201);
+    }
+
+    // Without this a logged-in operator could log a run in a colleague's name by sending their user_id.
+    public function testCreateARunIsLoggedForTheTokensUserNotTheBodysUser(): void
+    {
+        $setup = $this->createRunSetup('PR-USER');
+        $operator = $this->tokenHeaderFor('operator@example.com', 'operator456');
+
+        $response = $this->request('POST', '/backend/production-runs', $this->runBody($setup, ['user_id' => 1]), null, $operator);
+
+        $this->assertSame(201, $response['status']);
+        $this->assertSame([2, 'Demo Operator'], [$response['body']['user_id'], $response['body']['user_name']]);
     }
 
     public function testCreateARunWithNotEnoughStockIsABadRequestAndSavesNothing(): void

@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../DatabaseTestCase.php';
 require_once __DIR__ . '/../../rest/dao/MaterialDao.php';
+require_once __DIR__ . '/../../rest/dao/MaintenanceRecordDao.php';
 require_once __DIR__ . '/../../rest/services/BaseService.php';
 
 // A minimal child service: BaseService is tested once here, every real service inherits this behaviour.
@@ -27,14 +28,45 @@ final class MaterialTestService extends BaseService
     public function callTrimStrings($entity, $fields) { return $this->trimStrings($entity, $fields); }
 }
 
+// A service over a table with a user_id, for the owner checks: a maintenance record is the simplest row that has one.
+final class OwnedTestService extends BaseService
+{
+    protected $entityName = 'Maintenance record';
+
+    public function __construct()
+    {
+        parent::__construct(new MaintenanceRecordDao());
+    }
+}
+
 final class BaseServiceTest extends DatabaseTestCase
 {
     private MaterialTestService $service;
+    private OwnedTestService $owned;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->service = new MaterialTestService();
+        $this->owned = new OwnedTestService();
+    }
+
+    private function createRecordOf(int $userId): int
+    {
+        return $this->insertRow('maintenance_records', [
+            'machine_id' => $this->createMachine('extrusion'), 'user_id' => $userId, 'maintenance_type' => 'preventive',
+            'started_at' => '2026-11-04 07:00:00', 'ended_at' => '2026-11-04 09:30:00', 'description' => 'Original',
+        ]);
+    }
+
+    private function operator(int $userId): array
+    {
+        return ['id' => $userId, 'role' => 'operator'];
+    }
+
+    private function admin(int $userId): array
+    {
+        return ['id' => $userId, 'role' => 'admin'];
     }
 
     public function testGetByIdReturnsTheEntity(): void
@@ -180,5 +212,94 @@ final class BaseServiceTest extends DatabaseTestCase
             ['started_at' => '2026-10-05 06:00:00', 'ended_at' => '2026-10-05 14:30:00', 'stable_at' => '2026-10-05 07:00:00', 'notes' => 'T'],
             $entity
         );
+    }
+
+    /* ---------- the owner checks: "is this row yours?" ---------- */
+
+    public function testUpdateIfOwnerChangesTheRowOfItsOwner(): void
+    {
+        $owner = $this->createUser();
+        $id = $this->createRecordOf($owner);
+
+        $updated = $this->owned->updateIfOwner(['description' => 'Changed'], $id, $this->operator($owner));
+
+        $this->assertSame('Changed', $updated['description']);
+    }
+
+    public function testUpdateIfOwnerRefusesAnotherOperatorAndLeavesTheRowAlone(): void
+    {
+        $id = $this->createRecordOf($this->createUser());
+        $stranger = $this->operator($this->createUser());
+
+        try {
+            $this->owned->updateIfOwner(['description' => 'Stolen'], $id, $stranger);
+            $this->fail('An operator changed the row of somebody else.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('This maintenance record belongs to another user.', $exception->getMessage());
+        }
+        $this->assertSame('Original', $this->owned->getById($id)['description']);
+    }
+
+    public function testUpdateIfOwnerLetsAnAdminChangeAnyRow(): void
+    {
+        $id = $this->createRecordOf($this->createUser());
+
+        $updated = $this->owned->updateIfOwner(['description' => 'Moderated'], $id, $this->admin($this->createUser()));
+
+        $this->assertSame('Moderated', $updated['description']);
+    }
+
+    public function testDeleteIfOwnerRefusesAnotherOperatorAndKeepsTheRow(): void
+    {
+        $id = $this->createRecordOf($this->createUser());
+
+        try {
+            $this->owned->deleteIfOwner($id, $this->operator($this->createUser()));
+            $this->fail('An operator deleted the row of somebody else.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('This maintenance record belongs to another user.', $exception->getMessage());
+        }
+        $this->assertSame('Original', $this->owned->getById($id)['description']);
+    }
+
+    public function testDeleteIfOwnerDeletesTheRowOfItsOwnerAndOfAnyoneForAnAdmin(): void
+    {
+        $owner = $this->createUser();
+        $ownRow = $this->createRecordOf($owner);
+        $otherRow = $this->createRecordOf($this->createUser());
+
+        $this->owned->deleteIfOwner($ownRow, $this->operator($owner));
+        $this->owned->deleteIfOwner($otherRow, $this->admin($this->createUser()));
+
+        $this->assertSame(0, (int) $this->db->query("SELECT COUNT(*) FROM maintenance_records WHERE id IN ($ownRow, $otherRow)")->fetchColumn());
+    }
+
+    // Load first, check second: otherwise a 403 would say "this id exists, but it is not yours".
+    public function testAMissingRowIsNotFoundBeforeTheOwnerIsChecked(): void
+    {
+        $this->expectException(NotFoundException::class);
+
+        $this->owned->updateIfOwner(['description' => 'x'], 999999, $this->operator($this->createUser()));
+    }
+
+    // Without this a service over a table with no user_id would answer 403 to every operator, or crash on a missing key.
+    public function testAnEntityWithoutAnOwnerCannotUseTheOwnerChecks(): void
+    {
+        $materialId = $this->createMaterial();
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Material has no owner.');
+
+        $this->service->updateIfOwner(['name' => 'x'], $materialId, $this->operator($this->createUser()));
+    }
+
+    // The user is a required argument: a call that forgot it must fail, not skip the check.
+    public function testTheOwnerChecksNeedTheCurrentUser(): void
+    {
+        $id = $this->createRecordOf($this->createUser());
+
+        $this->expectException(TypeError::class);
+
+        $this->owned->updateIfOwner(['description' => 'x'], $id, null);
     }
 }

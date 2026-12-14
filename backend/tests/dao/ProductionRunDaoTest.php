@@ -19,14 +19,4 @@ final class ProductionRunDaoTest extends DatabaseTestCase
             [$run['machine_name'], $run['product_name'], $run['recipe_name'], $run['user_name']]
         );
     }
-
-    public function testGetAllListsTheNewestRunFirst(): void
-    {
-        $startTimes = array_column((new ProductionRunDao())->getAll(), 'started_at');
-        $newestFirst = $startTimes;
-        rsort($newestFirst);
-
-        $this->assertGreaterThan(1, count($startTimes), 'needs at least two runs to check an order');
-        $this->assertSame($newestFirst, $startTimes);
-    }
 }

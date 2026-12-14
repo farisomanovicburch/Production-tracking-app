@@ -13,11 +13,11 @@ final class ConversionRunRoutesTest extends ApiTestCase
 
     public function testListConversionsWithoutTheirValues(): void
     {
-        $response = $this->request('GET', '/backend/conversion-runs');
+        $response = $this->request('GET', '/backend/conversion-runs?to=2026-10-31');
 
         $this->assertSame(200, $response['status']);
-        $this->assertContains('Bag machine 1', array_column($response['body'], 'machine_name'));
-        $this->assertArrayNotHasKey('parameter_values', $response['body'][0]);
+        $this->assertContains('Bag machine 1', array_column($response['body']['data'], 'machine_name'));
+        $this->assertArrayNotHasKey('parameter_values', $response['body']['data'][0]);
         $this->assertDocumented('GET', '/conversion-runs', 200);
     }
 
@@ -49,6 +49,18 @@ final class ConversionRunRoutesTest extends ApiTestCase
             $response['body']['started_at'], $response['body']['scrap_kg'], $response['body']['parameter_values'][0]['value'],
         ]);
         $this->assertDocumented('POST', '/conversion-runs', 201);
+    }
+
+    // Without this a logged-in operator could log a conversion in a colleague's name by sending their user_id.
+    public function testCreateAConversionIsLoggedForTheTokensUserNotTheBodysUser(): void
+    {
+        $setup = $this->createConversionSetup('CR-USER');
+        $operator = $this->tokenHeaderFor('operator@example.com', 'operator456');
+
+        $response = $this->request('POST', '/backend/conversion-runs', $this->conversionBody($setup, ['user_id' => 1]), null, $operator);
+
+        $this->assertSame(201, $response['status']);
+        $this->assertSame([2, 'Demo Operator'], [$response['body']['user_id'], $response['body']['user_name']]);
     }
 
     public function testCreateAConversionWithMoreOutputThanInputIsABadRequest(): void

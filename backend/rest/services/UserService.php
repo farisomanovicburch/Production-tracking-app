@@ -17,6 +17,11 @@ class UserService extends BaseService
         parent::__construct($dao ?? new UserDao());
     }
 
+    public function getOperators()
+    {
+        return $this->dao->getOperators();
+    }
+
     // A new account is an operator unless an admin chooses otherwise.
     public function add($user)
     {
@@ -35,6 +40,38 @@ class UserService extends BaseService
         $this->validate($user, $id);
         $this->dao->update($this->hashPassword($user), $id);
         return $this->dao->getById($id);
+    }
+
+    /*
+     * An admin cannot lose power by their own hand: with the role read from the database on every request, a demotion
+     * or a deactivation counts at once, and the last admin could lock everybody out of user management. Another admin
+     * can still be demoted, deactivated or deleted. Name, email and password of one's own account stay editable.
+     * $actor is the logged-in user (id and role); routes call updateAs() and deleteAs() instead of update() and delete()
+     * (see BaseService::updateIfOwner() for why they are separate methods).
+     */
+    public function updateAs($user, $id, array $actor)
+    {
+        $user = $this->prepare($user);
+        if ((int) $id === (int) $actor['id']) {
+            $existing = $this->getById($id);
+            // normalizeBooleans() turned false, 0 and "0" into 0: only an explicit "inactive" is refused here, and a
+            // value that is no flag at all is left for validate() to reject.
+            if (array_key_exists('is_active', $user) && $user['is_active'] === 0) {
+                throw new ValidationException('You cannot deactivate your own account.');
+            }
+            if (isset($user['role']) && $user['role'] !== $existing['role']) {
+                throw new ValidationException('You cannot change your own role.');
+            }
+        }
+        return $this->update($user, $id);
+    }
+
+    public function deleteAs($id, array $actor)
+    {
+        if ((int) $id === (int) $actor['id']) {
+            throw new ValidationException('You cannot delete your own account.');
+        }
+        $this->delete($id);
     }
 
     protected function validate($user, $id = null)

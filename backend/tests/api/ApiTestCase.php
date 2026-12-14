@@ -23,11 +23,53 @@ abstract class ApiTestCase extends TestCase
         }
     }
 
+    /*
+     * Every route except login, register and the API root needs a token, so a request carries the sample admin's by
+     * default: the route tests are about what the routes do, not about who calls them. A test that sends a token of its
+     * own (an "Authorization: ..." entry in $extraHeaders) keeps it; one that needs no token at all uses
+     * requestWithoutToken().
+     * @return array{status: int, body: array|null, raw: string}
+     */
+    protected function request(string $method, string $path, ?array $body = null, ?string $baseUrl = null, array $extraHeaders = []): array
+    {
+        $sendsItsOwnToken = array_filter($extraHeaders, fn ($header) => stripos($header, 'Authorization:') === 0);
+        if (!$sendsItsOwnToken) {
+            $extraHeaders[] = 'Authorization: Bearer ' . $this->adminToken();
+        }
+        return $this->send($method, $path, $body, $baseUrl, $extraHeaders);
+    }
+
     /** @return array{status: int, body: array|null, raw: string} */
-    protected function request(string $method, string $path, ?array $body = null, ?string $baseUrl = null): array
+    protected function requestWithoutToken(string $method, string $path, ?array $body = null, ?string $baseUrl = null): array
+    {
+        return $this->send($method, $path, $body, $baseUrl, []);
+    }
+
+    // One login for the whole test run. The token is valid for 24 hours and signed with the same secret on every
+    // server a test starts, so the other servers (broken database, fake weather) accept it too.
+    private static $adminToken = null;
+
+    private function adminToken(): string
+    {
+        self::$adminToken ??= $this->send('POST', '/backend/auth/login', ['email' => 'admin@example.com', 'password' => 'admin123'], null, [])['body']['token'];
+        return self::$adminToken;
+    }
+
+    /**
+     * For tests about who the caller is: the Authorization header of a sample user other than the default admin
+     * (the sample operator is user 2), to pass as the last argument of request().
+     * @return string[]
+     */
+    protected function tokenHeaderFor(string $email, string $password): array
+    {
+        $token = $this->send('POST', '/backend/auth/login', ['email' => $email, 'password' => $password], null, [])['body']['token'];
+        return ["Authorization: Bearer $token"];
+    }
+
+    private function send(string $method, string $path, ?array $body, ?string $baseUrl, array $extraHeaders): array
     {
         $curl = curl_init(($baseUrl ?? self::$baseUrl) . $path);
-        $headers = ['Accept: application/json'];
+        $headers = array_merge(['Accept: application/json'], $extraHeaders);
         if ($body !== null) {
             $headers[] = 'Content-Type: application/json';
             curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body));
@@ -47,10 +89,38 @@ abstract class ApiTestCase extends TestCase
     // The documentation must not lie: every status a route really answers with has to be listed in Swagger.
     protected function assertDocumented(string $method, string $pathTemplate, int $status): void
     {
-        self::$openApi ??= $this->request('GET', '/backend/public/v1/docs/swagger.php')['body'];
-        $responses = self::$openApi['paths'][$pathTemplate][strtolower($method)]['responses'] ?? [];
+        $responses = $this->openApiDocument()['paths'][$pathTemplate][strtolower($method)]['responses'] ?? [];
 
         $this->assertArrayHasKey((string) $status, $responses, "$method $pathTemplate does not document $status.");
+    }
+
+    // The OpenAPI JSON that Swagger UI reads, fetched once per run: generating it parses every Paths file.
+    protected function openApiDocument(): array
+    {
+        self::$openApi ??= $this->request('GET', '/backend/public/v1/docs/swagger.php')['body'];
+        return self::$openApi;
+    }
+
+    private const PUBLIC_ROUTES = ['POST /auth/register', 'POST /auth/login'];
+
+    /*
+     * Every route that sits behind AuthMiddleware, read out of rest/routes/*.php so that a route added tomorrow is
+     * covered tomorrow. Only login and register are left out, by name: the rest of AuthRoutes.php (/auth/me) puts
+     * AuthMiddleware on each route itself, which is exactly what somebody could forget.
+     * @return array<int, array{0: string, 1: string}> e.g. ['GET', '/machines/@id:[0-9]+']
+     */
+    protected static function protectedRoutePatterns(): array
+    {
+        $routes = [];
+        foreach (glob(dirname(__DIR__, 2) . '/rest/routes/*Routes.php') as $file) {
+            preg_match_all("/Flight::route\('([A-Z]+) ([^']+)'/", file_get_contents($file), $found, PREG_SET_ORDER);
+            foreach ($found as [, $method, $pattern]) {
+                if (!in_array("$method $pattern", self::PUBLIC_ROUTES, true)) {
+                    $routes[] = [$method, $pattern];
+                }
+            }
+        }
+        return $routes;
     }
 
     /*
@@ -72,13 +142,9 @@ abstract class ApiTestCase extends TestCase
         $this->request('POST', "/backend/recipes/$recipeId/items", ['material_id' => $secondMaterialId, 'percentage' => 10]);
         $this->request('POST', "/backend/recipes/$recipeId/products", ['product_id' => $productId]);
 
-        $userId = $this->request('POST', '/backend/users', [
-            'full_name' => "Route operator $code", 'email' => strtolower("route.$code@example.com"), 'password' => 'secret123',
-        ])['body']['id'];
-
         return [
             'machine_id' => $machineId, 'parameter_id' => $parameterId, 'product_id' => $productId, 'recipe_id' => $recipeId,
-            'material_id' => $materialId, 'second_material_id' => $secondMaterialId, 'user_id' => $userId,
+            'material_id' => $materialId, 'second_material_id' => $secondMaterialId,
         ];
     }
 
@@ -98,7 +164,6 @@ abstract class ApiTestCase extends TestCase
             'machine_id' => $setup['machine_id'],
             'product_id' => $setup['product_id'],
             'recipe_id' => $setup['recipe_id'],
-            'user_id' => $setup['user_id'],
             'started_at' => '2026-11-02T06:00',
             'ended_at' => '2026-11-02T14:00',
             'quantity_produced' => 500,
@@ -108,7 +173,7 @@ abstract class ApiTestCase extends TestCase
     }
 
     // Everything a conversion needs, under a code of its own: a bag machine with one parameter that takes a film
-    // (input) and makes a bag (output), and a user.
+    // (input) and makes a bag (output).
     protected function createConversionSetup(string $code): array
     {
         $machineId = $this->request('POST', '/backend/machines', ['name' => "Route bag machine $code", 'code' => "RB-$code", 'machine_type' => 'conversion'])['body']['id'];
@@ -117,13 +182,10 @@ abstract class ApiTestCase extends TestCase
         $outputProductId = $this->request('POST', '/backend/products', ['code' => "RO-$code", 'name' => "Route bag $code", 'unit' => 'pcs'])['body']['id'];
         $this->request('POST', "/backend/machines/$machineId/products", ['product_id' => $inputProductId, 'role' => 'input']);
         $this->request('POST', "/backend/machines/$machineId/products", ['product_id' => $outputProductId, 'role' => 'output']);
-        $userId = $this->request('POST', '/backend/users', [
-            'full_name' => "Route operator $code", 'email' => strtolower("route.conversion.$code@example.com"), 'password' => 'secret123',
-        ])['body']['id'];
 
         return [
             'machine_id' => $machineId, 'parameter_id' => $parameterId, 'input_product_id' => $inputProductId,
-            'output_product_id' => $outputProductId, 'user_id' => $userId,
+            'output_product_id' => $outputProductId,
         ];
     }
 
@@ -131,7 +193,6 @@ abstract class ApiTestCase extends TestCase
     {
         return array_merge([
             'machine_id' => $setup['machine_id'],
-            'user_id' => $setup['user_id'],
             'input_product_id' => $setup['input_product_id'],
             'output_product_id' => $setup['output_product_id'],
             'started_at' => '2026-11-03T07:00',
@@ -160,7 +221,9 @@ abstract class ApiTestCase extends TestCase
             [1 => ['file', $log, 'w'], 2 => ['file', $log, 'a']],
             $pipes,
             realpath(__DIR__ . '/../../..'),
-            $environment === [] ? null : array_merge(getenv(), $environment)
+            // The app logs 404s and 500s, and these servers get plenty on purpose: they log into the temp folder, not
+            // into backend/logs. A test that wants to read the log passes its own LOG_DIRECTORY.
+            array_merge(getenv(), ['LOG_DIRECTORY' => sys_get_temp_dir() . '/production-tracker-test-logs'], $environment)
         );
 
         $deadline = microtime(true) + 5;

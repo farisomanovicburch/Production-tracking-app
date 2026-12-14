@@ -1,0 +1,164 @@
+// One run: its values, the machine parameters and the materials it used. The run comes from the address:
+// #run-detail?id=3. Machine, product, recipe and the user who logged it are locked (see the card's footer);
+// everything else can be corrected with Edit by the user who logged the run, or by an admin.
+const RunDetailPage = {
+    run: null,
+
+    // Runs once, when the view is created (see app.js).
+    init: function () {
+        bindValidatedForm($('#runDetailForm'), RunDetailPage.update);
+
+        $('#runDetailDelete').on('click', RunDetailPage.remove);
+    },
+
+    // Runs on every visit.
+    load: function () {
+        // Shows the record or the "does not exist" box, depending on the id in the address, and locks the form.
+        showRecordOrMissing('run-detail');
+        lockEditForms($('#run-detail'));
+        $('#runDetailError').addClass('d-none');
+
+        const id = getRecordId();
+        if (id === null) {
+            return;
+        }
+        // The previous run must not be visible while this one is on its way.
+        $('#run-detail [data-record-content]').addClass('d-none');
+
+        RestClient.get('production-runs/' + id, function (run) {
+            RunDetailPage.run = run;
+            RunDetailPage.render();
+            $('#run-detail [data-record-content]').removeClass('d-none');
+        }, function (message, xhr) {
+            if (xhr.status === 404) {
+                $('#run-detail [data-record-missing]').removeClass('d-none');
+            } else {
+                Utils.toast(message, 'danger');
+            }
+        });
+    },
+
+    render: function () {
+        const run = RunDetailPage.run;
+
+        $('#runDetailMachine').text(run.machine_name);
+        $('#runDetailProduct').text(run.product_name);
+        $('#runDetailRecipe').text(run.recipe_name);
+        $('#runDetailUser').text(run.user_name);
+        $('#run-detail [data-unit]').text(run.product_unit);
+
+        // Every field is saved as its default as well, because Cancel resets the form to the defaults.
+        Utils.setSaved('#runDetailWarmup', Utils.toInputValue(run.warmup_started_at));
+        Utils.setSaved('#runDetailStart', Utils.toInputValue(run.started_at));
+        Utils.setSaved('#runDetailStable', Utils.toInputValue(run.stable_at));
+        Utils.setSaved('#runDetailEnd', Utils.toInputValue(run.ended_at));
+        Utils.setSaved('#runDetailOutputKg', Number(run.quantity_produced));
+        Utils.setSaved('#runDetailScrapKg', Number(run.scrap_kg));
+        Utils.setSaved('#runDetailNetWeight', run.net_weight_per_unit_kg === null ? '' : Number(run.net_weight_per_unit_kg));
+        Utils.setSaved('#runDetailGrossWeight', run.gross_weight_per_unit_kg === null ? '' : Number(run.gross_weight_per_unit_kg));
+        Utils.setSaved('#runDetailNotes', run.notes === null ? '' : run.notes);
+
+        // The fields below are created, so their saved value is simply written into the HTML (value="").
+        $('#runDetailParameters').html(run.parameter_values.map(function (parameter) {
+            return '<div class="col-sm-4">'
+                + '<label class="form-label" for="runDetailParam' + Number(parameter.id) + '">' + Utils.escape(parameter.parameter_name) + ' (' + Utils.escape(parameter.parameter_unit) + ')</label>'
+                + '<input class="form-control" id="runDetailParam' + Number(parameter.id) + '" type="number" step="0.001" value="' + Number(parameter.value) + '" required data-value-id="' + Number(parameter.id) + '">'
+                + '<div class="invalid-feedback">Enter the value.</div>'
+                + '</div>';
+        }).join(''));
+
+        $('#runDetailMaterialsBody').html(run.material_usages.map(function (usage) {
+            return '<tr>'
+                + '<td class="ps-3"><label for="runDetailMaterial' + Number(usage.id) + '">' + Utils.escape(usage.material_name) + '</label></td>'
+                + '<td class="text-end pe-3"><div class="input-group input-group-sm ms-auto pt-amount">'
+                + '<input class="form-control text-end" id="runDetailMaterial' + Number(usage.id) + '" type="number" min="0.001" step="0.001" value="' + Number(usage.quantity_kg) + '" required data-usage-id="' + Number(usage.id) + '">'
+                + '<span class="input-group-text">kg</span></div></td>'
+                + '</tr>';
+        }).join(''));
+
+        // The backend answers 403 to anybody else; the buttons are just not offered to them.
+        const me = Auth.getUser();
+        const mayChange = Auth.isAdmin() || (me !== null && Number(me.id) === Number(run.user_id));
+        $('#run-detail [data-owner-actions]').toggleClass('d-none', !mayChange);
+
+        showCalculated($('#runDetailForm'));
+    },
+
+    /*
+     * One Update is several requests: the run itself, and each parameter value and material amount that changed
+     * (they have their own routes, and a material amount also moves the stock). The amounts go first because they
+     * are the ones that can be refused (not enough stock); if one is, nothing after it is sent. Whatever happened,
+     * the page is loaded again at the end, so it shows what is really saved.
+     */
+    update: function () {
+        const run = RunDetailPage.run;
+        const button = $('#runDetailForm [data-edit-actions] button[type="submit"]');
+        button.prop('disabled', true);
+        $('#runDetailError').addClass('d-none');
+
+        const requests = [];
+        $('#runDetailMaterialsBody [data-usage-id]').each(function () {
+            const usage = run.material_usages.find(function (row) {
+                return Number(row.id) === Number($(this).data('usage-id'));
+            }, this);
+            if (Number($(this).val()) !== Number(usage.quantity_kg)) {
+                requests.push({ url: 'material-usages/' + usage.id, body: { quantity_kg: Number($(this).val()) } });
+            }
+        });
+        $('#runDetailParameters [data-value-id]').each(function () {
+            const parameter = run.parameter_values.find(function (row) {
+                return Number(row.id) === Number($(this).data('value-id'));
+            }, this);
+            if (Number($(this).val()) !== Number(parameter.value)) {
+                requests.push({ url: 'run-parameter-values/' + parameter.id, body: { value: Number($(this).val()) } });
+            }
+        });
+        requests.push({
+            url: 'production-runs/' + run.id,
+            body: {
+                warmup_started_at: $('#runDetailWarmup').val() || null,
+                started_at: $('#runDetailStart').val(),
+                stable_at: $('#runDetailStable').val() || null,
+                ended_at: $('#runDetailEnd').val(),
+                quantity_produced: Number($('#runDetailOutputKg').val()),
+                scrap_kg: Utils.numberOrNull($('#runDetailScrapKg').val()),
+                net_weight_per_unit_kg: Utils.numberOrNull($('#runDetailNetWeight').val()),
+                gross_weight_per_unit_kg: Utils.numberOrNull($('#runDetailGrossWeight').val()),
+                notes: $('#runDetailNotes').val() || null
+            }
+        });
+
+        const finish = function (failureMessage) {
+            button.prop('disabled', false);
+            if (failureMessage === null) {
+                Utils.toast('Run updated.');
+            } else {
+                // The page is reloaded below, so it shows what was saved before the refusal.
+                Utils.toast(failureMessage + ' Changes before this one may have been saved.', 'danger');
+            }
+            RunDetailPage.load();
+        };
+
+        const sendNext = function (index) {
+            if (index === requests.length) {
+                finish(null);
+                return;
+            }
+            RestClient.put(requests[index].url, requests[index].body, function () {
+                sendNext(index + 1);
+            }, finish);
+        };
+        sendNext(0);
+    },
+
+    remove: function () {
+        const run = RunDetailPage.run;
+
+        Utils.confirm('Delete run #' + run.id + '? The materials it used go back to the stock. This cannot be undone.', function () {
+            RestClient.delete('production-runs/' + run.id, function () {
+                Utils.toast('Run deleted. Its materials are back in the stock.');
+                location.hash = '#runs';
+            });
+        });
+    }
+};

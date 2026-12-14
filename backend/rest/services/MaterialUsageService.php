@@ -67,6 +67,21 @@ class MaterialUsageService extends BaseService
         });
     }
 
+    // A usage has no user of its own: it belongs to whoever logged the run it is part of. It also moves stock, which is
+    // why changing somebody else's usage is not a harmless edit.
+    protected function ownerIdOf($row)
+    {
+        return $this->getRun($row['production_run_id'])['user_id'];
+    }
+
+    // What the route calls. addToRun() stays without the check because ProductionRunService calls it for the usages of
+    // a run it has just created for the same user.
+    public function addToRunIfOwner($runId, $usage, array $currentUser)
+    {
+        $this->checkOwner($this->getRun($runId)['user_id'], $currentUser, 'production run');
+        return $this->addToRun($runId, $usage);
+    }
+
     // The inherited add() would skip the run check, the recipe rule and the stock movement.
     public function add($usage)
     {

@@ -7,9 +7,9 @@
         <i class="fa-solid fa-triangle-exclamation me-1"></i>This machine does not exist.
         <a class="alert-link" href="#machines">Back to machines</a>
     </div>
-    <!-- Sample machine until the API is connected; every id shows the same extruder. -->
+    <!-- Filled by machine-setup-page.js. -->
     <div data-record-content>
-        <p class="text-muted mb-4">Machine #<span data-record-id></span> · <strong class="text-body">Extruder 1</strong> (EX-01) · <span class="badge text-bg-primary">Extrusion</span></p>
+        <p class="text-muted mb-4">Machine #<span data-record-id></span> · <strong class="text-body" id="setupMachineName"></strong> (<span id="setupMachineCode"></span>) · <span class="badge" id="setupMachineType"></span></p>
         <div class="row">
             <div class="col-lg-6">
                 <div class="card mb-4">
@@ -23,30 +23,17 @@
                                     <th scope="col" class="text-end pe-3"><span class="visually-hidden">Remove</span></th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="ps-3">LDPE film, clear</td>
-                                    <td><span class="badge text-bg-success">Output</span></td>
-                                    <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button></td>
-                                </tr>
-                                <tr>
-                                    <td class="ps-3">LDPE film, white</td>
-                                    <td><span class="badge text-bg-success">Output</span></td>
-                                    <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button></td>
-                                </tr>
+                            <tbody id="setupProductsBody">
+                                <tr><td colspan="3" class="ps-3 text-muted">Loading…</td></tr>
                             </tbody>
                         </table>
                     </div>
                     <div class="card-footer">
-                        <form class="row g-2" id="productLinkForm" data-inline-add novalidate>
+                        <form class="row g-2" id="productLinkForm" novalidate>
                             <div class="col-sm-6">
                                 <label class="visually-hidden" for="productLinkProduct">Product</label>
                                 <select class="form-select" id="productLinkProduct" required>
                                     <option value="">Product…</option>
-                                    <option value="1">LDPE film, clear</option>
-                                    <option value="2">LDPE film, white</option>
-                                    <option value="3">Carrier bag, white</option>
-                                    <option value="4">Waste bag 60 L</option>
                                 </select>
                                 <div class="invalid-feedback">Choose a product.</div>
                             </div>
@@ -73,30 +60,17 @@
                                 <tr>
                                     <th scope="col" class="ps-3">Parameter</th>
                                     <th scope="col">Unit</th>
-                                    <th scope="col" class="text-end pe-3"><span class="visually-hidden">Remove</span></th>
+                                    <th scope="col" class="d-none d-sm-table-cell text-end">Order</th>
+                                    <th scope="col" class="text-end pe-3"><span class="visually-hidden">Actions</span></th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="ps-3">Zone 1 temperature</td>
-                                    <td>°C</td>
-                                    <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button></td>
-                                </tr>
-                                <tr>
-                                    <td class="ps-3">Screw speed</td>
-                                    <td>rpm</td>
-                                    <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button></td>
-                                </tr>
-                                <tr>
-                                    <td class="ps-3">Haul-off speed</td>
-                                    <td>m/min</td>
-                                    <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-danger" aria-label="Remove"><i class="fa-solid fa-xmark"></i></button></td>
-                                </tr>
+                            <tbody id="setupParametersBody">
+                                <tr><td colspan="4" class="ps-3 text-muted">Loading…</td></tr>
                             </tbody>
                         </table>
                     </div>
                     <div class="card-footer">
-                        <form class="row g-2" id="parameterAddForm" data-inline-add novalidate>
+                        <form class="row g-2" id="parameterAddForm" novalidate>
                             <div class="col-sm-6">
                                 <label class="visually-hidden" for="parameterName">Parameter name</label>
                                 <input class="form-control" id="parameterName" type="text" placeholder="Parameter name" maxlength="100" required>
@@ -113,6 +87,44 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+    <div class="modal fade" id="parameterModal" tabindex="-1" aria-labelledby="parameterModalTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <form class="modal-content" novalidate>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="parameterModalTitle">Edit parameter</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="parameterError" role="alert"></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="parameterEditName">Name</label>
+                        <input class="form-control" id="parameterEditName" type="text" maxlength="100" required>
+                        <div class="invalid-feedback">Enter a name.</div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label" for="parameterEditUnit">Unit <span class="text-muted">(optional)</span></label>
+                            <input class="form-control" id="parameterEditUnit" type="text" maxlength="20">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="parameterEditOrder">Order</label>
+                            <input class="form-control" id="parameterEditOrder" type="number" min="0" step="1" value="0" required>
+                            <div class="invalid-feedback">Use a whole number, 0 or more.</div>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" id="parameterEditActive" type="checkbox" checked aria-describedby="parameterEditActiveHelp">
+                        <label class="form-check-label" for="parameterEditActive">Active</label>
+                        <div class="form-text" id="parameterEditActiveHelp">A parameter that runs already use cannot be removed, only deactivated.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

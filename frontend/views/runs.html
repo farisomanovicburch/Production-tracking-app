@@ -6,7 +6,7 @@
 
     <div class="card mb-4">
         <div class="card-body">
-            <form class="row g-2 align-items-end" data-validate-only novalidate>
+            <form class="row g-2 align-items-end" id="runsFilterForm" data-filter-form novalidate>
                 <div class="col-6 col-md-3 col-xl-2">
                     <label class="form-label small" for="runsFilterFrom">From</label>
                     <input class="form-control" id="runsFilterFrom" type="date">
@@ -20,78 +20,57 @@
                     <label class="form-label small" for="runsFilterMachine">Machine</label>
                     <select class="form-select" id="runsFilterMachine">
                         <option value="">All</option>
-                        <option value="1">Extruder 1</option>
-                        <option value="2">Extruder 2</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-3 col-xl-2">
                     <label class="form-label small" for="runsFilterProduct">Product</label>
                     <select class="form-select" id="runsFilterProduct">
                         <option value="">All</option>
-                        <option value="1">LDPE film, clear</option>
-                        <option value="2">LDPE film, white</option>
                     </select>
                 </div>
-                <div class="col-8 col-md-9 col-xl-3">
-                    <label class="form-label small" for="runsFilterSearch">Search notes</label>
-                    <input class="form-control" id="runsFilterSearch" type="search" placeholder="e.g. die change">
+                <div class="col-6 col-md-3 col-xl-2">
+                    <label class="form-label small" for="runsFilterOperator">Operator</label>
+                    <select class="form-select" id="runsFilterOperator">
+                        <option value="">All</option>
+                    </select>
                 </div>
-                <div class="col-4 col-md-3 col-xl-1 d-grid">
-                    <button type="submit" class="btn btn-outline-primary"><i class="fa-solid fa-filter"></i><span class="visually-hidden">Filter</span></button>
+                <div class="col-6 col-md-9 col-xl-2">
+                    <label class="form-label small" for="runsFilterSearch">Search notes</label>
+                    <input class="form-control" id="runsFilterSearch" type="search" maxlength="100" placeholder="e.g. die change">
+                </div>
+                <div class="col-12 d-flex gap-2 justify-content-end">
+                    <button type="reset" class="btn btn-outline-secondary d-none" data-filter-clear>Clear filters</button>
+                    <button type="submit" class="btn btn-outline-primary"><i class="fa-solid fa-filter me-1"></i>Filter</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Sample rows until the API is connected. -->
     <div class="card mb-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead>
+                <thead id="runsSortHeader">
                     <tr>
-                        <th scope="col" class="ps-3">Date</th>
-                        <th scope="col">Machine</th>
-                        <th scope="col" class="d-none d-md-table-cell">Product</th>
-                        <th scope="col" class="d-none d-lg-table-cell">Recipe</th>
-                        <th scope="col" class="d-none d-sm-table-cell text-end">Output</th>
-                        <th scope="col" class="d-none d-lg-table-cell text-end">Scrap</th>
-                        <th scope="col" class="d-none d-xl-table-cell">Operator</th>
+                        <th scope="col" class="ps-3" aria-sort="descending"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="started_at">Date <i class="fa-solid fa-sort-down fa-xs text-muted"></i></button></th>
+                        <th scope="col"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="machine_name">Machine <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-md-table-cell"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="product_name">Product <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-lg-table-cell"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="recipe_name">Recipe <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-sm-table-cell text-end"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="quantity_produced">Output <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-lg-table-cell text-end"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="scrap_kg">Scrap <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
+                        <th scope="col" class="d-none d-xl-table-cell"><button type="button" class="btn btn-link p-0 text-reset text-decoration-none fw-bold text-nowrap" data-sort="user_name">Operator <i class="fa-solid fa-sort fa-xs text-muted"></i></button></th>
                         <th scope="col" class="text-end pe-3"><span class="visually-hidden">Open</span></th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td class="ps-3 text-nowrap">22.10.2026</td>
-                        <td>Extruder 1</td>
-                        <td class="d-none d-md-table-cell">LDPE film, white</td>
-                        <td class="d-none d-lg-table-cell">White film</td>
-                        <td class="d-none d-sm-table-cell text-end text-nowrap">950 kg</td>
-                        <td class="d-none d-lg-table-cell text-end text-nowrap">50 kg</td>
-                        <td class="d-none d-xl-table-cell">Demo Operator</td>
-                        <td class="text-end pe-3"><a class="btn btn-sm btn-outline-primary" href="#run-detail?id=3">Open</a></td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3 text-nowrap">21.10.2026</td>
-                        <td>Extruder 2</td>
-                        <td class="d-none d-md-table-cell">LDPE film, clear</td>
-                        <td class="d-none d-lg-table-cell">Clear film</td>
-                        <td class="d-none d-sm-table-cell text-end text-nowrap">1180 kg</td>
-                        <td class="d-none d-lg-table-cell text-end text-nowrap">35 kg</td>
-                        <td class="d-none d-xl-table-cell">Demo Admin</td>
-                        <td class="text-end pe-3"><a class="btn btn-sm btn-outline-primary" href="#run-detail?id=2">Open</a></td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3 text-nowrap">20.10.2026</td>
-                        <td>Extruder 1</td>
-                        <td class="d-none d-md-table-cell">LDPE film, clear</td>
-                        <td class="d-none d-lg-table-cell">Clear film</td>
-                        <td class="d-none d-sm-table-cell text-end text-nowrap">870 kg</td>
-                        <td class="d-none d-lg-table-cell text-end text-nowrap">42 kg</td>
-                        <td class="d-none d-xl-table-cell">Demo Operator</td>
-                        <td class="text-end pe-3"><a class="btn btn-sm btn-outline-primary" href="#run-detail?id=1">Open</a></td>
-                    </tr>
+                <tbody id="runsBody">
+                    <tr><td colspan="8" class="ps-3 text-muted">Loading…</td></tr>
                 </tbody>
             </table>
+        </div>
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted" id="runsSummary"></span>
+            <nav aria-label="Pages">
+                <ul class="pagination pagination-sm mb-0" id="runsPager"></ul>
+            </nav>
         </div>
     </div>
 </div>

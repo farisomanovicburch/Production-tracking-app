@@ -6,11 +6,11 @@ final class MaintenanceRecordRoutesTest extends ApiTestCase
 {
     private const NOT_FOUND = ['status' => 404, 'error' => 'Maintenance record not found.'];
 
-    // Sample machine 1 and user 2: maintenance moves no stock and has no children, so sharing them changes nothing.
+    // Sample machine 1: maintenance moves no stock and has no children, so sharing it changes nothing.
     private function recordBody(array $overrides = []): array
     {
         return array_merge([
-            'machine_id' => 1, 'user_id' => 2, 'maintenance_type' => 'preventive',
+            'machine_id' => 1, 'maintenance_type' => 'preventive',
             'started_at' => '2026-11-04T07:00', 'ended_at' => '2026-11-04T09:30', 'description' => 'Route test oil change',
         ], $overrides);
     }
@@ -22,10 +22,10 @@ final class MaintenanceRecordRoutesTest extends ApiTestCase
 
     public function testListMaintenanceRecords(): void
     {
-        $response = $this->request('GET', '/backend/maintenance-records');
+        $response = $this->request('GET', '/backend/maintenance-records?to=2026-10-31');
 
         $this->assertSame(200, $response['status']);
-        $this->assertContains('Gearbox oil change', array_column($response['body'], 'description'));
+        $this->assertContains('Gearbox oil change', array_column($response['body']['data'], 'description'));
         $this->assertDocumented('GET', '/maintenance-records', 200);
     }
 
@@ -55,6 +55,17 @@ final class MaintenanceRecordRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/maintenance-records', 201);
     }
 
+    // Without this a logged-in operator could log maintenance in a colleague's name by sending their user_id.
+    public function testCreateARecordIsLoggedForTheTokensUserNotTheBodysUser(): void
+    {
+        $operator = $this->tokenHeaderFor('operator@example.com', 'operator456');
+
+        $response = $this->request('POST', '/backend/maintenance-records', $this->recordBody(['user_id' => 1]), null, $operator);
+
+        $this->assertSame(201, $response['status']);
+        $this->assertSame([2, 'Demo Operator'], [$response['body']['user_id'], $response['body']['user_name']]);
+    }
+
     public function testCreateARecordWithAnUnknownTypeIsABadRequest(): void
     {
         $response = $this->request('POST', '/backend/maintenance-records', $this->recordBody(['maintenance_type' => 'inspection']));
@@ -72,6 +83,18 @@ final class MaintenanceRecordRoutesTest extends ApiTestCase
         $this->assertSame(200, $response['status']);
         $this->assertSame(['corrective', 'Found a leaking seal'], [$response['body']['maintenance_type'], $response['body']['notes']]);
         $this->assertDocumented('PUT', '/maintenance-records/{id}', 200);
+    }
+
+    // The operator edits their own record (somebody else's is a 403, see OwnershipRoutesTest) and tries to hand it to the admin.
+    public function testUpdateARecordDoesNotChangeWhoLoggedIt(): void
+    {
+        $operator = $this->tokenHeaderFor('operator@example.com', 'operator456');
+        $id = $this->request('POST', '/backend/maintenance-records', $this->recordBody(), null, $operator)['body']['id'];
+
+        $response = $this->request('PUT', "/backend/maintenance-records/$id", ['user_id' => 1, 'notes' => 'Edited by the operator'], null, $operator);
+
+        $this->assertSame(200, $response['status']);
+        $this->assertSame([2, 'Edited by the operator'], [$response['body']['user_id'], $response['body']['notes']]);
     }
 
     public function testUpdateARecordWithTheEndBeforeTheStartIsABadRequest(): void

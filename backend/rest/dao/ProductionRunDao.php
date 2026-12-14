@@ -1,7 +1,7 @@
 <?php
-require_once __DIR__ . '/BaseDao.php';
+require_once __DIR__ . '/PagedDao.php';
 
-class ProductionRunDao extends BaseDao
+class ProductionRunDao extends PagedDao
 {
     // Run columns plus the names the list and details pages show, in one query instead of one request per id.
     private const SELECT = '
@@ -24,11 +24,26 @@ class ProductionRunDao extends BaseDao
             'warmup_started_at', 'started_at', 'stable_at', 'ended_at',
             'quantity_produced', 'net_weight_per_unit_kg', 'gross_weight_per_unit_kg', 'scrap_kg', 'notes',
         ]);
+        $this->select = self::SELECT;
+        $this->alias = 'pr';
+        $this->filters = self::commonFilters('pr') + [
+            'product_id' => 'pr.product_id = :product_id',
+            'search' => 'pr.notes LIKE :search',
+        ];
+        $this->sorts = [
+            'started_at' => 'pr.started_at', 'machine_name' => 'm.name', 'product_name' => 'p.name', 'recipe_name' => 'r.name',
+            'quantity_produced' => 'pr.quantity_produced', 'scrap_kg' => 'pr.scrap_kg', 'user_name' => 'u.full_name',
+        ];
     }
 
-    public function getAll()
+    // The search text may stand anywhere in the notes. % and _ are wildcards of LIKE and \ is its escape character: a
+    // user who types "50%" means the character, so all three are escaped before the real wildcards go around the text.
+    protected function bindings(array $filters)
     {
-        return $this->query(self::SELECT . ' ORDER BY pr.started_at DESC, pr.id DESC');
+        if (isset($filters['search'])) {
+            $filters['search'] = '%' . addcslashes($filters['search'], '\\%_') . '%';
+        }
+        return $filters;
     }
 
     public function getById($id)

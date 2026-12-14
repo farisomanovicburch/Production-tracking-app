@@ -33,7 +33,6 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     {
         return array_merge([
             'machine_id' => $this->machineId,
-            'user_id' => $this->userId,
             'input_product_id' => $this->inputProductId,
             'output_product_id' => $this->outputProductId,
             'started_at' => '2026-10-22 08:00:00',
@@ -64,7 +63,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testAddSavesTheConversionWithNamesAndCalculatedScrap(): void
     {
-        $conversion = $this->service->add($this->validConversion());
+        $conversion = $this->service->addForUser($this->validConversion(), $this->userId);
 
         $this->assertSame(
             ['Test bag machine', 'Test film', 'Test bag', 'Test operator', '50.000', 9000],
@@ -75,20 +74,20 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testAddAcceptsTheTimesADatetimeLocalFieldSends(): void
     {
-        $conversion = $this->service->add($this->validConversion(['started_at' => '2026-10-22T08:00', 'ended_at' => '2026-10-22T15:30']));
+        $conversion = $this->service->addForUser($this->validConversion(['started_at' => '2026-10-22T08:00', 'ended_at' => '2026-10-22T15:30']), $this->userId);
 
         $this->assertSame(['2026-10-22 08:00:00', '2026-10-22 15:30:00'], [$conversion['started_at'], $conversion['ended_at']]);
     }
 
     public function testAddSavesEmptyNotesAsNull(): void
     {
-        $this->assertNull($this->service->add($this->validConversion(['notes' => '  ']))['notes']);
+        $this->assertNull($this->service->addForUser($this->validConversion(['notes' => '  ']), $this->userId)['notes']);
     }
 
     // All input became bags: no scrap is a valid result, not an error.
     public function testAddAcceptsAnOutputEqualToTheInput(): void
     {
-        $this->assertSame('0.000', $this->service->add($this->validConversion(['output_kg' => '410']))['scrap_kg']);
+        $this->assertSame('0.000', $this->service->addForUser($this->validConversion(['output_kg' => '410']), $this->userId)['scrap_kg']);
     }
 
     /* ---------- fields ---------- */
@@ -96,7 +95,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     public static function requiredFields(): array
     {
         return [
-            'machine' => ['machine_id'], 'user' => ['user_id'], 'input product' => ['input_product_id'],
+            'machine' => ['machine_id'], 'input product' => ['input_product_id'],
             'output product' => ['output_product_id'], 'start' => ['started_at'], 'end' => ['ended_at'],
             'input' => ['input_kg'], 'output' => ['output_kg'], 'bags' => ['bag_count'],
         ];
@@ -105,26 +104,26 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     #[DataProvider('requiredFields')]
     public function testAddRequiresTheField(string $field): void
     {
-        $this->assertRejected(fn () => $this->service->add($this->validConversion([$field => ''])), "Field '$field' is required.");
+        $this->assertRejected(fn () => $this->service->addForUser($this->validConversion([$field => '']), $this->userId), "Field '$field' is required.");
     }
 
     public function testAddRequiresSomeInput(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['input_kg' => '0', 'output_kg' => '0'])),
+            fn () => $this->service->addForUser($this->validConversion(['input_kg' => '0', 'output_kg' => '0']), $this->userId),
             "Field 'input_kg' must be at least 0.001."
         );
     }
 
     public function testAddRejectsAPartialBag(): void
     {
-        $this->assertRejected(fn () => $this->service->add($this->validConversion(['bag_count' => '4.5'])), "Field 'bag_count' must be a whole number.");
+        $this->assertRejected(fn () => $this->service->addForUser($this->validConversion(['bag_count' => '4.5']), $this->userId), "Field 'bag_count' must be a whole number.");
     }
 
     public function testAddRejectsMoreOutputThanInput(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['output_kg' => '410.001'])),
+            fn () => $this->service->addForUser($this->validConversion(['output_kg' => '410.001']), $this->userId),
             'The output cannot weigh more than the input.'
         );
     }
@@ -132,7 +131,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     public function testAddRejectsAConversionThatDoesNotEndAfterItStarts(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['ended_at' => '2026-10-22 08:00:00'])),
+            fn () => $this->service->addForUser($this->validConversion(['ended_at' => '2026-10-22 08:00:00']), $this->userId),
             'The conversion must end after it starts.'
         );
     }
@@ -141,7 +140,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testAddRejectsAnUnknownMachine(): void
     {
-        $this->assertRejected(fn () => $this->service->add($this->validConversion(['machine_id' => 999999])), 'The selected machine does not exist.');
+        $this->assertRejected(fn () => $this->service->addForUser($this->validConversion(['machine_id' => 999999]), $this->userId), 'The selected machine does not exist.');
     }
 
     public function testAddRejectsADeactivatedMachine(): void
@@ -149,7 +148,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
         $this->deactivate('machines', $this->machineId);
 
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion()),
+            fn () => $this->service->addForUser($this->validConversion(), $this->userId),
             'The selected machine is deactivated and cannot be used for new conversions.'
         );
     }
@@ -157,7 +156,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     public function testAddRejectsAnExtrusionMachine(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['machine_id' => $this->createMachine('extrusion')])),
+            fn () => $this->service->addForUser($this->validConversion(['machine_id' => $this->createMachine('extrusion')]), $this->userId),
             'The selected machine is not a conversion machine.'
         );
     }
@@ -167,7 +166,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     public function testAddRejectsAnUnknownInputProduct(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['input_product_id' => 999999])),
+            fn () => $this->service->addForUser($this->validConversion(['input_product_id' => 999999]), $this->userId),
             'The selected input product does not exist.'
         );
     }
@@ -177,7 +176,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
         $this->deactivate('products', $this->inputProductId);
 
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion()),
+            fn () => $this->service->addForUser($this->validConversion(), $this->userId),
             'The selected input product is deactivated and cannot be used for new conversions.'
         );
     }
@@ -185,7 +184,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     public function testAddRejectsAnInputProductThatTheMachineDoesNotTake(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['input_product_id' => $this->outputProductId])),
+            fn () => $this->service->addForUser($this->validConversion(['input_product_id' => $this->outputProductId]), $this->userId),
             'The selected machine does not take the selected input product.'
         );
     }
@@ -193,7 +192,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     public function testAddRejectsAnUnknownOutputProduct(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['output_product_id' => 999999])),
+            fn () => $this->service->addForUser($this->validConversion(['output_product_id' => 999999]), $this->userId),
             'The selected output product does not exist.'
         );
     }
@@ -203,7 +202,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
         $this->deactivate('products', $this->outputProductId);
 
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion()),
+            fn () => $this->service->addForUser($this->validConversion(), $this->userId),
             'The selected output product is deactivated and cannot be used for new conversions.'
         );
     }
@@ -211,7 +210,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     public function testAddRejectsAnOutputProductThatTheMachineDoesNotMake(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['output_product_id' => $this->inputProductId])),
+            fn () => $this->service->addForUser($this->validConversion(['output_product_id' => $this->inputProductId]), $this->userId),
             'The selected machine does not make the selected output product.'
         );
     }
@@ -220,7 +219,25 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testAddRejectsAnUnknownUser(): void
     {
-        $this->assertRejected(fn () => $this->service->add($this->validConversion(['user_id' => 999999])), 'The selected user does not exist.');
+        $this->assertRejected(fn () => $this->service->addForUser($this->validConversion(), 999999), 'The selected user does not exist.');
+    }
+
+    // The user is the caller, not a field of the request: a body that names somebody else is not believed.
+    public function testAddForUserLogsTheConversionForTheCallerWhateverTheBodySays(): void
+    {
+        $someoneElseId = $this->createUser('Someone else');
+
+        $conversion = $this->service->addForUser($this->validConversion(['user_id' => $someoneElseId]), $this->userId);
+
+        $this->assertSame([$this->userId, 'Test operator'], [$conversion['user_id'], $conversion['user_name']]);
+    }
+
+    // The inherited add() would read user_id from the body, which is exactly what this class no longer does.
+    public function testAddWithoutAUserIsNotAvailable(): void
+    {
+        $this->expectException(LogicException::class);
+
+        $this->service->add($this->validConversion());
     }
 
     public function testAddRejectsADeactivatedUser(): void
@@ -228,7 +245,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
         $this->deactivate('users', $this->userId);
 
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion()),
+            fn () => $this->service->addForUser($this->validConversion(), $this->userId),
             'The selected user is deactivated and cannot log new conversions.'
         );
     }
@@ -237,7 +254,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testAddSavesTheValuesWithTheConversion(): void
     {
-        $values = $this->service->add($this->validConversion())['parameter_values'];
+        $values = $this->service->addForUser($this->validConversion(), $this->userId)['parameter_values'];
 
         $this->assertSame([['Test weld time', '0.500']], array_map(fn ($v) => [$v['parameter_name'], $v['value']], $values));
     }
@@ -246,14 +263,14 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     {
         $this->insertRow('machine_parameters', ['machine_id' => $this->machineId, 'name' => 'Test speed', 'display_order' => 2]);
 
-        $this->assertRejected(fn () => $this->service->add($this->validConversion()), 'Missing values for these parameters: Test speed.');
+        $this->assertRejected(fn () => $this->service->addForUser($this->validConversion(), $this->userId), 'Missing values for these parameters: Test speed.');
     }
 
     public function testAddDoesNotAskForADeactivatedParameter(): void
     {
         $this->insertRow('machine_parameters', ['machine_id' => $this->machineId, 'name' => 'Old knife', 'is_active' => 0]);
 
-        $this->assertCount(1, $this->service->add($this->validConversion())['parameter_values']);
+        $this->assertCount(1, $this->service->addForUser($this->validConversion(), $this->userId)['parameter_values']);
     }
 
     // The value is written after the conversion row, so the rollback has to remove the row again.
@@ -262,10 +279,10 @@ final class ConversionRunServiceTest extends DatabaseTestCase
         $foreignParameterId = $this->insertRow('machine_parameters', ['machine_id' => $this->createMachine('conversion'), 'name' => 'Foreign']);
 
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['parameter_values' => [
+            fn () => $this->service->addForUser($this->validConversion(['parameter_values' => [
                 ['machine_parameter_id' => $this->parameterId, 'value' => '0.5'],
                 ['machine_parameter_id' => $foreignParameterId, 'value' => '1'],
-            ]])),
+            ]]), $this->userId),
             "The selected parameter does not belong to this conversion's machine."
         );
 
@@ -275,7 +292,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     public function testAddRejectsParameterValuesThatAreNotAList(): void
     {
         $this->assertRejected(
-            fn () => $this->service->add($this->validConversion(['parameter_values' => ['machine_parameter_id' => $this->parameterId]])),
+            fn () => $this->service->addForUser($this->validConversion(['parameter_values' => ['machine_parameter_id' => $this->parameterId]]), $this->userId),
             "Field 'parameter_values' must be a list of objects."
         );
     }
@@ -284,16 +301,16 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testGetByIdIncludesTheValues(): void
     {
-        $id = $this->service->add($this->validConversion())['id'];
+        $id = $this->service->addForUser($this->validConversion(), $this->userId)['id'];
 
         $this->assertCount(1, $this->service->getById($id)['parameter_values']);
     }
 
-    public function testGetAllStaysFlat(): void
+    public function testAListPageStaysFlat(): void
     {
-        $this->service->add($this->validConversion());
+        $this->service->addForUser($this->validConversion(), $this->userId);
 
-        $this->assertArrayNotHasKey('parameter_values', $this->service->getAll()[0]);
+        $this->assertArrayNotHasKey('parameter_values', $this->service->getPage([])['data'][0]);
     }
 
     public function testGetByIdOfAnUnknownConversionIsNotFound(): void
@@ -305,7 +322,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testUpdateChangesTheTimesAndAmounts(): void
     {
-        $id = $this->service->add($this->validConversion())['id'];
+        $id = $this->service->addForUser($this->validConversion(), $this->userId)['id'];
 
         $conversion = $this->service->update(['ended_at' => '2026-10-22T16:00', 'output_kg' => '380', 'bag_count' => '9500'], $id);
 
@@ -317,7 +334,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testUpdateKeepsTheFieldsThatAreLeftOut(): void
     {
-        $id = $this->service->add($this->validConversion())['id'];
+        $id = $this->service->addForUser($this->validConversion(), $this->userId)['id'];
 
         $conversion = $this->service->update(['notes' => 'Only a note'], $id);
 
@@ -326,7 +343,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testUpdateIgnoresTheMachineProductsAndUser(): void
     {
-        $id = $this->service->add($this->validConversion())['id'];
+        $id = $this->service->addForUser($this->validConversion(), $this->userId)['id'];
 
         $conversion = $this->service->update([
             'machine_id' => $this->createMachine('conversion'), 'user_id' => $this->createUser(),
@@ -342,14 +359,14 @@ final class ConversionRunServiceTest extends DatabaseTestCase
     // Only output_kg is sent; the saved input (410) is what it is compared with.
     public function testUpdateChecksTheOutputAgainstTheSavedInput(): void
     {
-        $id = $this->service->add($this->validConversion())['id'];
+        $id = $this->service->addForUser($this->validConversion(), $this->userId)['id'];
 
         $this->assertRejected(fn () => $this->service->update(['output_kg' => '411'], $id), 'The output cannot weigh more than the input.');
     }
 
     public function testUpdateIsAllowedAfterTheMachineIsDeactivated(): void
     {
-        $id = $this->service->add($this->validConversion())['id'];
+        $id = $this->service->addForUser($this->validConversion(), $this->userId)['id'];
         $this->deactivate('machines', $this->machineId);
 
         $this->assertSame('Corrected', $this->service->update(['notes' => 'Corrected'], $id)['notes']);
@@ -364,7 +381,7 @@ final class ConversionRunServiceTest extends DatabaseTestCase
 
     public function testDeleteRemovesTheConversionAndItsValues(): void
     {
-        $id = $this->service->add($this->validConversion())['id'];
+        $id = $this->service->addForUser($this->validConversion(), $this->userId)['id'];
 
         $this->service->delete($id);
 

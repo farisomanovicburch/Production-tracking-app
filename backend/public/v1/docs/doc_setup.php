@@ -13,6 +13,30 @@ use OpenApi\Attributes as OA;
     version: '1.0'
 )]
 #[OA\Server(url: API_BASE_URL, description: 'This server')]
+#[OA\SecurityScheme(securityScheme: 'bearerAuth', type: 'http', scheme: 'bearer', bearerFormat: 'JWT')]
+/*
+ * Every path needs the token unless it says security: [] (GET /, register and login). One global rule instead of
+ * 60-odd copies, so a path added tomorrow is locked in Swagger UI as well as on the server.
+ */
+#[OA\OpenApi(security: [['bearerAuth' => []]])]
+/* The 401 that AuthMiddleware sends; paths point to it with new OA\Response(response: 401, ref: '#/components/responses/Unauthorized'). */
+#[OA\Response(
+    response: 'Unauthorized',
+    description: 'Missing, invalid or expired token, or the account was deactivated after the token was issued',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error')
+)]
+/* The 403 that RoleMiddleware sends; admin-only paths point to it with new OA\Response(response: 403, ref: '#/components/responses/AdminsOnly'). */
+#[OA\Response(
+    response: 'AdminsOnly',
+    description: 'Admins only: the token is valid, but the role of the account may not call this endpoint',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error')
+)]
+/* The 403 of the owner check; paths of runs, conversions and maintenance records (and the rows under them) point to it with new OA\Response(response: 403, ref: '#/components/responses/NotYours'). */
+#[OA\Response(
+    response: 'NotYours',
+    description: 'The row was logged by another user: only its owner or an admin may change it',
+    content: new OA\JsonContent(ref: '#/components/schemas/Error')
+)]
 
 /* ---------- shared answers: must match what the error handler and the DELETE routes send ---------- */
 #[OA\Schema(
@@ -53,6 +77,51 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'role', type: 'string', enum: ['admin', 'operator'], example: 'operator'),
         new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1),
         new OA\Property(property: 'created_at', type: 'string', example: '2026-11-19 08:00:00')
+    ]
+)]
+#[OA\Schema(
+    schema: 'Operator',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', example: 2),
+        new OA\Property(property: 'full_name', type: 'string', example: 'Demo Operator')
+    ]
+)]
+/* ---------- auth: register and login answer in the same shape ---------- */
+#[OA\Schema(
+    schema: 'RegisterInput',
+    required: ['full_name', 'email', 'password'],
+    properties: [
+        new OA\Property(property: 'full_name', type: 'string', example: 'New Operator'),
+        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'new.operator@example.com'),
+        new OA\Property(property: 'password', type: 'string', example: 'secret123', description: 'At least 8 characters with a letter and a number.')
+    ]
+)]
+#[OA\Schema(
+    schema: 'LoginInput',
+    required: ['email', 'password'],
+    properties: [
+        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'admin@example.com'),
+        new OA\Property(property: 'password', type: 'string', example: 'admin123')
+    ]
+)]
+#[OA\Schema(
+    schema: 'ProfileInput',
+    required: ['full_name'],
+    properties: [new OA\Property(property: 'full_name', type: 'string', example: 'Demo Admin')]
+)]
+#[OA\Schema(
+    schema: 'PasswordChangeInput',
+    required: ['current_password', 'new_password'],
+    properties: [
+        new OA\Property(property: 'current_password', type: 'string', example: 'secret123'),
+        new OA\Property(property: 'new_password', type: 'string', example: 'changed456', description: 'At least 8 characters with a letter and a number.')
+    ]
+)]
+#[OA\Schema(
+    schema: 'AuthResponse',
+    properties: [
+        new OA\Property(property: 'user', ref: '#/components/schemas/User'),
+        new OA\Property(property: 'token', type: 'string', description: 'JWT. Send it as "Authorization: Bearer <token>".', example: 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...')
     ]
 )]
 /*
@@ -193,7 +262,14 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'supplier', type: 'string', nullable: true, example: 'Supplier D'),
         new OA\Property(property: 'stock_qty', type: 'string', example: '250.000'),
         new OA\Property(property: 'min_stock_qty', type: 'string', nullable: true, example: '100.000'),
-        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1)
+        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1),
+        new OA\Property(
+            property: 'stock_status',
+            type: 'string',
+            enum: ['ok', 'low', 'out', 'none'],
+            example: 'low',
+            description: 'Calculated, not stored. none: no minimum (never a warning); out: nothing left; low: at or below the minimum; ok: above it'
+        )
     ]
 )]
 #[OA\Schema(
@@ -217,7 +293,10 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'id', type: 'integer', example: 4),
         new OA\Property(property: 'name', type: 'string', example: 'Blue film'),
         new OA\Property(property: 'notes', type: 'string', nullable: true, example: 'Mix the masterbatch first.'),
-        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1)
+        new OA\Property(property: 'is_active', type: 'integer', enum: [0, 1], example: 1),
+        new OA\Property(property: 'item_count', type: 'integer', example: 3, description: 'Calculated, not stored: how many materials the recipe has'),
+        new OA\Property(property: 'total_percentage', type: 'string', example: '100.00', description: 'Calculated, not stored: what the shares of its materials add up to'),
+        new OA\Property(property: 'is_complete', type: 'integer', enum: [0, 1], example: 1, description: 'Calculated, not stored: 1 when the shares add up to exactly 100. Only such a recipe can be used in a production run')
     ]
 )]
 #[OA\Schema(
@@ -360,13 +439,12 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'ProductionRunInput',
-    required: ['machine_id', 'product_id', 'recipe_id', 'user_id', 'started_at', 'ended_at', 'quantity_produced', 'material_usages'],
+    required: ['machine_id', 'product_id', 'recipe_id', 'started_at', 'ended_at', 'quantity_produced', 'material_usages'],
     allOf: [
         new OA\Schema(properties: [
             new OA\Property(property: 'machine_id', type: 'integer', example: 1, description: 'An active extrusion machine'),
             new OA\Property(property: 'product_id', type: 'integer', example: 1, description: 'An active product the machine has as output'),
             new OA\Property(property: 'recipe_id', type: 'integer', example: 1, description: 'An active recipe linked to the product, adding up to 100 %'),
-            new OA\Property(property: 'user_id', type: 'integer', example: 2, description: 'An active user (from the login token in Milestone 4)'),
             new OA\Property(
                 property: 'parameter_values',
                 type: 'array',
@@ -381,6 +459,15 @@ use OpenApi\Attributes as OA;
             )
         ]),
         new OA\Schema(ref: '#/components/schemas/ProductionRunUpdate')
+    ]
+)]
+#[OA\Schema(
+    schema: 'ProductionRunPage',
+    properties: [
+        new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ProductionRun')),
+        new OA\Property(property: 'total', type: 'integer', example: 137, description: 'Matching rows on all pages together'),
+        new OA\Property(property: 'page', type: 'integer', example: 1),
+        new OA\Property(property: 'per_page', type: 'integer', example: 20)
     ]
 )]
 #[OA\Schema(
@@ -453,11 +540,10 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Schema(
     schema: 'ConversionRunInput',
-    required: ['machine_id', 'user_id', 'input_product_id', 'output_product_id', 'started_at', 'ended_at', 'input_kg', 'output_kg', 'bag_count'],
+    required: ['machine_id', 'input_product_id', 'output_product_id', 'started_at', 'ended_at', 'input_kg', 'output_kg', 'bag_count'],
     allOf: [
         new OA\Schema(properties: [
             new OA\Property(property: 'machine_id', type: 'integer', example: 3, description: 'An active conversion machine'),
-            new OA\Property(property: 'user_id', type: 'integer', example: 2, description: 'An active user (from the login token in Milestone 4)'),
             new OA\Property(property: 'input_product_id', type: 'integer', example: 1, description: 'An active product the machine has as input'),
             new OA\Property(property: 'output_product_id', type: 'integer', example: 3, description: 'An active product the machine has as output'),
             new OA\Property(
@@ -468,6 +554,15 @@ use OpenApi\Attributes as OA;
             )
         ]),
         new OA\Schema(ref: '#/components/schemas/ConversionRunUpdate')
+    ]
+)]
+#[OA\Schema(
+    schema: 'ConversionRunPage',
+    properties: [
+        new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/ConversionRun')),
+        new OA\Property(property: 'total', type: 'integer', example: 137, description: 'Matching rows on all pages together'),
+        new OA\Property(property: 'page', type: 'integer', example: 1),
+        new OA\Property(property: 'per_page', type: 'integer', example: 20)
     ]
 )]
 #[OA\Schema(
@@ -505,16 +600,24 @@ use OpenApi\Attributes as OA;
 /* ---------- maintenance records ---------- */
 #[OA\Schema(
     schema: 'MaintenanceRecordInput',
-    required: ['machine_id', 'user_id', 'maintenance_type', 'started_at', 'ended_at', 'description'],
-    description: 'All fields are required when creating. On update every field is optional: a field left out keeps its saved value.',
+    required: ['machine_id', 'maintenance_type', 'started_at', 'ended_at', 'description'],
+    description: 'All fields except notes are required when creating. On update every field is optional: a field left out keeps its saved value.',
     properties: [
         new OA\Property(property: 'machine_id', type: 'integer', example: 1, description: 'Any existing machine, also a deactivated one'),
-        new OA\Property(property: 'user_id', type: 'integer', example: 2, description: 'An active user (from the login token in Milestone 4)'),
         new OA\Property(property: 'maintenance_type', type: 'string', enum: ['preventive', 'corrective'], example: 'preventive'),
         new OA\Property(property: 'started_at', type: 'string', example: '2026-11-04T07:00'),
         new OA\Property(property: 'ended_at', type: 'string', example: '2026-11-04T09:30', description: 'After started_at'),
         new OA\Property(property: 'description', type: 'string', example: 'Gearbox oil change', description: 'The work that was done, up to 1000 characters'),
         new OA\Property(property: 'notes', type: 'string', nullable: true, example: 'Spare part: 2 kW heater band.')
+    ]
+)]
+#[OA\Schema(
+    schema: 'MaintenanceRecordPage',
+    properties: [
+        new OA\Property(property: 'data', type: 'array', items: new OA\Items(ref: '#/components/schemas/MaintenanceRecord')),
+        new OA\Property(property: 'total', type: 'integer', example: 137, description: 'Matching rows on all pages together'),
+        new OA\Property(property: 'page', type: 'integer', example: 1),
+        new OA\Property(property: 'per_page', type: 'integer', example: 20)
     ]
 )]
 #[OA\Schema(
@@ -579,3 +682,16 @@ use OpenApi\Attributes as OA;
     ]
 )]
 class OpenApiSpec {}
+
+/*
+ * The query parameters the paged lists share; a path points to one with new OA\Parameter(ref: '#/components/parameters/Page').
+ * They need a class of their own: next to schemas on the same class, swagger-php would nest the schemas into a parameter.
+ */
+#[OA\Parameter(parameter: 'Page', name: 'page', in: 'query', description: 'Which page, from 1. A page past the end is empty.', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 1000000, default: 1))]
+#[OA\Parameter(parameter: 'PerPage', name: 'per_page', in: 'query', description: 'Rows on a page', schema: new OA\Schema(type: 'integer', minimum: 1, maximum: 100, default: 20))]
+#[OA\Parameter(parameter: 'Direction', name: 'direction', in: 'query', schema: new OA\Schema(type: 'string', enum: ['asc', 'desc'], default: 'desc'))]
+#[OA\Parameter(parameter: 'From', name: 'from', in: 'query', description: 'Started on this day or later', schema: new OA\Schema(type: 'string', format: 'date'))]
+#[OA\Parameter(parameter: 'To', name: 'to', in: 'query', description: 'Started on this day or earlier; the whole day counts', schema: new OA\Schema(type: 'string', format: 'date'))]
+#[OA\Parameter(parameter: 'MachineId', name: 'machine_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1))]
+#[OA\Parameter(parameter: 'UserId', name: 'user_id', in: 'query', description: 'The operator who logged it', schema: new OA\Schema(type: 'integer', minimum: 1))]
+class ListParameters {}

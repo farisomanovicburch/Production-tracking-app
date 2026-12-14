@@ -59,6 +59,20 @@ class ConversionRunParameterValueService extends BaseService
         return $this->dao->getById($created['id']);
     }
 
+    // A value has no user of its own: it belongs to whoever logged the conversion it is part of.
+    protected function ownerIdOf($row)
+    {
+        return $this->getConversion($row['conversion_run_id'])['user_id'];
+    }
+
+    // What the route calls. addToConversion() stays without the check because ConversionRunService calls it for the
+    // values of a conversion it has just created for the same user.
+    public function addToConversionIfOwner($conversionId, $value, array $currentUser)
+    {
+        $this->checkOwner($this->getConversion($conversionId)['user_id'], $currentUser, 'conversion run');
+        return $this->addToConversion($conversionId, $value);
+    }
+
     // The inherited add() would skip the conversion check, the allow-list and the parameter rules.
     public function add($value)
     {

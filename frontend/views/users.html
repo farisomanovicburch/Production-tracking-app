@@ -1,10 +1,14 @@
 <div class="container-fluid px-4">
-    <div class="mt-4 mb-4">
-        <h1 class="mb-1">Users</h1>
-        <p class="text-muted mb-0">New accounts are created on the Register page and start as operators.</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 mb-4">
+        <div>
+            <h1 class="mb-1">Users</h1>
+            <p class="text-muted mb-0">An account from the Register page starts as an operator.</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#userModal" data-modal-title="Add user">
+            <i class="fa-solid fa-circle-plus me-1"></i>Add user
+        </button>
     </div>
 
-    <!-- Sample rows until the API is connected. -->
     <div class="card mb-4">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -17,37 +21,8 @@
                         <th scope="col" class="text-end pe-3">Actions</th>
                     </tr>
                 </thead>
-                <tbody>
-                    <tr>
-                        <td class="ps-3">Demo Admin</td>
-                        <td class="d-none d-md-table-cell">admin@example.com</td>
-                        <td><span class="badge text-bg-primary">Admin</span></td>
-                        <td class="d-none d-sm-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#userModal" data-modal-title="Edit user" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">Demo Operator</td>
-                        <td class="d-none d-md-table-cell">operator@example.com</td>
-                        <td><span class="badge text-bg-secondary">Operator</span></td>
-                        <td class="d-none d-sm-table-cell"><span class="badge text-bg-success">Active</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#userModal" data-modal-title="Edit user" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="ps-3">Former Operator</td>
-                        <td class="d-none d-md-table-cell">former@example.com</td>
-                        <td><span class="badge text-bg-secondary">Operator</span></td>
-                        <td class="d-none d-sm-table-cell"><span class="badge text-bg-secondary">Inactive</span></td>
-                        <td class="text-end pe-3 text-nowrap">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#userModal" data-modal-title="Edit user" aria-label="Edit"><i class="fa-solid fa-pen"></i></button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
+                <tbody id="usersBody">
+                    <tr><td colspan="5" class="ps-3 text-muted">Loading…</td></tr>
                 </tbody>
             </table>
         </div>
@@ -61,12 +36,30 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="userError" role="alert"></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="userName">Full name</label>
+                        <input class="form-control" id="userName" type="text" autocomplete="off" minlength="2" maxlength="100" required>
+                        <div class="invalid-feedback">Enter the name, at least 2 characters.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="userEmail">Email</label>
+                        <input class="form-control" id="userEmail" type="email" autocomplete="off" maxlength="255" required>
+                        <div class="invalid-feedback">Enter a valid email address.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="userPassword">Password</label>
+                        <input class="form-control" id="userPassword" type="password" autocomplete="new-password" minlength="8" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}" data-required-adding aria-describedby="userPasswordHelp">
+                        <div class="invalid-feedback">Use at least 8 characters, with a letter and a number.</div>
+                        <div class="form-text d-none" id="userPasswordHelp" data-only-editing>Leave empty to keep the current password.</div>
+                    </div>
                     <div class="mb-3">
                         <label class="form-label" for="userRole">Role</label>
                         <select class="form-select" id="userRole" required>
                             <option value="operator">Operator</option>
                             <option value="admin">Admin</option>
                         </select>
+                        <div class="form-text d-none" id="userSelfHelp">You cannot change your own role or deactivate your own account.</div>
                     </div>
                     <div class="form-check form-switch">
                         <input class="form-check-input" id="userActive" type="checkbox" checked aria-describedby="userActiveHelp">

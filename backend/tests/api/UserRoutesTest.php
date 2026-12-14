@@ -20,6 +20,19 @@ final class UserRoutesTest extends ApiTestCase
         $this->assertDocumented('GET', '/users', 200);
     }
 
+    // The operator dropdown of the filter forms: GET /users is for admins only and would give away emails and roles.
+    public function testAnOperatorCanReadTheNamesOfTheOperators(): void
+    {
+        $newcomer = $this->createUserThroughTheApi('route.newcomer@example.com')['body']['id'];
+
+        $response = $this->request('GET', '/backend/operators', null, null, $this->tokenHeaderFor('operator@example.com', 'operator456'));
+
+        $this->assertSame(200, $response['status']);
+        $this->assertContains(['id' => 2, 'full_name' => 'Demo Operator'], $response['body']);
+        $this->assertNotContains($newcomer, array_column($response['body'], 'id'));
+        $this->assertDocumented('GET', '/operators', 200);
+    }
+
     public function testGetOneUser(): void
     {
         $response = $this->request('GET', '/backend/users/1');
@@ -111,5 +124,43 @@ final class UserRoutesTest extends ApiTestCase
 
         $this->assertSame(['status' => 404, 'error' => 'User not found.'], $response['body']);
         $this->assertDocumented('DELETE', '/users/{id}', 404);
+    }
+
+    // An admin made for the test: the sample admin is the default caller of every route test and must stay what it is.
+    private function createAdminThroughTheApi(string $email): array
+    {
+        $created = $this->request('POST', '/backend/users', ['full_name' => 'Route Admin', 'email' => $email, 'password' => 'route1234', 'role' => 'admin']);
+        $this->assertSame(201, $created['status']);
+        return ['id' => $created['body']['id'], 'headers' => $this->tokenHeaderFor($email, 'route1234')];
+    }
+
+    // The rules are in UserServiceTest; these two prove the routes use them (a route that called the inherited
+    // delete() or update() would skip them).
+    public function testAnAdminCannotDeleteTheirOwnAccount(): void
+    {
+        $admin = $this->createAdminThroughTheApi('route-admin-delete@example.com');
+
+        $response = $this->request('DELETE', "/backend/users/{$admin['id']}", null, null, $admin['headers']);
+
+        $this->assertSame(['status' => 400, 'error' => 'You cannot delete your own account.'], $response['body']);
+        $this->assertSame(200, $this->request('GET', "/backend/users/{$admin['id']}")['status']);
+        $this->assertDocumented('DELETE', '/users/{id}', 400);
+    }
+
+    public function testAnAdminCannotChangeTheirOwnRole(): void
+    {
+        $admin = $this->createAdminThroughTheApi('route-admin-role@example.com');
+
+        $response = $this->request(
+            'PUT',
+            "/backend/users/{$admin['id']}",
+            ['full_name' => 'Route Admin', 'email' => 'route-admin-role@example.com', 'role' => 'operator'],
+            null,
+            $admin['headers']
+        );
+
+        $this->assertSame(['status' => 400, 'error' => 'You cannot change your own role.'], $response['body']);
+        $this->assertSame('admin', $this->request('GET', "/backend/users/{$admin['id']}")['body']['role']);
+        $this->assertDocumented('PUT', '/users/{id}', 400);
     }
 }

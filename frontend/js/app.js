@@ -72,13 +72,15 @@ function bindValidatedForm(form, onValid) {
 }
 
 // reset() puts every field back to the value written in the HTML. It does not
-// touch custom errors (setCustomValidity) or red outlines, so those are cleared too.
+// touch custom errors (setCustomValidity) or red outlines, so those are cleared too,
+// and calculated texts (scrap, duration, unit) are worked out again.
 function resetForm(form) {
     form[0].reset();
     form.find('.was-validated').addBack().removeClass('was-validated');
     form.find('input, select, textarea').each(function () {
         this.setCustomValidity('');
     });
+    showCalculated(form);
 }
 
 // HTML has no attribute for "must equal another field", so the confirmation
@@ -110,45 +112,15 @@ $(document).on('show.bs.modal', '.modal', function (event) {
     if (title) {
         modal.find('.modal-title').text(title);
     }
-});
 
-// Until the API exists (M4) a valid dialog has nothing to save it to, so it just closes.
-$(document).on('submit', '.modal form', function (event) {
-    event.preventDefault();
-    const form = $(this);
-
-    if (validateForm(form)) {
-        bootstrap.Modal.getInstance(form.closest('.modal')[0]).hide();
-    }
-});
-
-// The small "Add" forms under the tables on the setup pages: valid input is
-// cleared for the next entry (in M4 it is also added as a row).
-$(document).on('submit', 'form[data-inline-add]', function (event) {
-    event.preventDefault();
-    const form = $(this);
-
-    if (validateForm(form)) {
-        resetForm(form);
-    }
-});
-
-// Filter and profile forms only validate for now. Without preventDefault a
-// submit would reload the whole app; filtering and saving arrive with the API (M4).
-$(document).on('submit', 'form[data-validate-only]', function (event) {
-    event.preventDefault();
-    validateForm($(this));
-});
-
-// New run, conversion and maintenance: once valid, go back to the list the
-// record belongs to (data-after-save). In M4 the record is sent to the API first.
-$(document).on('submit', 'form[data-new-form]', function (event) {
-    event.preventDefault();
-    const form = $(this);
-
-    if (validateForm(form)) {
-        location.hash = form.data('after-save');
-    }
+    // Some fields make sense in one of the two modes only: a starting stock when
+    // adding, a password that may stay empty when editing, a unit that can never
+    // change. A hidden field is disabled as well, or it could still block the form.
+    const editing = $(event.relatedTarget).data('modal-mode') === 'edit';
+    modal.find('[data-only-adding]').toggleClass('d-none', editing).find('input, select').prop('disabled', editing);
+    modal.find('[data-only-editing]').toggleClass('d-none', !editing);
+    modal.find('[data-required-adding]').prop('required', !editing);
+    modal.find('[data-locked-editing]').prop('disabled', editing);
 });
 
 // ---------- Wizard (New run) ----------
@@ -197,24 +169,62 @@ $(document).on('input', '[data-batch-total]', function () {
     const total = Number($(this).val());
 
     $(this).closest('form').find('[data-share]').each(function () {
-        $(this).val(total > 0 ? (total * $(this).data('share') / 100).toFixed(1) : '');
+        $(this).val(total > 0 ? (total * $(this).data('share') / 100).toFixed(3) : '');
     });
 });
 
-// A field with data-not-before="#otherField" may not be smaller than that
-// field: an end time before its start, a meter reading lower than the first
-// one, more output than input. Rechecked whenever anything in the form changes.
+// A field with data-not-before="#otherField" may not be smaller than that field
+// (gross weight, more output than input, a filter's "To"); one with data-after must
+// be strictly larger (an end time). data-after may name several fields. Empty fields
+// are not compared. Rechecked whenever anything in the form changes.
+// Dates and times compare correctly as text (2026-10-22T06:00), numbers do not.
 function checkFieldOrder(form) {
-    form.find('[data-not-before]').each(function () {
-        const earlier = $($(this).data('not-before')).val();
-        const later = $(this).val();
-        const isNumber = this.type === 'number';
-        const tooSmall = earlier !== '' && later !== '' &&
-            (isNumber ? Number(later) < Number(earlier) : later < earlier);
+    form.find('[data-not-before], [data-after]').each(function () {
+        const field = $(this);
+        const mustBeLarger = field.is('[data-after]');
+        const toValue = this.type === 'number' ? Number : String;
+        const later = field.val();
 
-        this.setCustomValidity(tooSmall ? $(this).data('order-message') : '');
+        const wrong = later !== '' && $(field.data('after') || field.data('not-before')).toArray().some(function (other) {
+            if (other.value === '') {
+                return false;
+            }
+            return mustBeLarger ? toValue(later) <= toValue(other.value) : toValue(later) < toValue(other.value);
+        });
+
+        this.setCustomValidity(wrong ? field.data('order-message') : '');
     });
 }
+
+// Shown, not checked: a night shift makes any length possible, so no rule could tell
+// a typing mistake from a long run. Reading "23 h 0 min" next to the field can.
+function showDuration(form) {
+    form.find('[data-duration-from]').each(function () {
+        const start = new Date($($(this).data('duration-from')).val());
+        const end = new Date($($(this).data('duration-to')).val());
+        const minutes = (end - start) / 60000;
+
+        $(this).text(minutes > 0 ? Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min' : '—');
+    });
+}
+
+// The unit of an amount is the unit of the chosen product (kg or pcs).
+function showUnit(form) {
+    form.find('[data-unit-from]').each(function () {
+        $(this).text($($(this).data('unit-from')).find(':selected').data('unit') || 'kg');
+    });
+}
+
+// Most runs end on the day they start, so an empty End takes over the start and only
+// its time has to be changed. On focusout and not on input: while the year is being
+// typed, the field already holds a complete date such as 0002-10-22.
+$(document).on('focusout', '[data-copy-to]', function () {
+    const target = $($(this).data('copy-to'));
+
+    if (target.val() === '') {
+        target.val($(this).val()).trigger('change');
+    }
+});
 
 // Scrap is never stored (decided for the ERD): it is input minus output.
 function showScrap(form) {
@@ -222,13 +232,39 @@ function showScrap(form) {
         const input = $($(this).data('scrap-from')).val();
         const output = $($(this).data('scrap-minus')).val();
 
-        $(this).text(input !== '' && output !== '' ? (Number(input) - Number(output)).toFixed(1) + ' kg' : '—');
+        $(this).text(input !== '' && output !== '' ? (Number(input) - Number(output)).toFixed(3) + ' kg' : '—');
     });
+}
+
+function showCalculated(form) {
+    showScrap(form);
+    showDuration(form);
+    showUnit(form);
 }
 
 $(document).on('input change', 'form', function () {
     checkFieldOrder($(this));
-    showScrap($(this));
+    showCalculated($(this));
+});
+
+// ---------- Filter forms ----------
+
+// "Clear filters" is only there while there is something to clear: a field that differs from its
+// default (the list's own starting values, e.g. "from 30 days ago", are defaults, not filters).
+// A <select> has no defaultValue; its default is "All", the empty option.
+$(document).on('input change', 'form[data-filter-form]', function () {
+    const anyFilter = $(this).find('input, select').toArray().some(function (field) {
+        return field.value !== (field.defaultValue || '');
+    });
+    $(this).find('[data-filter-clear]').toggleClass('d-none', !anyFilter);
+});
+
+// The browser empties the fields itself; red outlines and custom errors stay behind.
+$(document).on('reset', 'form[data-filter-form]', function () {
+    $(this).removeClass('was-validated').find('[data-filter-clear]').addClass('d-none');
+    $(this).find('input').each(function () {
+        this.setCustomValidity('');
+    });
 });
 
 // ---------- Details pages: view, Edit, Cancel, Update ----------
@@ -260,16 +296,15 @@ $(document).on('click', '[data-edit-cancel]', function () {
     setEditing(form, false);
 });
 
-// Until the API exists (M4), a valid Update only locks the form again.
-$(document).on('submit', 'form[data-edit-form]', function (event) {
-    event.preventDefault();
-    const form = $(this);
+// Pages a logged-out user sees. They stand alone, without the top bar and sidebar.
+// Declared before the routes: app.run() below can open a page at once, and its
+// onReady already needs these lists.
+const authViews = ['login', 'register'];
 
-    if (validateForm(form)) {
-        form.removeClass('was-validated');
-        setEditing(form, false);
-    }
-});
+// Pages only admins open: the same ones the sidebar hides from operators. The backend
+// answers 403 to an operator's writes anyway; this keeps them out of pages that
+// would show nothing useful and would only fire requests that fail.
+const adminViews = ['users', 'machines', 'machine-setup', 'products', 'materials', 'recipes', 'recipe-setup'];
 
 const app = $.spapp({
     defaultView: 'dashboard',
@@ -279,21 +314,22 @@ const app = $.spapp({
 
 app.route({
     view: 'dashboard',
-    onReady: startDashboardClock
+    onCreate: DashboardPage.init,
+    onReady: function () {
+        startDashboardClock();
+        if (mayLoad('dashboard')) {
+            DashboardPage.load();
+        }
+    }
 });
 
 // Handlers are attached in onCreate, which runs once per view. In onReady,
 // which runs on every visit, each visit would add another handler and one
 // click would submit the form several times. The form is cleared on every
 // visit instead, so Logout never shows the previous user's email.
-// Until the backend exists (M4), a valid form only moves to the next page.
 app.route({
     view: 'login',
-    onCreate: function () {
-        bindValidatedForm($('#loginForm'), function () {
-            location.hash = 'dashboard';
-        });
-    },
+    onCreate: LoginPage.init,
     onReady: function () {
         resetForm($('#loginForm'));
     }
@@ -301,60 +337,220 @@ app.route({
 
 app.route({
     view: 'register',
-    onCreate: function () {
-        requireMatchingPasswords($('#registerPassword'), $('#registerPasswordConfirm'));
-        bindValidatedForm($('#registerForm'), function () {
-            location.hash = 'login';
-        });
-    },
+    onCreate: RegisterPage.init,
     onReady: function () {
         resetForm($('#registerForm'));
     }
 });
 
-const recordViews = ['run-detail', 'conversion-detail', 'maintenance-detail', 'machine-setup', 'recipe-setup'];
-recordViews.forEach(function (view) {
-    app.route({
-        view: view,
-        onReady: function () {
-            showRecordOrMissing(view);
-            // Leaving a details page halfway through an edit must not leave
-            // it unlocked, or showing unsaved values, on the next visit.
-            lockEditForms($('#' + view));
+// Handlers are bound once (onCreate); the data is loaded on every visit (onReady),
+// so a list is never older than the visit. mayLoad skips the request when the guard
+// below is about to send the user away anyway.
+app.route({
+    view: 'machines',
+    onCreate: MachinesPage.init,
+    onReady: function () {
+        if (mayLoad('machines')) {
+            MachinesPage.load();
         }
-    });
+    }
 });
 
-// A New page starts empty on every visit, the wizard on its first step.
-['run-new', 'conversion-new', 'maintenance-new'].forEach(function (view) {
-    app.route({
-        view: view,
-        onReady: function () {
-            const section = $('#' + view);
-            section.find('form').each(function () {
-                resetForm($(this));
-            });
-            section.find('[data-wizard]').each(function () {
-                showWizardStep($(this), 0);
-            });
-            section.find('form').each(function () {
-                showScrap($(this));
-            });
+app.route({
+    view: 'machine-setup',
+    onCreate: MachineSetupPage.init,
+    onReady: function () {
+        if (mayLoad('machine-setup')) {
+            MachineSetupPage.load();
         }
-    });
+    }
+});
+
+app.route({
+    view: 'products',
+    onCreate: ProductsPage.init,
+    onReady: function () {
+        if (mayLoad('products')) {
+            ProductsPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'materials',
+    onCreate: MaterialsPage.init,
+    onReady: function () {
+        if (mayLoad('materials')) {
+            MaterialsPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'recipes',
+    onCreate: RecipesPage.init,
+    onReady: function () {
+        if (mayLoad('recipes')) {
+            RecipesPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'recipe-setup',
+    onCreate: RecipeSetupPage.init,
+    onReady: function () {
+        if (mayLoad('recipe-setup')) {
+            RecipeSetupPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'users',
+    onCreate: UsersPage.init,
+    onReady: function () {
+        if (mayLoad('users')) {
+            UsersPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'runs',
+    onCreate: RunsPage.init,
+    onReady: function () {
+        if (mayLoad('runs')) {
+            RunsPage.load();
+        }
+    }
+});
+
+// A New page starts empty on every visit, the wizard on its first step; the choices come from the API.
+app.route({
+    view: 'run-new',
+    onCreate: RunNewPage.init,
+    onReady: function () {
+        if (mayLoad('run-new')) {
+            RunNewPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'run-detail',
+    onCreate: RunDetailPage.init,
+    onReady: function () {
+        if (mayLoad('run-detail')) {
+            RunDetailPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'conversions',
+    onCreate: ConversionsPage.init,
+    onReady: function () {
+        if (mayLoad('conversions')) {
+            ConversionsPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'conversion-new',
+    onCreate: ConversionNewPage.init,
+    onReady: function () {
+        if (mayLoad('conversion-new')) {
+            ConversionNewPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'conversion-detail',
+    onCreate: ConversionDetailPage.init,
+    onReady: function () {
+        if (mayLoad('conversion-detail')) {
+            ConversionDetailPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'maintenance',
+    onCreate: MaintenancePage.init,
+    onReady: function () {
+        if (mayLoad('maintenance')) {
+            MaintenancePage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'maintenance-new',
+    onCreate: MaintenanceNewPage.init,
+    onReady: function () {
+        if (mayLoad('maintenance-new')) {
+            MaintenanceNewPage.load();
+        }
+    }
+});
+
+app.route({
+    view: 'maintenance-detail',
+    onCreate: MaintenanceDetailPage.init,
+    onReady: function () {
+        if (mayLoad('maintenance-detail')) {
+            MaintenanceDetailPage.load();
+        }
+    }
 });
 
 app.route({
     view: 'profile',
-    onCreate: function () {
-        requireMatchingPasswords($('#profileNewPassword'), $('#profileNewPasswordConfirm'));
+    onCreate: ProfilePage.init,
+    onReady: function () {
+        if (mayLoad('profile')) {
+            ProfilePage.load();
+        }
     }
 });
 
 app.run();
 
-// Pages a logged-out user sees. They stand alone, without the top bar and sidebar.
-const authViews = ['login', 'register'];
+// The rule itself, without the redirect: a logged-in user, and an admin for an admin page.
+function mayLoad(view) {
+    return Auth.isLoggedIn() && (!adminViews.includes(view) || Auth.isAdmin());
+}
+
+// Decides whether the user may see a page and, if not, sends them somewhere else.
+// This is UX, not security: the backend checks the token and the role on every request.
+function canOpen(view) {
+    const loggedIn = Auth.isLoggedIn();
+
+    if (authViews.includes(view)) {
+        // Someone who is logged in has no use for the login and register pages.
+        if (loggedIn) {
+            location.hash = '#dashboard';
+            return false;
+        }
+        return true;
+    }
+
+    if (!loggedIn) {
+        location.hash = '#login';
+        return false;
+    }
+
+    if (!mayLoad(view)) {
+        Utils.toast('You do not have permission to open this page.', 'danger');
+        location.hash = '#dashboard';
+        return false;
+    }
+
+    return true;
+}
 
 // Pages with no sidebar item of their own light up the item of their area.
 // A page in neither list nor the sidebar (profile, not-found) lights up nothing.
@@ -401,8 +597,52 @@ function closeOpenDialogs() {
     });
 }
 
+// The role class lets CSS hide what the user may not use (.admin-only), and the
+// name in the top bar comes from the stored user. Text goes in with .text(), so a
+// name containing HTML is shown as characters and never run.
+function showUser() {
+    const user = Auth.isLoggedIn() ? Auth.getUser() : null;
+
+    $('body').toggleClass('role-admin', Auth.isAdmin());
+    $('[data-user-name]').text(user ? user.full_name : '');
+}
+
+// The link has href="#login" only so it looks like a link: the token must be
+// removed first, or the login page would redirect straight back (canOpen).
+$(document).on('click', '[data-logout]', function (event) {
+    event.preventDefault();
+    Auth.logout();
+    Utils.toast('You have been logged out.', 'info');
+});
+
+// Below 992px the template shows the sidebar as a drawer over the page, and sb-sidenav-toggled
+// means "open". Left open after a tap on a link, the page that opens would be hidden behind it
+// and a dark backdrop, and only the button in the top bar could close it. From 992px the sidebar
+// is part of the layout and the same class means "collapsed by the user", so it is left alone.
+const drawerLayout = window.matchMedia('(max-width: 991.98px)');
+
+$(document).on('click', '#sidenavAccordion .nav-link', function () {
+    if (drawerLayout.matches) {
+        $('body').removeClass('sb-sidenav-toggled');
+    }
+});
+
+// The dark layer behind the open drawer is a pseudo-element of the content area (::before), which
+// cannot be clicked by itself: a tap on it reaches #layoutSidenav_content as the event's own target.
+// A tap on anything inside the page has a child as its target, so it does not close the drawer.
+$(document).on('click', '#layoutSidenav_content', function (event) {
+    if (event.target === this && drawerLayout.matches) {
+        $('body').removeClass('sb-sidenav-toggled');
+    }
+});
+
 function updateShell() {
     const view = currentView();
+    // A redirect changes the hash, which runs updateShell again for the page the user lands on.
+    if (!canOpen(view)) {
+        return;
+    }
+    showUser();
     highlightSidebar(view);
     toggleAuthLayout(view);
     closeOpenDialogs();
@@ -413,3 +653,15 @@ function updateShell() {
 // which is shown without a hashchange when the address already has a hash.
 window.addEventListener('hashchange', updateShell);
 updateShell();
+
+// The user saved at login can be out of date: an admin may have changed the name
+// or the role since. The backend always reads the real role from the database, so
+// this only keeps what the page SHOWS in step with it. A deactivated account gets
+// a 401 here, and RestClient sends it to the login page. updateShell() runs again
+// so the guard and the role class use the fresh role at once.
+if (Auth.isLoggedIn()) {
+    RestClient.get('auth/me', function (user) {
+        Auth.saveUser(user);
+        updateShell();
+    });
+}

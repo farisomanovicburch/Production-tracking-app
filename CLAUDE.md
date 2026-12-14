@@ -14,10 +14,12 @@
 - Run the app from the project root: `php -S localhost:8000 server.php` (frontend /frontend/, API /backend/, Swagger /backend/public/v1/docs/).
 ## Folder structure
 - frontend/: css/, js/, views/ (one HTML file per view), assets/
-  - js/services/: the only frontend code that calls the backend (M5 frontend MVC rule)
+  - js/: config.js (API address, storage keys), auth.js (token + user in localStorage), rest-client.js (the only file with $.ajax), utils.js (toast, confirm, escape, dates), paged-list.js (the list behaviour runs, conversions and maintenance share), app.js (routes, guard, sidebar, form helpers)
+  - js/pages/: one *-page.js per view (init binds events once, load fetches on every visit). In M4 these call RestClient directly (lecture 10). M5 moves the calls into js/services/ (the only code that calls the backend) and the page logic into controllers/ (course week 11); js/services/ holds only .gitkeep until then.
 - server.php (project root): router for `php -S`; backend/.htaccess does the same job under Apache.
 - backend/: index.php (front controller), rest/ (routes/, services/, dao/), utils/, public/v1/docs/, middleware/, config/, logs/ — the course repo's layout
-  - utils/: exceptions.php (HttpException and its subclasses, each carrying its HTTP status), Validator.php, Roles.php
+  - middleware/: AuthMiddleware (checks the JWT, reads role + is_active from the database), RoleMiddleware (admin-only routes), ErrorMiddleware (every exception and unknown URL ends here), RequestLogMiddleware
+  - utils/: exceptions.php (HttpException and its subclasses, each carrying its HTTP status), Validator.php, Roles.php, Logger.php (info.log and error.log in backend/logs/, git-ignored, never writes passwords or tokens)
   - public/v1/docs/: Swagger UI (index.html), swagger.php (generates the OpenAPI JSON), doc_setup.php (API info + shared schemas), paths/ (one *Paths class per routes file)
   - tests/: PHPUnit tests: schema/ (database rules, sample data), dao/, services/, api/ (HTTP route tests), utils/, fixtures/ (fake external APIs)
 - database/production_tracker.sql: the whole database (schema + sample data). It DROPS and recreates production_tracker, and the test bootstrap runs it before every test run.
@@ -26,11 +28,18 @@
 - Each view is in its own file in frontend/views/.
 - Use Bootstrap 5 classes; avoid inline styles.
 - Responsive design is a project requirement: every frontend change must keep the app usable on a phone (360px wide). Check the change at phone width as well as desktop before calling it done.
+- Only rest-client.js calls $.ajax. A page passes onError when it can show the message itself; RestClient answers a 401 with logout and the login page (onError is not called), and gives every other failure, status 0 and 403 included, to onError. Without onError it shows a toast. A page that disables a button while it waits enables it again in onError.
+- Text from the API or from a user goes into the page with .text() or Utils.escape(), never as raw HTML (the backend stores names exactly as typed).
+- The three long lists (runs, conversions, maintenance) use PagedList: the server filters, sorts and pages them, the answer is {data, total, page, per_page}, and they open on the last 30 days.
+- app.js decides what a user is shown (guard, .admin-only), the backend decides what a user may do. Never rely on the first for security.
 ## Backend rules
 - Requests go: route -> service -> DAO -> database.
 - Only services call DAO classes. Routes never call DAO classes directly.
 - All SQL uses PDO prepared statements.
-- Routes return JSON with correct HTTP status codes. Routes have no try/catch: a service throws an HttpException subclass (ValidationException 400, NotFoundException 404, ExternalServiceException 503) and the error handler in index.php answers `{"status": ..., "error": "..."}`. Anything else becomes a 500 whose details go only to the log. A broken business rule is a 400 (course rule), not a 409.
+- Routes return JSON with correct HTTP status codes. Routes have no try/catch: a service throws an HttpException subclass (ValidationException 400, NotFoundException 404, ExternalServiceException 503) and ErrorMiddleware (registered in index.php) answers `{"status": ..., "error": "..."}`. Anything else becomes a 500 whose details go only to the log. A broken business rule is a 400 (course rule), not a 409.
+- Every route except register, login and GET / sits behind AuthMiddleware (the group in index.php). Admin-only routes add RoleMiddleware; docs/permission-matrix.md and tests/api/RoleMatrix.php list every route and who may call it, and a sweep test reads the second one, so a new route goes into RoleMatrix in the same commit.
+- Operators change only rows they logged themselves (runs, conversions, maintenance records and the child rows under them): routes call the *IfOwner methods (updateIfOwner, deleteIfOwner, addForUser, addToRunIfOwner...), never the plain update/delete, and a wrong owner is a 403. An admin cannot delete, deactivate or demote their own account (400, UserService::updateAs/deleteAs).
+- The long lists extend PagedService/PagedDao: filters and sort columns are allow-lists, a value that makes no sense is a 400, and getAll() throws LogicException so the page-less list cannot be called by mistake.
 - One service per entity, extending BaseService; register it in index.php (`Flight::register`) and get it in routes with `Flight::xService()`. Rules go in `validate($entity, $id)`; override a CRUD method only when that operation has extra rules.
 - Child resources are listed and added through the parent's URL (`POST /recipes/{id}/items`) and changed or deleted through their own id (`PUT /recipe-items/{id}`). The parent id comes from the URL, never from the body (allow-list the accepted fields), and the inherited add() throws LogicException so it cannot bypass that.
 - Writes that belong together (a run, its usages and the stock change) go in `$this->dao->transaction(fn)`; BaseDao uses SAVEPOINTs when a transaction is already open, so services can nest.

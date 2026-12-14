@@ -11,6 +11,11 @@ if (!file_exists(__DIR__ . '/config/config.php')) {
     exit('Missing backend/config/config.php: copy config.example.php to config.php and set your database password.');
 }
 
+require_once __DIR__ . '/middleware/ErrorMiddleware.php';
+require_once __DIR__ . '/middleware/RequestLogMiddleware.php';
+require_once __DIR__ . '/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/middleware/RoleMiddleware.php';
+require_once __DIR__ . '/rest/services/AuthService.php';
 require_once __DIR__ . '/rest/services/UserService.php';
 require_once __DIR__ . '/rest/services/MachineService.php';
 require_once __DIR__ . '/rest/services/MachineParameterService.php';
@@ -29,6 +34,7 @@ require_once __DIR__ . '/rest/services/MaintenanceRecordService.php';
 require_once __DIR__ . '/rest/services/WeatherService.php';
 
 // Each service is created once, on first use; a route gets it with Flight::userService() instead of `new`.
+Flight::register('authService', 'AuthService');
 Flight::register('userService', 'UserService');
 Flight::register('machineService', 'MachineService');
 Flight::register('machineParameterService', 'MachineParameterService');
@@ -46,61 +52,44 @@ Flight::register('conversionRunParameterValueService', 'ConversionRunParameterVa
 Flight::register('maintenanceRecordService', 'MaintenanceRecordService');
 Flight::register('weatherService', 'WeatherService');
 
-/*
- * The one place that turns an exception into an answer, so no route needs a try/catch.
- *  - HttpException (thrown by a service): its own status and message, written for the user.
- *  - anything else (a PDOException, a bug): 500 with a general message. The details go to the server log only,
- *    because SQL, file paths and stack traces tell an attacker how the backend is built.
- */
-Flight::map('error', function (Throwable $exception) {
-    if ($exception instanceof HttpException) {
-        $status = $exception->getStatus();
-        $message = $exception->getMessage();
-    } else {
-        $status = 500;
-        $message = 'Something went wrong on the server. Please try again later.';
-        error_log((string) $exception);
-    }
-    Flight::response()
-        ->clearBody()
-        ->status($status)
-        ->header('Content-Type', 'application/json')
-        ->write(json_encode(['status' => $status, 'error' => $message]))
-        ->send();
+// Every request is logged to info.log, public or not.
+$requestLogMiddleware = new RequestLogMiddleware();
+Flight::before('start', function () use ($requestLogMiddleware) {
+    $requestLogMiddleware->before();
 });
 
-// A URL that matches no route answers in the same JSON shape as every other error, naming what was asked for,
-// so a typo in the frontend shows up as a readable message instead of an HTML page.
-Flight::map('notFound', function () {
-    $request = Flight::request();
-    $path = strtok($request->url, '?');
-    Flight::response()
-        ->clearBody()
-        ->status(404)
-        ->header('Content-Type', 'application/json')
-        ->write(json_encode(['status' => 404, 'error' => "Endpoint {$request->method} $path does not exist."]))
-        ->send();
-});
+// Every exception and every unknown URL ends in ErrorMiddleware: one JSON format, and error.log for what matters.
+$errorMiddleware = new ErrorMiddleware();
+Flight::map('error', [$errorMiddleware, 'handle']);
+Flight::map('notFound', [$errorMiddleware, 'notFound']);
 
 Flight::route('GET /', function () {
     Flight::json(['app' => 'Production Tracker API', 'message' => 'The backend is running.', 'docs' => 'public/v1/docs/']);
 });
 
-require_once __DIR__ . '/rest/routes/UserRoutes.php';
-require_once __DIR__ . '/rest/routes/MachineRoutes.php';
-require_once __DIR__ . '/rest/routes/MachineParameterRoutes.php';
-require_once __DIR__ . '/rest/routes/MachineProductRoutes.php';
-require_once __DIR__ . '/rest/routes/ProductRoutes.php';
-require_once __DIR__ . '/rest/routes/MaterialRoutes.php';
-require_once __DIR__ . '/rest/routes/RecipeRoutes.php';
-require_once __DIR__ . '/rest/routes/RecipeItemRoutes.php';
-require_once __DIR__ . '/rest/routes/RecipeProductRoutes.php';
-require_once __DIR__ . '/rest/routes/ProductionRunRoutes.php';
-require_once __DIR__ . '/rest/routes/RunParameterValueRoutes.php';
-require_once __DIR__ . '/rest/routes/MaterialUsageRoutes.php';
-require_once __DIR__ . '/rest/routes/ConversionRunRoutes.php';
-require_once __DIR__ . '/rest/routes/ConversionRunParameterValueRoutes.php';
-require_once __DIR__ . '/rest/routes/MaintenanceRecordRoutes.php';
-require_once __DIR__ . '/rest/routes/WeatherRoutes.php';
+// Public: a user who is not logged in has no token yet, so login and register must stay outside the group below.
+// (AuthRoutes.php also holds the /auth/me routes, which put AuthMiddleware on themselves.)
+require_once __DIR__ . '/rest/routes/AuthRoutes.php';
+
+// Protected: AuthMiddleware runs before every route in this group. A routes file added here is protected without
+// anyone having to remember a check, and ProtectedRoutesTest fails if one is required outside the group.
+Flight::group('', function () {
+    require_once __DIR__ . '/rest/routes/UserRoutes.php';
+    require_once __DIR__ . '/rest/routes/MachineRoutes.php';
+    require_once __DIR__ . '/rest/routes/MachineParameterRoutes.php';
+    require_once __DIR__ . '/rest/routes/MachineProductRoutes.php';
+    require_once __DIR__ . '/rest/routes/ProductRoutes.php';
+    require_once __DIR__ . '/rest/routes/MaterialRoutes.php';
+    require_once __DIR__ . '/rest/routes/RecipeRoutes.php';
+    require_once __DIR__ . '/rest/routes/RecipeItemRoutes.php';
+    require_once __DIR__ . '/rest/routes/RecipeProductRoutes.php';
+    require_once __DIR__ . '/rest/routes/ProductionRunRoutes.php';
+    require_once __DIR__ . '/rest/routes/RunParameterValueRoutes.php';
+    require_once __DIR__ . '/rest/routes/MaterialUsageRoutes.php';
+    require_once __DIR__ . '/rest/routes/ConversionRunRoutes.php';
+    require_once __DIR__ . '/rest/routes/ConversionRunParameterValueRoutes.php';
+    require_once __DIR__ . '/rest/routes/MaintenanceRecordRoutes.php';
+    require_once __DIR__ . '/rest/routes/WeatherRoutes.php';
+}, [new AuthMiddleware()]);
 
 Flight::start();

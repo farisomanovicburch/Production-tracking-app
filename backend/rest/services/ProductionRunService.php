@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/BaseService.php';
+require_once __DIR__ . '/PagedService.php';
 require_once __DIR__ . '/RecipeItemService.php';
 require_once __DIR__ . '/MaterialService.php';
 require_once __DIR__ . '/MachineParameterService.php';
@@ -22,7 +22,7 @@ require_once __DIR__ . '/../dao/MaterialUsageDao.php';
  * that the rows exist; this service checks that they belong together (the product is an output of that machine,
  * the recipe is meant for that product and is complete) and keeps the material stock in step with the usages.
  */
-class ProductionRunService extends BaseService
+class ProductionRunService extends PagedService
 {
     protected $entityName = 'Production run';
 
@@ -72,7 +72,18 @@ class ProductionRunService extends BaseService
         $this->materialUsageService = new MaterialUsageService();
     }
 
-    // The details page gets the run and its children in one request; the list (getAll) stays one row per run.
+    protected function validateFilters(array $filters)
+    {
+        parent::validateFilters($filters);
+        if (isset($filters['search'])) {
+            if (!is_string($filters['search'])) {
+                throw new ValidationException("Field 'search' must be text.");
+            }
+            Validator::length($filters['search'], 'search', 1, 100);
+        }
+    }
+
+    // The details page gets the run and its children in one request; the list (getPage) stays one row per run.
     public function getById($id)
     {
         $run = parent::getById($id);
@@ -86,9 +97,13 @@ class ProductionRunService extends BaseService
      * last usage finds too little stock, the run and everything before it are rolled back as well, so there is
      * never a run without its usages or a stock that was lowered for a run that does not exist.
      * The children go through their own services, so a value or usage obeys the same rules here as on its own route.
+     *
+     * $userId is the logged-in user (from the token). Whatever user_id the request body carries is overwritten, so a
+     * client cannot log a run in somebody else's name.
      */
-    public function add($run)
+    public function addForUser($run, $userId)
     {
+        $run['user_id'] = $userId;
         $run = $this->prepare($run);
         $this->validate($run);
         $this->validateLinks($run);
@@ -106,6 +121,12 @@ class ProductionRunService extends BaseService
             }
             return $this->getById($runId);
         });
+    }
+
+    // The inherited add() would read the user from the request body, which is what addForUser() exists to avoid.
+    public function add($run)
+    {
+        throw new LogicException('Use addForUser(): the user is the caller, not a field of the request.');
     }
 
     /*

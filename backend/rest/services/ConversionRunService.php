@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/BaseService.php';
+require_once __DIR__ . '/PagedService.php';
 require_once __DIR__ . '/MachineParameterService.php';
 require_once __DIR__ . '/ConversionRunParameterValueService.php';
 require_once __DIR__ . '/../dao/ConversionRunDao.php';
@@ -14,7 +14,7 @@ require_once __DIR__ . '/../dao/MachineProductDao.php';
  * Logged once, after the job. No stock moves: the factory does not track film or bag stock. Scrap is
  * input_kg - output_kg, calculated by ConversionRunDao and never stored, so it cannot disagree with them.
  */
-class ConversionRunService extends BaseService
+class ConversionRunService extends PagedService
 {
     protected $entityName = 'Conversion run';
 
@@ -54,9 +54,19 @@ class ConversionRunService extends BaseService
         return $conversion;
     }
 
-    // All or nothing: a value that breaks a rule rolls back the conversion row written just before it.
+    // The inherited add() would read the user from the request body, which is what addForUser() exists to avoid.
     public function add($conversion)
     {
+        throw new LogicException('Use addForUser(): the user is the caller, not a field of the request.');
+    }
+
+    /*
+     * All or nothing: a value that breaks a rule rolls back the conversion row written just before it.
+     * $userId is the logged-in user (from the token); a user_id in the request body is overwritten.
+     */
+    public function addForUser($conversion, $userId)
+    {
+        $conversion['user_id'] = $userId;
         $conversion = $this->prepare($conversion);
         $this->validate($conversion);
         $this->validateLinks($conversion);
