@@ -12,7 +12,7 @@ const LoginController = {
         // A double click would otherwise send two login requests.
         button.prop('disabled', true);
 
-        RestClient.post('auth/login', {
+        AuthService.login({
             email: $('#loginEmail').val(),
             password: $('#loginPassword').val()
         }, function (response) {

@@ -12,7 +12,7 @@ const RegisterController = {
         button.prop('disabled', true);
 
         // The confirmation field is only checked in the browser; the backend does not need it.
-        RestClient.post('auth/register', {
+        AuthService.register({
             full_name: $('#registerName').val(),
             email: $('#registerEmail').val(),
             password: $('#registerPassword').val()

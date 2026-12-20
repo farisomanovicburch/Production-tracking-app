@@ -660,7 +660,7 @@ updateShell();
 // a 401 here, and RestClient sends it to the login page. updateShell() runs again
 // so the guard and the role class use the fresh role at once.
 if (Auth.isLoggedIn()) {
-    RestClient.get('auth/me', function (user) {
+    AuthService.me(function (user) {
         Auth.saveUser(user);
         updateShell();
     });

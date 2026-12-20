@@ -21,7 +21,7 @@ const ProfileController = {
         if (stored) {
             ProfileController.show(stored);
         }
-        RestClient.get('auth/me', function (user) {
+        AuthService.me(function (user) {
             Auth.saveUser(user);
             showUser();
             ProfileController.show(user);
@@ -46,7 +46,7 @@ const ProfileController = {
         $('#profileDetailsError').addClass('d-none');
 
         // Only the name: the email and the role are changed by an admin, on the Users page.
-        RestClient.put('auth/me', { full_name: $('#profileName').val() }, function (user) {
+        AuthService.updateProfile({ full_name: $('#profileName').val() }, function (user) {
             button.prop('disabled', false);
             // The top bar shows the name from the stored user, so it is replaced and the bar redrawn.
             Auth.saveUser(user);
@@ -65,7 +65,7 @@ const ProfileController = {
         $('#profilePasswordError').addClass('d-none');
 
         // The confirmation field is only checked in the browser; the backend does not need it.
-        RestClient.put('auth/me/password', {
+        AuthService.changePassword({
             current_password: $('#profileCurrentPassword').val(),
             new_password: $('#profileNewPassword').val()
         }, function () {
