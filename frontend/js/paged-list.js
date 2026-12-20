@@ -1,6 +1,7 @@
 // The list behaviour that runs, conversions and maintenance share: one page at a time, filtered,
 // sorted. Each page makes its own list with PagedList.create({...}) and keeps the options it needs:
-//   endpoint      the API list, e.g. 'production-runs'
+//   fetch         a service function (query, onSuccess, onError) that asks the API for one page,
+//                 e.g. ProductionRunService.getPage; the list itself never builds a URL
 //   body          selector of the <tbody>
 //   columns       how many columns the table has (for the "Loading…" and "No results" rows)
 //   renderRow     (item) => '<tr>…</tr>'
@@ -49,8 +50,8 @@ const PagedList = {
                 });
             },
 
-            // Asks the API for the current page. The filters, the sort and the page number are sent in the
-            // query string; the backend checks every one of them.
+            // Asks the API for the current page. The filters, the sort and the page number go to the service as one
+            // object and end up in the query string; the backend checks every one of them.
             load: function () {
                 const query = Object.assign({}, options.readFilters(), {
                     page: list.page,
@@ -64,7 +65,7 @@ const PagedList = {
                     }
                 });
 
-                RestClient.get(options.endpoint + '?' + $.param(query), function (answer) {
+                options.fetch(query, function (answer) {
                     // A page past the end (rows were deleted meanwhile) goes back to the last page that exists.
                     const lastPage = Math.max(1, Math.ceil(answer.total / answer.per_page));
                     if (answer.page > lastPage) {

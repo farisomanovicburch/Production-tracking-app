@@ -1,7 +1,7 @@
 // The maintenance log: the last 30 days by default, filtered, sorted and paged by the backend.
 const MaintenanceController = {
     list: PagedList.create({
-        endpoint: 'maintenance-records',
+        fetch: MaintenanceService.getPage,
         body: '#maintenanceBody',
         columns: 6,
         filterForm: '#maintenanceFilterForm',
@@ -51,8 +51,8 @@ const MaintenanceController = {
     // Runs on every visit.
     load: function () {
         // Every machine, also a switched-off one: it is often off because it is being repaired.
-        Utils.fillFilterSelect('machines', '#maintenanceFilterMachine', 'name');
-        Utils.fillFilterSelect('operators', '#maintenanceFilterOperator', 'full_name');
+        Utils.fillFilterSelect(MachineService.getAll, '#maintenanceFilterMachine', 'name');
+        Utils.fillFilterSelect(UserService.getOperators, '#maintenanceFilterOperator', 'full_name');
         MaintenanceController.list.load();
     }
 };

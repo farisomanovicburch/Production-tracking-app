@@ -38,10 +38,10 @@ const RunNewController = {
         RunNewController.clearProducts();
 
         // The products come first: choosing a machine needs them to show a product's name and unit.
-        RestClient.get('products', function (products) {
+        ProductService.getAll(function (products) {
             RunNewController.products = products;
 
-            RestClient.get('machines', function (machines) {
+            MachineService.getAll(function (machines) {
                 // Only active extruders can log a run (the backend refuses anything else).
                 const options = machines
                     .filter(function (machine) {
@@ -60,14 +60,14 @@ const RunNewController = {
     // to. The links come one request per recipe, so they are fetched once per visit, not on every click.
     loadRecipes: function () {
         RunNewController.recipes = [];
-        RestClient.get('recipes', function (recipes) {
+        RecipeService.getAll(function (recipes) {
             const usable = recipes.filter(function (recipe) {
                 return Number(recipe.is_active) === 1 && Number(recipe.is_complete) === 1;
             });
             let waiting = usable.length;
 
             usable.forEach(function (recipe) {
-                RestClient.get('recipes/' + recipe.id + '/products', function (links) {
+                RecipeService.getProducts(recipe.id, function (links) {
                     RunNewController.recipes.push({ id: recipe.id, name: recipe.name, links: links });
                     waiting--;
                     // The operator may have chosen a product while the links were still on their way.
@@ -94,7 +94,7 @@ const RunNewController = {
             return;
         }
 
-        RestClient.get('machines/' + id + '/products', function (links) {
+        MachineService.getProducts(id, function (links) {
             if ($('#runNewMachine').val() !== id) {
                 return;
             }
@@ -120,7 +120,7 @@ const RunNewController = {
                 : '<option value="">Choose…</option>' + options.join(''));
         });
 
-        RestClient.get('machines/' + id + '/parameters', function (parameters) {
+        MachineService.getParameters(id, function (parameters) {
             if ($('#runNewMachine').val() !== id) {
                 return;
             }
@@ -193,7 +193,7 @@ const RunNewController = {
             return;
         }
 
-        RestClient.get('recipes/' + id + '/items', function (items) {
+        RecipeService.getItems(id, function (items) {
             if ($('#runNewRecipe').val() !== id) {
                 return;
             }
@@ -241,7 +241,7 @@ const RunNewController = {
         };
 
         // The run, its values and its usages are saved together by the backend, or not at all.
-        RestClient.post('production-runs', run, function () {
+        ProductionRunService.create(run, function () {
             button.prop('disabled', false);
             Utils.toast('Run saved.');
             location.hash = '#runs';

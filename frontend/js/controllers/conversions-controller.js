@@ -2,7 +2,7 @@
 // paged by the backend. The scrap column is calculated by the backend (input minus output).
 const ConversionsController = {
     list: PagedList.create({
-        endpoint: 'conversion-runs',
+        fetch: ConversionRunService.getPage,
         body: '#conversionsBody',
         columns: 7,
         filterForm: '#conversionsFilterForm',
@@ -51,10 +51,10 @@ const ConversionsController = {
 
     loadChoices: function () {
         // Only the bag machine can have conversions.
-        Utils.fillFilterSelect('machines', '#conversionsFilterMachine', 'name', function (machine) {
+        Utils.fillFilterSelect(MachineService.getAll, '#conversionsFilterMachine', 'name', function (machine) {
             return machine.machine_type === 'conversion';
         });
-        Utils.fillFilterSelect('products', '#conversionsFilterProduct', 'name');
-        Utils.fillFilterSelect('operators', '#conversionsFilterOperator', 'full_name');
+        Utils.fillFilterSelect(ProductService.getAll, '#conversionsFilterProduct', 'name');
+        Utils.fillFilterSelect(UserService.getOperators, '#conversionsFilterOperator', 'full_name');
     }
 };

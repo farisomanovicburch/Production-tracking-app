@@ -25,7 +25,7 @@ const RunDetailController = {
         // The previous run must not be visible while this one is on its way.
         $('#run-detail [data-record-content]').addClass('d-none');
 
-        RestClient.get('production-runs/' + id, function (run) {
+        ProductionRunService.getById(id, function (run) {
             RunDetailController.run = run;
             RunDetailController.render();
             $('#run-detail [data-record-content]').removeClass('d-none');
@@ -102,7 +102,10 @@ const RunDetailController = {
                 return Number(row.id) === Number($(this).data('usage-id'));
             }, this);
             if (Number($(this).val()) !== Number(usage.quantity_kg)) {
-                requests.push({ url: 'material-usages/' + usage.id, body: { quantity_kg: Number($(this).val()) } });
+                const body = { quantity_kg: Number($(this).val()) };
+                requests.push(function (onSuccess, onError) {
+                    ProductionRunService.updateMaterialUsage(usage.id, body, onSuccess, onError);
+                });
             }
         });
         $('#runDetailParameters [data-value-id]').each(function () {
@@ -110,22 +113,26 @@ const RunDetailController = {
                 return Number(row.id) === Number($(this).data('value-id'));
             }, this);
             if (Number($(this).val()) !== Number(parameter.value)) {
-                requests.push({ url: 'run-parameter-values/' + parameter.id, body: { value: Number($(this).val()) } });
+                const body = { value: Number($(this).val()) };
+                requests.push(function (onSuccess, onError) {
+                    ProductionRunService.updateParameterValue(parameter.id, body, onSuccess, onError);
+                });
             }
         });
-        requests.push({
-            url: 'production-runs/' + run.id,
-            body: {
-                warmup_started_at: $('#runDetailWarmup').val() || null,
-                started_at: $('#runDetailStart').val(),
-                stable_at: $('#runDetailStable').val() || null,
-                ended_at: $('#runDetailEnd').val(),
-                quantity_produced: Number($('#runDetailOutputKg').val()),
-                scrap_kg: Utils.numberOrNull($('#runDetailScrapKg').val()),
-                net_weight_per_unit_kg: Utils.numberOrNull($('#runDetailNetWeight').val()),
-                gross_weight_per_unit_kg: Utils.numberOrNull($('#runDetailGrossWeight').val()),
-                notes: $('#runDetailNotes').val() || null
-            }
+        // Every body is worked out now, from what the form holds at the click, not when its turn comes.
+        const runBody = {
+            warmup_started_at: $('#runDetailWarmup').val() || null,
+            started_at: $('#runDetailStart').val(),
+            stable_at: $('#runDetailStable').val() || null,
+            ended_at: $('#runDetailEnd').val(),
+            quantity_produced: Number($('#runDetailOutputKg').val()),
+            scrap_kg: Utils.numberOrNull($('#runDetailScrapKg').val()),
+            net_weight_per_unit_kg: Utils.numberOrNull($('#runDetailNetWeight').val()),
+            gross_weight_per_unit_kg: Utils.numberOrNull($('#runDetailGrossWeight').val()),
+            notes: $('#runDetailNotes').val() || null
+        };
+        requests.push(function (onSuccess, onError) {
+            ProductionRunService.update(run.id, runBody, onSuccess, onError);
         });
 
         const finish = function (failureMessage) {
@@ -144,7 +151,7 @@ const RunDetailController = {
                 finish(null);
                 return;
             }
-            RestClient.put(requests[index].url, requests[index].body, function () {
+            requests[index](function () {
                 sendNext(index + 1);
             }, finish);
         };
@@ -155,7 +162,7 @@ const RunDetailController = {
         const run = RunDetailController.run;
 
         Utils.confirm('Delete run #' + run.id + '? The materials it used go back to the stock. This cannot be undone.', function () {
-            RestClient.delete('production-runs/' + run.id, function () {
+            ProductionRunService.remove(run.id, function () {
                 Utils.toast('Run deleted. Its materials are back in the stock.');
                 location.hash = '#runs';
             });

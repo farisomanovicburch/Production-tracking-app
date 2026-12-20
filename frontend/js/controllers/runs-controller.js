@@ -1,7 +1,7 @@
 // The runs list: the last 30 days by default, filtered, sorted and paged by the backend.
 const RunsController = {
     list: PagedList.create({
-        endpoint: 'production-runs',
+        fetch: ProductionRunService.getPage,
         body: '#runsBody',
         columns: 8,
         filterForm: '#runsFilterForm',
@@ -54,11 +54,11 @@ const RunsController = {
     // The three drop-downs. The selection survives the refresh, so coming back to the page does not lose a filter.
     loadChoices: function () {
         // Runs happen on extruders only; a conversion machine in the list would always answer "no runs".
-        Utils.fillFilterSelect('machines', '#runsFilterMachine', 'name', function (machine) {
+        Utils.fillFilterSelect(MachineService.getAll, '#runsFilterMachine', 'name', function (machine) {
             return machine.machine_type === 'extrusion';
         });
-        Utils.fillFilterSelect('products', '#runsFilterProduct', 'name');
+        Utils.fillFilterSelect(ProductService.getAll, '#runsFilterProduct', 'name');
         // Only people who logged something, and only their names: all an operator may see (GET /operators).
-        Utils.fillFilterSelect('operators', '#runsFilterOperator', 'full_name');
+        Utils.fillFilterSelect(UserService.getOperators, '#runsFilterOperator', 'full_name');
     }
 };
