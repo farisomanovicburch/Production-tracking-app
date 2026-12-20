@@ -40,7 +40,7 @@ const MachineSetupController = {
         $('#setupProductsBody').html('<tr><td colspan="3" class="ps-3 text-muted">Loading…</td></tr>');
         $('#setupParametersBody').html('<tr><td colspan="4" class="ps-3 text-muted">Loading…</td></tr>');
 
-        RestClient.get('machines/' + id, function (machine) {
+        MachineService.getById(id, function (machine) {
             MachineSetupController.machine = machine;
             MachineSetupController.renderHeader();
             MachineSetupController.loadProductChoices();
@@ -75,7 +75,7 @@ const MachineSetupController = {
 
     // New links list only active products; products that are switched off stay in the table below.
     loadProductChoices: function () {
-        RestClient.get('products', function (products) {
+        ProductService.getAll(function (products) {
             const options = products
                 .filter(function (product) {
                     return Number(product.is_active) === 1;
@@ -88,7 +88,7 @@ const MachineSetupController = {
     },
 
     loadProducts: function () {
-        RestClient.get('machines/' + MachineSetupController.machine.id + '/products', function (links) {
+        MachineService.getProducts(MachineSetupController.machine.id, function (links) {
             if (links.length === 0) {
                 $('#setupProductsBody').html('<tr><td colspan="3" class="ps-3 text-muted">No products linked yet.</td></tr>');
                 return;
@@ -112,7 +112,7 @@ const MachineSetupController = {
         const button = $('#productLinkForm button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.post('machines/' + MachineSetupController.machine.id + '/products', {
+        MachineService.addProduct(MachineSetupController.machine.id, {
             product_id: Number($('#productLinkProduct').val()),
             role: $('#productLinkRole').val()
         }, function () {
@@ -128,7 +128,7 @@ const MachineSetupController = {
 
     removeProduct: function (id, name) {
         Utils.confirm('Remove "' + name + '" from this machine?', function () {
-            RestClient.delete('machine-products/' + id, function () {
+            MachineService.removeProduct(id, function () {
                 Utils.toast('Product removed.');
                 MachineSetupController.loadProducts();
             });
@@ -138,7 +138,7 @@ const MachineSetupController = {
     // ---------- Parameters ----------
 
     loadParameters: function () {
-        RestClient.get('machines/' + MachineSetupController.machine.id + '/parameters', function (parameters) {
+        MachineService.getParameters(MachineSetupController.machine.id, function (parameters) {
             MachineSetupController.parameters = parameters;
             MachineSetupController.renderParameters();
         });
@@ -177,7 +177,7 @@ const MachineSetupController = {
         button.prop('disabled', true);
 
         // The order is not sent: the backend puts a new parameter at the end.
-        RestClient.post('machines/' + MachineSetupController.machine.id + '/parameters', {
+        MachineService.addParameter(MachineSetupController.machine.id, {
             name: $('#parameterName').val(),
             unit: $('#parameterUnit').val()
         }, function () {
@@ -202,7 +202,7 @@ const MachineSetupController = {
         const button = $('#parameterModal button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.put('machine-parameters/' + MachineSetupController.editingParameterId, {
+        MachineService.updateParameter(MachineSetupController.editingParameterId, {
             name: $('#parameterEditName').val(),
             unit: $('#parameterEditUnit').val(),
             display_order: Number($('#parameterEditOrder').val()),
@@ -223,7 +223,7 @@ const MachineSetupController = {
 
         Utils.confirm('Remove the parameter "' + parameter.name + '"?', function () {
             // One that runs already use answers 400 ("deactivate it instead"); RestClient shows it as a toast.
-            RestClient.delete('machine-parameters/' + id, function () {
+            MachineService.removeParameter(id, function () {
                 Utils.toast('Parameter removed.');
                 MachineSetupController.loadParameters();
             });

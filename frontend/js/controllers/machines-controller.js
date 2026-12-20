@@ -28,7 +28,7 @@ const MachinesController = {
 
     // Runs on every visit, so the list is as fresh as the visit.
     load: function () {
-        RestClient.get('machines', function (machines) {
+        MachineService.getAll(function (machines) {
             // The data is used only inside the callback: it does not exist before the answer arrives.
             MachinesController.machines = machines;
             MachinesController.render();
@@ -111,9 +111,9 @@ const MachinesController = {
         };
 
         if (editing) {
-            RestClient.put('machines/' + MachinesController.editingId, machine, saved, failed);
+            MachineService.update(MachinesController.editingId, machine, saved, failed);
         } else {
-            RestClient.post('machines', machine, saved, failed);
+            MachineService.create(machine, saved, failed);
         }
     },
 
@@ -122,7 +122,7 @@ const MachinesController = {
 
         Utils.confirm('Delete the machine "' + machine.name + '"? This cannot be undone.', function () {
             // A machine with runs answers 400 and the message is shown as a toast by RestClient.
-            RestClient.delete('machines/' + id, function () {
+            MachineService.remove(id, function () {
                 Utils.toast('Machine deleted.');
                 MachinesController.load();
             });
