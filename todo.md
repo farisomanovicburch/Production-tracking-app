@@ -39,7 +39,7 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 3a | refactor: login, register and profile ask `AuthService`; app.js's `auth/me` refresh too. Deletes `js/services/.gitkeep` (item 16) | 11 | done |
 | 3b | refactor: machines and machine setup ask `MachineService` (machines, parameters, linked products) | 11 | done |
 | 3c | refactor: products and materials ask `ProductService` and `MaterialService` | 11 | done |
-| 3d | refactor: recipes and recipe setup ask `RecipeService` (items, products) | 11 | |
+| 3d | refactor: recipes and recipe setup ask `RecipeService` (items, products) | 11 | done |
 | 3e | refactor: users ask `UserService` | 11 | |
 | 4a | refactor: runs ask `ProductionRunService`; `PagedList` and `Utils.fillFilterSelect` take a service function instead of an endpoint string, so `paged-list.js` and `utils.js` stop calling RestClient | 11 | |
 | 4b | refactor: conversions ask `ConversionRunService` | 11 | |

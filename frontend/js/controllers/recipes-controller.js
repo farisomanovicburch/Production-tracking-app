@@ -26,7 +26,7 @@ const RecipesController = {
 
     // Runs on every visit.
     load: function () {
-        RestClient.get('recipes', function (recipes) {
+        RecipeService.getAll(function (recipes) {
             RecipesController.recipes = recipes;
             RecipesController.render();
         }, function (message) {
@@ -99,9 +99,9 @@ const RecipesController = {
         };
 
         if (RecipesController.editingId !== null) {
-            RestClient.put('recipes/' + RecipesController.editingId, recipe, saved, failed);
+            RecipeService.update(RecipesController.editingId, recipe, saved, failed);
         } else {
-            RestClient.post('recipes', recipe, saved, failed);
+            RecipeService.create(recipe, saved, failed);
         }
     },
 
@@ -111,7 +111,7 @@ const RecipesController = {
         // The database deletes the recipe's materials and product links with it (ON DELETE CASCADE).
         Utils.confirm('Delete the recipe "' + recipe.name + '" together with its materials and product links? This cannot be undone.', function () {
             // A recipe that runs used answers 400 ("Deactivate it instead"); RestClient shows it as a toast.
-            RestClient.delete('recipes/' + id, function () {
+            RecipeService.remove(id, function () {
                 Utils.toast('Recipe deleted.');
                 RecipesController.load();
             });

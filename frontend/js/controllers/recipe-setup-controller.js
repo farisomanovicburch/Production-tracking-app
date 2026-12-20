@@ -45,7 +45,7 @@ const RecipeSetupController = {
         $('#recipeItemsBody').html('<tr><td colspan="3" class="ps-3 text-muted">Loading…</td></tr>');
         $('#recipeProductsBody').html('<tr><td colspan="3" class="ps-3 text-muted">Loading…</td></tr>');
 
-        RestClient.get('recipes/' + id, function (recipe) {
+        RecipeService.getById(id, function (recipe) {
             RecipeSetupController.recipe = recipe;
             RecipeSetupController.renderHeader();
             RecipeSetupController.loadMaterialChoices();
@@ -78,7 +78,7 @@ const RecipeSetupController = {
     },
 
     reloadRecipe: function () {
-        RestClient.get('recipes/' + RecipeSetupController.recipe.id, function (recipe) {
+        RecipeService.getById(RecipeSetupController.recipe.id, function (recipe) {
             RecipeSetupController.recipe = recipe;
             RecipeSetupController.renderHeader();
         });
@@ -88,7 +88,7 @@ const RecipeSetupController = {
 
     // New items list only active materials; the edit dialog lists all of them.
     loadMaterialChoices: function () {
-        RestClient.get('materials', function (materials) {
+        MaterialService.getAll(function (materials) {
             RecipeSetupController.materials = materials;
 
             const options = materials
@@ -103,7 +103,7 @@ const RecipeSetupController = {
     },
 
     loadItems: function () {
-        RestClient.get('recipes/' + RecipeSetupController.recipe.id + '/items', function (items) {
+        RecipeService.getItems(RecipeSetupController.recipe.id, function (items) {
             RecipeSetupController.items = items;
             RecipeSetupController.renderItems();
         });
@@ -143,7 +143,7 @@ const RecipeSetupController = {
         const button = $('#recipeItemAddForm button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.post('recipes/' + RecipeSetupController.recipe.id + '/items', {
+        RecipeService.addItem(RecipeSetupController.recipe.id, {
             material_id: Number($('#recipeItemMaterial').val()),
             percentage: Number($('#recipeItemShare').val())
         }, function () {
@@ -171,7 +171,7 @@ const RecipeSetupController = {
         const button = $('#recipeItemModal button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.put('recipe-items/' + RecipeSetupController.editingItemId, {
+        RecipeService.updateItem(RecipeSetupController.editingItemId, {
             material_id: Number($('#recipeItemEditMaterial').val()),
             percentage: Number($('#recipeItemEditShare').val())
         }, function () {
@@ -189,7 +189,7 @@ const RecipeSetupController = {
         const item = RecipeSetupController.findItem(id);
 
         Utils.confirm('Remove "' + item.material_name + '" from this recipe?', function () {
-            RestClient.delete('recipe-items/' + id, function () {
+            RecipeService.removeItem(id, function () {
                 Utils.toast('Material removed.');
                 RecipeSetupController.reloadItems();
             });
@@ -200,7 +200,7 @@ const RecipeSetupController = {
 
     // New links list only active products; products that are switched off stay in the table below.
     loadProductChoices: function () {
-        RestClient.get('products', function (products) {
+        ProductService.getAll(function (products) {
             const options = products
                 .filter(function (product) {
                     return Number(product.is_active) === 1;
@@ -213,7 +213,7 @@ const RecipeSetupController = {
     },
 
     loadProducts: function () {
-        RestClient.get('recipes/' + RecipeSetupController.recipe.id + '/products', function (links) {
+        RecipeService.getProducts(RecipeSetupController.recipe.id, function (links) {
             if (links.length === 0) {
                 $('#recipeProductsBody').html('<tr><td colspan="3" class="ps-3 text-muted">No products linked yet.</td></tr>');
                 return;
@@ -238,7 +238,7 @@ const RecipeSetupController = {
         const button = $('#recipeProductAddForm button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.post('recipes/' + RecipeSetupController.recipe.id + '/products', {
+        RecipeService.addProduct(RecipeSetupController.recipe.id, {
             product_id: Number($('#recipeProductProduct').val()),
             is_default: $('#recipeProductDefault').is(':checked')
         }, function () {
@@ -254,7 +254,7 @@ const RecipeSetupController = {
 
     // A product has one default recipe: the backend unsets the old one in the same transaction.
     makeDefault: function (id, name) {
-        RestClient.put('recipe-products/' + id, { is_default: true }, function () {
+        RecipeService.makeDefault(id, function () {
             Utils.toast('This is now the default recipe for ' + name + '.');
             RecipeSetupController.loadProducts();
         });
@@ -262,7 +262,7 @@ const RecipeSetupController = {
 
     removeProduct: function (id, name) {
         Utils.confirm('Remove "' + name + '" from this recipe?', function () {
-            RestClient.delete('recipe-products/' + id, function () {
+            RecipeService.removeProduct(id, function () {
                 Utils.toast('Product removed.');
                 RecipeSetupController.loadProducts();
             });
