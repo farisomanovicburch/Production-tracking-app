@@ -19,7 +19,6 @@ final class FrontendStructureTest extends TestCase
         'js/controllers/maintenance-new-controller.js',
         'js/controllers/run-detail-controller.js',
         'js/controllers/run-new-controller.js',
-        'js/controllers/users-controller.js',
     ];
 
     // Every way to send a request from the browser. Only rest-client.js may use them. fetch( must not follow a

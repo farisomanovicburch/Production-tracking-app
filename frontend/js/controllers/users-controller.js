@@ -30,7 +30,7 @@ const UsersController = {
 
     // Runs on every visit.
     load: function () {
-        RestClient.get('users', function (users) {
+        UserService.getAll(function (users) {
             UsersController.users = users;
             UsersController.render();
         }, function (message) {
@@ -120,7 +120,7 @@ const UsersController = {
             UsersController.load();
             if (own) {
                 // The name in the top bar comes from the stored user, which is now out of date.
-                RestClient.get('auth/me', function (me) {
+                AuthService.me(function (me) {
                     Auth.saveUser(me);
                     showUser();
                 });
@@ -132,9 +132,9 @@ const UsersController = {
         };
 
         if (editing) {
-            RestClient.put('users/' + UsersController.editingId, user, saved, failed);
+            UserService.update(UsersController.editingId, user, saved, failed);
         } else {
-            RestClient.post('users', user, saved, failed);
+            UserService.create(user, saved, failed);
         }
     },
 
@@ -143,7 +143,7 @@ const UsersController = {
 
         Utils.confirm('Delete the user "' + user.full_name + '"? This cannot be undone.', function () {
             // A user with runs, conversions or maintenance answers 400 ("Deactivate the account instead").
-            RestClient.delete('users/' + id, function () {
+            UserService.remove(id, function () {
                 Utils.toast('User deleted.');
                 UsersController.load();
             });
