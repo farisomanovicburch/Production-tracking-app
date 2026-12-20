@@ -34,7 +34,7 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | # | Commit | Lecture | Status |
 |---|---|---|---|
 | 0 | docs: plan the Milestone 5 commits in todo.md | none | done |
-| 1 | test: guard the frontend structure (no `<script>` or `onclick` in views, `$.ajax` only in rest-client.js, services never touch the page, controllers never call RestClient). Pages not moved yet sit in an allow-list that shrinks with every commit below and is empty after 4d | 11 | |
+| 1 | test: guard the frontend structure (no `<script>` or `onclick` in views, `$.ajax` only in rest-client.js, services never touch the page, controllers never call RestClient). Pages not moved yet sit in an allow-list that shrinks with every commit below and is empty after 4d | 11 | done |
 | 2 | refactor: rename `js/pages/*-page.js` to `js/controllers/*-controller.js` (renames only: `XPage` -> `XController`, script tags in index.html, the map in app.js; no behaviour change) | 11 | |
 | 3a | refactor: login, register and profile ask `AuthService`; app.js's `auth/me` refresh too. Deletes `js/services/.gitkeep` (item 16) | 11 | |
 | 3b | refactor: machines and machine setup ask `MachineService` (machines, parameters, linked products) | 11 | |
