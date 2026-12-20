@@ -25,7 +25,7 @@ const ProductsController = {
 
     // Runs on every visit.
     load: function () {
-        RestClient.get('products', function (products) {
+        ProductService.getAll(function (products) {
             ProductsController.products = products;
             ProductsController.render();
         }, function (message) {
@@ -116,9 +116,9 @@ const ProductsController = {
         };
 
         if (editing) {
-            RestClient.put('products/' + ProductsController.editingId, product, saved, failed);
+            ProductService.update(ProductsController.editingId, product, saved, failed);
         } else {
-            RestClient.post('products', product, saved, failed);
+            ProductService.create(product, saved, failed);
         }
     },
 
@@ -127,7 +127,7 @@ const ProductsController = {
 
         Utils.confirm('Delete the product "' + product.name + '"? This cannot be undone.', function () {
             // A product that runs or conversions use answers 400; RestClient shows the message as a toast.
-            RestClient.delete('products/' + id, function () {
+            ProductService.remove(id, function () {
                 Utils.toast('Product deleted.');
                 ProductsController.load();
             });

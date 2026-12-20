@@ -36,9 +36,9 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 0 | docs: plan the Milestone 5 commits in todo.md | none | done |
 | 1 | test: guard the frontend structure (no `<script>` or `onclick` in views, `$.ajax` only in rest-client.js, services never touch the page, controllers never call RestClient). Pages not moved yet sit in an allow-list that shrinks with every commit below and is empty after 4d | 11 | done |
 | 2 | refactor: rename `js/pages/*-page.js` to `js/controllers/*-controller.js` (renames only: `XPage` -> `XController`, script tags in index.html, the map in app.js; no behaviour change) | 11 | done |
-| 3a | refactor: login, register and profile ask `AuthService`; app.js's `auth/me` refresh too. Deletes `js/services/.gitkeep` (item 16) | 11 | |
-| 3b | refactor: machines and machine setup ask `MachineService` (machines, parameters, linked products) | 11 | |
-| 3c | refactor: products and materials ask `ProductService` and `MaterialService` | 11 | |
+| 3a | refactor: login, register and profile ask `AuthService`; app.js's `auth/me` refresh too. Deletes `js/services/.gitkeep` (item 16) | 11 | done |
+| 3b | refactor: machines and machine setup ask `MachineService` (machines, parameters, linked products) | 11 | done |
+| 3c | refactor: products and materials ask `ProductService` and `MaterialService` | 11 | done |
 | 3d | refactor: recipes and recipe setup ask `RecipeService` (items, products) | 11 | |
 | 3e | refactor: users ask `UserService` | 11 | |
 | 4a | refactor: runs ask `ProductionRunService`; `PagedList` and `Utils.fillFilterSelect` take a service function instead of an endpoint string, so `paged-list.js` and `utils.js` stop calling RestClient | 11 | |

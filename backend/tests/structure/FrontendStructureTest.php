@@ -17,8 +17,6 @@ final class FrontendStructureTest extends TestCase
         'js/controllers/dashboard-controller.js',
         'js/controllers/maintenance-detail-controller.js',
         'js/controllers/maintenance-new-controller.js',
-        'js/controllers/materials-controller.js',
-        'js/controllers/products-controller.js',
         'js/controllers/recipe-setup-controller.js',
         'js/controllers/recipes-controller.js',
         'js/controllers/run-detail-controller.js',

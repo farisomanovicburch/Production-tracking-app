@@ -39,7 +39,7 @@ const MaterialsController = {
 
     // Runs on every visit.
     load: function () {
-        RestClient.get('materials', function (materials) {
+        MaterialService.getAll(function (materials) {
             MaterialsController.materials = materials;
             MaterialsController.render();
         }, function (message) {
@@ -131,9 +131,9 @@ const MaterialsController = {
         };
 
         if (editing) {
-            RestClient.put('materials/' + MaterialsController.editingId, material, saved, failed);
+            MaterialService.update(MaterialsController.editingId, material, saved, failed);
         } else {
-            RestClient.post('materials', material, saved, failed);
+            MaterialService.create(material, saved, failed);
         }
     },
 
@@ -144,7 +144,7 @@ const MaterialsController = {
         const id = $('#deliveryMaterial').val();
         const quantity = Number($('#deliveryQuantity').val());
 
-        RestClient.put('materials/' + id + '/delivery', { quantity_kg: quantity }, function () {
+        MaterialService.addDelivery(id, quantity, function () {
             button.prop('disabled', false);
             bootstrap.Modal.getInstance($('#deliveryModal')[0]).hide();
             Utils.toast(quantity + ' kg of ' + MaterialsController.find(id).name + ' added to the stock.');
@@ -160,7 +160,7 @@ const MaterialsController = {
 
         Utils.confirm('Delete the material "' + material.name + '"? This cannot be undone.', function () {
             // A material that recipes or runs use answers 400; RestClient shows the message as a toast.
-            RestClient.delete('materials/' + id, function () {
+            MaterialService.remove(id, function () {
                 Utils.toast('Material deleted.');
                 MaterialsController.load();
             });
