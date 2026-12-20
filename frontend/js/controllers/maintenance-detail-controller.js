@@ -1,14 +1,14 @@
 // One maintenance record. The record comes from the address: #maintenance-detail?id=2. Unlike a run, nothing
 // hangs off a record, so every field (also the machine) can be corrected with Edit by the user who logged it,
 // or by an admin. Only "logged by" stays.
-const MaintenanceDetailPage = {
+const MaintenanceDetailController = {
     record: null,
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#maintenanceDetailForm'), MaintenanceDetailPage.update);
+        bindValidatedForm($('#maintenanceDetailForm'), MaintenanceDetailController.update);
 
-        $('#maintenanceDetailDelete').on('click', MaintenanceDetailPage.remove);
+        $('#maintenanceDetailDelete').on('click', MaintenanceDetailController.remove);
     },
 
     // Runs on every visit.
@@ -28,8 +28,8 @@ const MaintenanceDetailPage = {
         // The machines first: the record's machine is chosen among them.
         RestClient.get('machines', function (machines) {
             RestClient.get('maintenance-records/' + id, function (record) {
-                MaintenanceDetailPage.record = record;
-                MaintenanceDetailPage.render(machines);
+                MaintenanceDetailController.record = record;
+                MaintenanceDetailController.render(machines);
                 $('#maintenance-detail [data-record-content]').removeClass('d-none');
             }, function (message, xhr) {
                 if (xhr.status === 404) {
@@ -42,7 +42,7 @@ const MaintenanceDetailPage = {
     },
 
     render: function (machines) {
-        const record = MaintenanceDetailPage.record;
+        const record = MaintenanceDetailController.record;
 
         $('#maintenanceDetailUser').text(record.user_name);
 
@@ -69,7 +69,7 @@ const MaintenanceDetailPage = {
     // One request: a record has no children. A refusal is shown above the fields and the form stays open,
     // so what was typed is not lost.
     update: function () {
-        const record = MaintenanceDetailPage.record;
+        const record = MaintenanceDetailController.record;
         const button = $('#maintenanceDetailForm [data-edit-actions] button[type="submit"]');
         button.prop('disabled', true);
         $('#maintenanceDetailError').addClass('d-none');
@@ -84,7 +84,7 @@ const MaintenanceDetailPage = {
         }, function () {
             button.prop('disabled', false);
             Utils.toast('Maintenance record updated.');
-            MaintenanceDetailPage.load();
+            MaintenanceDetailController.load();
         }, function (message) {
             button.prop('disabled', false);
             $('#maintenanceDetailError').text(message).removeClass('d-none');
@@ -92,7 +92,7 @@ const MaintenanceDetailPage = {
     },
 
     remove: function () {
-        const record = MaintenanceDetailPage.record;
+        const record = MaintenanceDetailController.record;
 
         Utils.confirm('Delete maintenance record #' + record.id + '? This cannot be undone.', function () {
             RestClient.delete('maintenance-records/' + record.id, function () {

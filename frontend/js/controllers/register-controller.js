@@ -1,10 +1,10 @@
 // The register page. A new account is an operator: the backend forces the role, so the form has no role field.
-const RegisterPage = {
+const RegisterController = {
     // Runs once, when the view is created (see app.js).
     init: function () {
         // HTML cannot say "must equal the other field", so this marks the confirmation invalid by hand.
         requireMatchingPasswords($('#registerPassword'), $('#registerPasswordConfirm'));
-        bindValidatedForm($('#registerForm'), RegisterPage.register);
+        bindValidatedForm($('#registerForm'), RegisterController.register);
     },
 
     register: function () {

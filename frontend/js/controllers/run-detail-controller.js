@@ -1,14 +1,14 @@
 // One run: its values, the machine parameters and the materials it used. The run comes from the address:
 // #run-detail?id=3. Machine, product, recipe and the user who logged it are locked (see the card's footer);
 // everything else can be corrected with Edit by the user who logged the run, or by an admin.
-const RunDetailPage = {
+const RunDetailController = {
     run: null,
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#runDetailForm'), RunDetailPage.update);
+        bindValidatedForm($('#runDetailForm'), RunDetailController.update);
 
-        $('#runDetailDelete').on('click', RunDetailPage.remove);
+        $('#runDetailDelete').on('click', RunDetailController.remove);
     },
 
     // Runs on every visit.
@@ -26,8 +26,8 @@ const RunDetailPage = {
         $('#run-detail [data-record-content]').addClass('d-none');
 
         RestClient.get('production-runs/' + id, function (run) {
-            RunDetailPage.run = run;
-            RunDetailPage.render();
+            RunDetailController.run = run;
+            RunDetailController.render();
             $('#run-detail [data-record-content]').removeClass('d-none');
         }, function (message, xhr) {
             if (xhr.status === 404) {
@@ -39,7 +39,7 @@ const RunDetailPage = {
     },
 
     render: function () {
-        const run = RunDetailPage.run;
+        const run = RunDetailController.run;
 
         $('#runDetailMachine').text(run.machine_name);
         $('#runDetailProduct').text(run.product_name);
@@ -91,7 +91,7 @@ const RunDetailPage = {
      * the page is loaded again at the end, so it shows what is really saved.
      */
     update: function () {
-        const run = RunDetailPage.run;
+        const run = RunDetailController.run;
         const button = $('#runDetailForm [data-edit-actions] button[type="submit"]');
         button.prop('disabled', true);
         $('#runDetailError').addClass('d-none');
@@ -136,7 +136,7 @@ const RunDetailPage = {
                 // The page is reloaded below, so it shows what was saved before the refusal.
                 Utils.toast(failureMessage + ' Changes before this one may have been saved.', 'danger');
             }
-            RunDetailPage.load();
+            RunDetailController.load();
         };
 
         const sendNext = function (index) {
@@ -152,7 +152,7 @@ const RunDetailPage = {
     },
 
     remove: function () {
-        const run = RunDetailPage.run;
+        const run = RunDetailController.run;
 
         Utils.confirm('Delete run #' + run.id + '? The materials it used go back to the stock. This cannot be undone.', function () {
             RestClient.delete('production-runs/' + run.id, function () {

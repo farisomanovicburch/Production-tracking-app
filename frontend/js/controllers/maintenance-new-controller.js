@@ -1,8 +1,8 @@
 // Log maintenance: work done on a machine, always written after the work is finished.
-const MaintenanceNewPage = {
+const MaintenanceNewController = {
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#maintenanceNewForm'), MaintenanceNewPage.save);
+        bindValidatedForm($('#maintenanceNewForm'), MaintenanceNewController.save);
     },
 
     // Runs on every visit: an empty form with fresh choices.

@@ -314,11 +314,11 @@ const app = $.spapp({
 
 app.route({
     view: 'dashboard',
-    onCreate: DashboardPage.init,
+    onCreate: DashboardController.init,
     onReady: function () {
         startDashboardClock();
         if (mayLoad('dashboard')) {
-            DashboardPage.load();
+            DashboardController.load();
         }
     }
 });
@@ -329,7 +329,7 @@ app.route({
 // visit instead, so Logout never shows the previous user's email.
 app.route({
     view: 'login',
-    onCreate: LoginPage.init,
+    onCreate: LoginController.init,
     onReady: function () {
         resetForm($('#loginForm'));
     }
@@ -337,7 +337,7 @@ app.route({
 
 app.route({
     view: 'register',
-    onCreate: RegisterPage.init,
+    onCreate: RegisterController.init,
     onReady: function () {
         resetForm($('#registerForm'));
     }
@@ -348,80 +348,80 @@ app.route({
 // below is about to send the user away anyway.
 app.route({
     view: 'machines',
-    onCreate: MachinesPage.init,
+    onCreate: MachinesController.init,
     onReady: function () {
         if (mayLoad('machines')) {
-            MachinesPage.load();
+            MachinesController.load();
         }
     }
 });
 
 app.route({
     view: 'machine-setup',
-    onCreate: MachineSetupPage.init,
+    onCreate: MachineSetupController.init,
     onReady: function () {
         if (mayLoad('machine-setup')) {
-            MachineSetupPage.load();
+            MachineSetupController.load();
         }
     }
 });
 
 app.route({
     view: 'products',
-    onCreate: ProductsPage.init,
+    onCreate: ProductsController.init,
     onReady: function () {
         if (mayLoad('products')) {
-            ProductsPage.load();
+            ProductsController.load();
         }
     }
 });
 
 app.route({
     view: 'materials',
-    onCreate: MaterialsPage.init,
+    onCreate: MaterialsController.init,
     onReady: function () {
         if (mayLoad('materials')) {
-            MaterialsPage.load();
+            MaterialsController.load();
         }
     }
 });
 
 app.route({
     view: 'recipes',
-    onCreate: RecipesPage.init,
+    onCreate: RecipesController.init,
     onReady: function () {
         if (mayLoad('recipes')) {
-            RecipesPage.load();
+            RecipesController.load();
         }
     }
 });
 
 app.route({
     view: 'recipe-setup',
-    onCreate: RecipeSetupPage.init,
+    onCreate: RecipeSetupController.init,
     onReady: function () {
         if (mayLoad('recipe-setup')) {
-            RecipeSetupPage.load();
+            RecipeSetupController.load();
         }
     }
 });
 
 app.route({
     view: 'users',
-    onCreate: UsersPage.init,
+    onCreate: UsersController.init,
     onReady: function () {
         if (mayLoad('users')) {
-            UsersPage.load();
+            UsersController.load();
         }
     }
 });
 
 app.route({
     view: 'runs',
-    onCreate: RunsPage.init,
+    onCreate: RunsController.init,
     onReady: function () {
         if (mayLoad('runs')) {
-            RunsPage.load();
+            RunsController.load();
         }
     }
 });
@@ -429,90 +429,90 @@ app.route({
 // A New page starts empty on every visit, the wizard on its first step; the choices come from the API.
 app.route({
     view: 'run-new',
-    onCreate: RunNewPage.init,
+    onCreate: RunNewController.init,
     onReady: function () {
         if (mayLoad('run-new')) {
-            RunNewPage.load();
+            RunNewController.load();
         }
     }
 });
 
 app.route({
     view: 'run-detail',
-    onCreate: RunDetailPage.init,
+    onCreate: RunDetailController.init,
     onReady: function () {
         if (mayLoad('run-detail')) {
-            RunDetailPage.load();
+            RunDetailController.load();
         }
     }
 });
 
 app.route({
     view: 'conversions',
-    onCreate: ConversionsPage.init,
+    onCreate: ConversionsController.init,
     onReady: function () {
         if (mayLoad('conversions')) {
-            ConversionsPage.load();
+            ConversionsController.load();
         }
     }
 });
 
 app.route({
     view: 'conversion-new',
-    onCreate: ConversionNewPage.init,
+    onCreate: ConversionNewController.init,
     onReady: function () {
         if (mayLoad('conversion-new')) {
-            ConversionNewPage.load();
+            ConversionNewController.load();
         }
     }
 });
 
 app.route({
     view: 'conversion-detail',
-    onCreate: ConversionDetailPage.init,
+    onCreate: ConversionDetailController.init,
     onReady: function () {
         if (mayLoad('conversion-detail')) {
-            ConversionDetailPage.load();
+            ConversionDetailController.load();
         }
     }
 });
 
 app.route({
     view: 'maintenance',
-    onCreate: MaintenancePage.init,
+    onCreate: MaintenanceController.init,
     onReady: function () {
         if (mayLoad('maintenance')) {
-            MaintenancePage.load();
+            MaintenanceController.load();
         }
     }
 });
 
 app.route({
     view: 'maintenance-new',
-    onCreate: MaintenanceNewPage.init,
+    onCreate: MaintenanceNewController.init,
     onReady: function () {
         if (mayLoad('maintenance-new')) {
-            MaintenanceNewPage.load();
+            MaintenanceNewController.load();
         }
     }
 });
 
 app.route({
     view: 'maintenance-detail',
-    onCreate: MaintenanceDetailPage.init,
+    onCreate: MaintenanceDetailController.init,
     onReady: function () {
         if (mayLoad('maintenance-detail')) {
-            MaintenanceDetailPage.load();
+            MaintenanceDetailController.load();
         }
     }
 });
 
 app.route({
     view: 'profile',
-    onCreate: ProfilePage.init,
+    onCreate: ProfileController.init,
     onReady: function () {
         if (mayLoad('profile')) {
-            ProfilePage.load();
+            ProfileController.load();
         }
     }
 });

@@ -1,10 +1,10 @@
 // The login page: the first Ajax call of the application.
-const LoginPage = {
+const LoginController = {
     // Runs once, when the view is created (see app.js), so the handler is added once.
     init: function () {
         // bindValidatedForm (app.js) stops the page from reloading and only calls
         // login() when the browser's own rules (required, email format) are met.
-        bindValidatedForm($('#loginForm'), LoginPage.login);
+        bindValidatedForm($('#loginForm'), LoginController.login);
     },
 
     login: function () {

@@ -1,6 +1,6 @@
 // The conversions list (film made into bags): the last 30 days by default, filtered, sorted and
 // paged by the backend. The scrap column is calculated by the backend (input minus output).
-const ConversionsPage = {
+const ConversionsController = {
     list: PagedList.create({
         endpoint: 'conversion-runs',
         body: '#conversionsBody',
@@ -40,13 +40,13 @@ const ConversionsPage = {
         const from = Utils.daysAgo(30);
         $('#conversionsFilterFrom').prop('defaultValue', from).val(from);
 
-        ConversionsPage.list.init();
+        ConversionsController.list.init();
     },
 
     // Runs on every visit.
     load: function () {
-        ConversionsPage.loadChoices();
-        ConversionsPage.list.load();
+        ConversionsController.loadChoices();
+        ConversionsController.list.load();
     },
 
     loadChoices: function () {

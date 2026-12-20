@@ -1,28 +1,28 @@
 // The machines list, with the Add / Edit dialog and Delete.
-const MachinesPage = {
+const MachinesController = {
     machines: [],
     // The id of the machine the dialog edits; null while it adds a new one.
     editingId: null,
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#machineModal form'), MachinesPage.save);
+        bindValidatedForm($('#machineModal form'), MachinesController.save);
 
         // The generic handler in app.js empties the form every time a dialog opens.
         // This one is registered later, so it runs after it and can fill the form.
         $(document).on('show.bs.modal', '#machineModal', function (event) {
             // Only the Edit buttons carry a data-id; the Add button does not.
             const id = $(event.relatedTarget).data('id');
-            MachinesPage.editingId = id || null;
+            MachinesController.editingId = id || null;
             $('#machineError').addClass('d-none');
             if (id) {
-                MachinesPage.fillForm(MachinesPage.find(id));
+                MachinesController.fillForm(MachinesController.find(id));
             }
         });
 
         // The rows are created later, so the click is caught on the table body.
         $('#machinesBody').on('click', '.btn-delete', function () {
-            MachinesPage.remove($(this).data('id'));
+            MachinesController.remove($(this).data('id'));
         });
     },
 
@@ -30,26 +30,26 @@ const MachinesPage = {
     load: function () {
         RestClient.get('machines', function (machines) {
             // The data is used only inside the callback: it does not exist before the answer arrives.
-            MachinesPage.machines = machines;
-            MachinesPage.render();
+            MachinesController.machines = machines;
+            MachinesController.render();
         }, function (message) {
             $('#machinesBody').html('<tr><td colspan="5" class="ps-3 text-danger">' + Utils.escape(message) + '</td></tr>');
         });
     },
 
     find: function (id) {
-        return MachinesPage.machines.find(function (machine) {
+        return MachinesController.machines.find(function (machine) {
             return Number(machine.id) === Number(id);
         });
     },
 
     render: function () {
-        if (MachinesPage.machines.length === 0) {
+        if (MachinesController.machines.length === 0) {
             $('#machinesBody').html('<tr><td colspan="5" class="ps-3 text-muted">No machines yet.</td></tr>');
             return;
         }
 
-        $('#machinesBody').html(MachinesPage.machines.map(MachinesPage.row).join(''));
+        $('#machinesBody').html(MachinesController.machines.map(MachinesController.row).join(''));
     },
 
     // Every value from the API goes through Utils.escape: the backend keeps names as typed.
@@ -86,7 +86,7 @@ const MachinesPage = {
         const button = $('#machineModal button[type="submit"]');
         button.prop('disabled', true);
 
-        const editing = MachinesPage.editingId !== null;
+        const editing = MachinesController.editingId !== null;
         const machine = {
             name: $('#machineName').val(),
             code: $('#machineCode').val(),
@@ -102,7 +102,7 @@ const MachinesPage = {
             button.prop('disabled', false);
             bootstrap.Modal.getInstance($('#machineModal')[0]).hide();
             Utils.toast('Machine saved.');
-            MachinesPage.load();
+            MachinesController.load();
         };
         // The message stays inside the dialog, next to the fields the user is still fixing.
         const failed = function (message) {
@@ -111,20 +111,20 @@ const MachinesPage = {
         };
 
         if (editing) {
-            RestClient.put('machines/' + MachinesPage.editingId, machine, saved, failed);
+            RestClient.put('machines/' + MachinesController.editingId, machine, saved, failed);
         } else {
             RestClient.post('machines', machine, saved, failed);
         }
     },
 
     remove: function (id) {
-        const machine = MachinesPage.find(id);
+        const machine = MachinesController.find(id);
 
         Utils.confirm('Delete the machine "' + machine.name + '"? This cannot be undone.', function () {
             // A machine with runs answers 400 and the message is shown as a toast by RestClient.
             RestClient.delete('machines/' + id, function () {
                 Utils.toast('Machine deleted.');
-                MachinesPage.load();
+                MachinesController.load();
             });
         });
     }

@@ -1,52 +1,52 @@
 // The recipes list, with the Add / Edit dialog and Delete. The materials and their shares
-// are managed on the Setup page (recipe-setup-page.js).
-const RecipesPage = {
+// are managed on the Setup page (recipe-setup-controller.js).
+const RecipesController = {
     recipes: [],
     // The id of the recipe the dialog edits; null while it adds a new one.
     editingId: null,
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#recipeModal form'), RecipesPage.save);
+        bindValidatedForm($('#recipeModal form'), RecipesController.save);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#recipeModal', function (event) {
             const id = $(event.relatedTarget).data('id');
-            RecipesPage.editingId = id || null;
+            RecipesController.editingId = id || null;
             $('#recipeError').addClass('d-none');
             if (id) {
-                RecipesPage.fillForm(RecipesPage.find(id));
+                RecipesController.fillForm(RecipesController.find(id));
             }
         });
 
         $('#recipesBody').on('click', '.btn-delete', function () {
-            RecipesPage.remove($(this).data('id'));
+            RecipesController.remove($(this).data('id'));
         });
     },
 
     // Runs on every visit.
     load: function () {
         RestClient.get('recipes', function (recipes) {
-            RecipesPage.recipes = recipes;
-            RecipesPage.render();
+            RecipesController.recipes = recipes;
+            RecipesController.render();
         }, function (message) {
             $('#recipesBody').html('<tr><td colspan="4" class="ps-3 text-danger">' + Utils.escape(message) + '</td></tr>');
         });
     },
 
     find: function (id) {
-        return RecipesPage.recipes.find(function (recipe) {
+        return RecipesController.recipes.find(function (recipe) {
             return Number(recipe.id) === Number(id);
         });
     },
 
     render: function () {
-        if (RecipesPage.recipes.length === 0) {
+        if (RecipesController.recipes.length === 0) {
             $('#recipesBody').html('<tr><td colspan="4" class="ps-3 text-muted">No recipes yet.</td></tr>');
             return;
         }
 
-        $('#recipesBody').html(RecipesPage.recipes.map(RecipesPage.row).join(''));
+        $('#recipesBody').html(RecipesController.recipes.map(RecipesController.row).join(''));
     },
 
     row: function (recipe) {
@@ -91,29 +91,29 @@ const RecipesPage = {
             button.prop('disabled', false);
             bootstrap.Modal.getInstance($('#recipeModal')[0]).hide();
             Utils.toast('Recipe saved.');
-            RecipesPage.load();
+            RecipesController.load();
         };
         const failed = function (message) {
             button.prop('disabled', false);
             $('#recipeError').text(message).removeClass('d-none');
         };
 
-        if (RecipesPage.editingId !== null) {
-            RestClient.put('recipes/' + RecipesPage.editingId, recipe, saved, failed);
+        if (RecipesController.editingId !== null) {
+            RestClient.put('recipes/' + RecipesController.editingId, recipe, saved, failed);
         } else {
             RestClient.post('recipes', recipe, saved, failed);
         }
     },
 
     remove: function (id) {
-        const recipe = RecipesPage.find(id);
+        const recipe = RecipesController.find(id);
 
         // The database deletes the recipe's materials and product links with it (ON DELETE CASCADE).
         Utils.confirm('Delete the recipe "' + recipe.name + '" together with its materials and product links? This cannot be undone.', function () {
             // A recipe that runs used answers 400 ("Deactivate it instead"); RestClient shows it as a toast.
             RestClient.delete('recipes/' + id, function () {
                 Utils.toast('Recipe deleted.');
-                RecipesPage.load();
+                RecipesController.load();
             });
         });
     }

@@ -1,14 +1,14 @@
 // Log a conversion: film (input product) made into bags (output product) on a bag machine.
 // Choosing the machine decides which products and which parameters the form offers.
-const ConversionNewPage = {
+const ConversionNewController = {
     // All products, for their names: a machine's links carry the product id only for the role.
     products: [],
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#conversionNewForm'), ConversionNewPage.save);
+        bindValidatedForm($('#conversionNewForm'), ConversionNewController.save);
 
-        $('#conversionNewMachine').on('change', ConversionNewPage.machineChosen);
+        $('#conversionNewMachine').on('change', ConversionNewController.machineChosen);
     },
 
     // Runs on every visit: an empty form with fresh choices.
@@ -18,10 +18,10 @@ const ConversionNewPage = {
         showUser();
         $('#conversionNewError').addClass('d-none');
         $('#conversionNewForm button[type="submit"]').prop('disabled', false);
-        ConversionNewPage.clearMachineChoices();
+        ConversionNewController.clearMachineChoices();
 
         RestClient.get('products', function (products) {
-            ConversionNewPage.products = products;
+            ConversionNewController.products = products;
 
             RestClient.get('machines', function (machines) {
                 // Only active bag machines can log a conversion (the backend refuses anything else).
@@ -44,7 +44,7 @@ const ConversionNewPage = {
 
     machineChosen: function () {
         const id = $('#conversionNewMachine').val();
-        ConversionNewPage.clearMachineChoices();
+        ConversionNewController.clearMachineChoices();
         if (id === '') {
             return;
         }
@@ -61,7 +61,7 @@ const ConversionNewPage = {
                         return link.role === role;
                     })
                     .map(function (link) {
-                        return ConversionNewPage.products.find(function (product) {
+                        return ConversionNewController.products.find(function (product) {
                             return Number(product.id) === Number(link.product_id);
                         });
                     })

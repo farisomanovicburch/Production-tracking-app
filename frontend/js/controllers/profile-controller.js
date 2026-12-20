@@ -1,11 +1,11 @@
 // The profile of the logged-in user: the name and the password. The id never travels from here: the backend
 // takes it from the token, so nobody can change another account by editing the request.
-const ProfilePage = {
+const ProfileController = {
     // Runs once, when the view is created (see app.js).
     init: function () {
         requireMatchingPasswords($('#profileNewPassword'), $('#profileNewPasswordConfirm'));
-        bindValidatedForm($('#profileDetailsForm'), ProfilePage.saveDetails);
-        bindValidatedForm($('#profilePasswordForm'), ProfilePage.changePassword);
+        bindValidatedForm($('#profileDetailsForm'), ProfileController.saveDetails);
+        bindValidatedForm($('#profilePasswordForm'), ProfileController.changePassword);
     },
 
     // Runs on every visit.
@@ -19,12 +19,12 @@ const ProfilePage = {
         // renamed this account since the login).
         const stored = Auth.getUser();
         if (stored) {
-            ProfilePage.show(stored);
+            ProfileController.show(stored);
         }
         RestClient.get('auth/me', function (user) {
             Auth.saveUser(user);
             showUser();
-            ProfilePage.show(user);
+            ProfileController.show(user);
         });
     },
 
@@ -51,7 +51,7 @@ const ProfilePage = {
             // The top bar shows the name from the stored user, so it is replaced and the bar redrawn.
             Auth.saveUser(user);
             showUser();
-            ProfilePage.show(user);
+            ProfileController.show(user);
             Utils.toast('Your details were saved.');
         }, function (message) {
             button.prop('disabled', false);

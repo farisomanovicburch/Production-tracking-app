@@ -1,6 +1,6 @@
 // The setup page of one recipe: its materials with their shares, and the products it is linked to.
 // The recipe comes from the address: #recipe-setup?id=2
-const RecipeSetupPage = {
+const RecipeSetupController = {
     recipe: null,
     items: [],
     // Every material, for the dialog that edits a share: it must show the current one even if it was deactivated.
@@ -10,26 +10,26 @@ const RecipeSetupPage = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#recipeItemAddForm'), RecipeSetupPage.addItem);
-        bindValidatedForm($('#recipeItemModal form'), RecipeSetupPage.saveItem);
-        bindValidatedForm($('#recipeProductAddForm'), RecipeSetupPage.addProduct);
+        bindValidatedForm($('#recipeItemAddForm'), RecipeSetupController.addItem);
+        bindValidatedForm($('#recipeItemModal form'), RecipeSetupController.saveItem);
+        bindValidatedForm($('#recipeProductAddForm'), RecipeSetupController.addProduct);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#recipeItemModal', function (event) {
             const id = $(event.relatedTarget).data('id');
-            RecipeSetupPage.editingItemId = id;
+            RecipeSetupController.editingItemId = id;
             $('#recipeItemError').addClass('d-none');
-            RecipeSetupPage.fillItemForm(RecipeSetupPage.findItem(id));
+            RecipeSetupController.fillItemForm(RecipeSetupController.findItem(id));
         });
 
         $('#recipeItemsBody').on('click', '.btn-remove', function () {
-            RecipeSetupPage.removeItem($(this).data('id'));
+            RecipeSetupController.removeItem($(this).data('id'));
         });
         $('#recipeProductsBody').on('click', '.btn-remove', function () {
-            RecipeSetupPage.removeProduct($(this).data('id'), $(this).data('name'));
+            RecipeSetupController.removeProduct($(this).data('id'), $(this).data('name'));
         });
         $('#recipeProductsBody').on('click', '.btn-default', function () {
-            RecipeSetupPage.makeDefault($(this).data('id'), $(this).data('name'));
+            RecipeSetupController.makeDefault($(this).data('id'), $(this).data('name'));
         });
     },
 
@@ -46,12 +46,12 @@ const RecipeSetupPage = {
         $('#recipeProductsBody').html('<tr><td colspan="3" class="ps-3 text-muted">Loading…</td></tr>');
 
         RestClient.get('recipes/' + id, function (recipe) {
-            RecipeSetupPage.recipe = recipe;
-            RecipeSetupPage.renderHeader();
-            RecipeSetupPage.loadMaterialChoices();
-            RecipeSetupPage.loadProductChoices();
-            RecipeSetupPage.loadItems();
-            RecipeSetupPage.loadProducts();
+            RecipeSetupController.recipe = recipe;
+            RecipeSetupController.renderHeader();
+            RecipeSetupController.loadMaterialChoices();
+            RecipeSetupController.loadProductChoices();
+            RecipeSetupController.loadItems();
+            RecipeSetupController.loadProducts();
         }, function (message, xhr) {
             if (xhr.status === 404) {
                 $('#recipe-setup [data-record-missing]').removeClass('d-none');
@@ -65,7 +65,7 @@ const RecipeSetupPage = {
     // The name, and the total of the shares under the table. Called again after every change of a
     // share, because the total is worked out by the backend (total_percentage, is_complete).
     renderHeader: function () {
-        const recipe = RecipeSetupPage.recipe;
+        const recipe = RecipeSetupController.recipe;
 
         $('#setupRecipeName').text(recipe.name);
         $('#setupRecipeInactive').toggleClass('d-none', Number(recipe.is_active) === 1);
@@ -78,9 +78,9 @@ const RecipeSetupPage = {
     },
 
     reloadRecipe: function () {
-        RestClient.get('recipes/' + RecipeSetupPage.recipe.id, function (recipe) {
-            RecipeSetupPage.recipe = recipe;
-            RecipeSetupPage.renderHeader();
+        RestClient.get('recipes/' + RecipeSetupController.recipe.id, function (recipe) {
+            RecipeSetupController.recipe = recipe;
+            RecipeSetupController.renderHeader();
         });
     },
 
@@ -89,7 +89,7 @@ const RecipeSetupPage = {
     // New items list only active materials; the edit dialog lists all of them.
     loadMaterialChoices: function () {
         RestClient.get('materials', function (materials) {
-            RecipeSetupPage.materials = materials;
+            RecipeSetupController.materials = materials;
 
             const options = materials
                 .filter(function (material) {
@@ -103,25 +103,25 @@ const RecipeSetupPage = {
     },
 
     loadItems: function () {
-        RestClient.get('recipes/' + RecipeSetupPage.recipe.id + '/items', function (items) {
-            RecipeSetupPage.items = items;
-            RecipeSetupPage.renderItems();
+        RestClient.get('recipes/' + RecipeSetupController.recipe.id + '/items', function (items) {
+            RecipeSetupController.items = items;
+            RecipeSetupController.renderItems();
         });
     },
 
     findItem: function (id) {
-        return RecipeSetupPage.items.find(function (item) {
+        return RecipeSetupController.items.find(function (item) {
             return Number(item.id) === Number(id);
         });
     },
 
     renderItems: function () {
-        if (RecipeSetupPage.items.length === 0) {
+        if (RecipeSetupController.items.length === 0) {
             $('#recipeItemsBody').html('<tr><td colspan="3" class="ps-3 text-muted">No materials yet.</td></tr>');
             return;
         }
 
-        $('#recipeItemsBody').html(RecipeSetupPage.items.map(function (item) {
+        $('#recipeItemsBody').html(RecipeSetupController.items.map(function (item) {
             return '<tr>'
                 + '<td class="ps-3">' + Utils.escape(item.material_name) + '</td>'
                 + '<td class="text-end text-nowrap">' + Number(item.percentage) + ' %</td>'
@@ -135,22 +135,22 @@ const RecipeSetupPage = {
 
     // Items and total change together, so every change reloads both.
     reloadItems: function () {
-        RecipeSetupPage.loadItems();
-        RecipeSetupPage.reloadRecipe();
+        RecipeSetupController.loadItems();
+        RecipeSetupController.reloadRecipe();
     },
 
     addItem: function () {
         const button = $('#recipeItemAddForm button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.post('recipes/' + RecipeSetupPage.recipe.id + '/items', {
+        RestClient.post('recipes/' + RecipeSetupController.recipe.id + '/items', {
             material_id: Number($('#recipeItemMaterial').val()),
             percentage: Number($('#recipeItemShare').val())
         }, function () {
             button.prop('disabled', false);
             Utils.toast('Material added.');
             resetForm($('#recipeItemAddForm'));
-            RecipeSetupPage.reloadItems();
+            RecipeSetupController.reloadItems();
         }, function (message) {
             button.prop('disabled', false);
             // Typically "would add up to more than 100 %" or "already in the recipe".
@@ -159,7 +159,7 @@ const RecipeSetupPage = {
     },
 
     fillItemForm: function (item) {
-        const options = RecipeSetupPage.materials.map(function (material) {
+        const options = RecipeSetupController.materials.map(function (material) {
             const inactive = Number(material.is_active) === 1 ? '' : ' (inactive)';
             return '<option value="' + Number(material.id) + '">' + Utils.escape(material.name + inactive) + '</option>';
         });
@@ -171,14 +171,14 @@ const RecipeSetupPage = {
         const button = $('#recipeItemModal button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.put('recipe-items/' + RecipeSetupPage.editingItemId, {
+        RestClient.put('recipe-items/' + RecipeSetupController.editingItemId, {
             material_id: Number($('#recipeItemEditMaterial').val()),
             percentage: Number($('#recipeItemEditShare').val())
         }, function () {
             button.prop('disabled', false);
             bootstrap.Modal.getInstance($('#recipeItemModal')[0]).hide();
             Utils.toast('Share saved.');
-            RecipeSetupPage.reloadItems();
+            RecipeSetupController.reloadItems();
         }, function (message) {
             button.prop('disabled', false);
             $('#recipeItemError').text(message).removeClass('d-none');
@@ -186,12 +186,12 @@ const RecipeSetupPage = {
     },
 
     removeItem: function (id) {
-        const item = RecipeSetupPage.findItem(id);
+        const item = RecipeSetupController.findItem(id);
 
         Utils.confirm('Remove "' + item.material_name + '" from this recipe?', function () {
             RestClient.delete('recipe-items/' + id, function () {
                 Utils.toast('Material removed.');
-                RecipeSetupPage.reloadItems();
+                RecipeSetupController.reloadItems();
             });
         }, 'Remove');
     },
@@ -213,7 +213,7 @@ const RecipeSetupPage = {
     },
 
     loadProducts: function () {
-        RestClient.get('recipes/' + RecipeSetupPage.recipe.id + '/products', function (links) {
+        RestClient.get('recipes/' + RecipeSetupController.recipe.id + '/products', function (links) {
             if (links.length === 0) {
                 $('#recipeProductsBody').html('<tr><td colspan="3" class="ps-3 text-muted">No products linked yet.</td></tr>');
                 return;
@@ -238,14 +238,14 @@ const RecipeSetupPage = {
         const button = $('#recipeProductAddForm button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.post('recipes/' + RecipeSetupPage.recipe.id + '/products', {
+        RestClient.post('recipes/' + RecipeSetupController.recipe.id + '/products', {
             product_id: Number($('#recipeProductProduct').val()),
             is_default: $('#recipeProductDefault').is(':checked')
         }, function () {
             button.prop('disabled', false);
             Utils.toast('Product added.');
             resetForm($('#recipeProductAddForm'));
-            RecipeSetupPage.loadProducts();
+            RecipeSetupController.loadProducts();
         }, function (message) {
             button.prop('disabled', false);
             Utils.toast(message, 'danger');
@@ -256,7 +256,7 @@ const RecipeSetupPage = {
     makeDefault: function (id, name) {
         RestClient.put('recipe-products/' + id, { is_default: true }, function () {
             Utils.toast('This is now the default recipe for ' + name + '.');
-            RecipeSetupPage.loadProducts();
+            RecipeSetupController.loadProducts();
         });
     },
 
@@ -264,7 +264,7 @@ const RecipeSetupPage = {
         Utils.confirm('Remove "' + name + '" from this recipe?', function () {
             RestClient.delete('recipe-products/' + id, function () {
                 Utils.toast('Product removed.');
-                RecipeSetupPage.loadProducts();
+                RecipeSetupController.loadProducts();
             });
         }, 'Remove');
     }

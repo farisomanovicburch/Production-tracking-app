@@ -1,7 +1,7 @@
 // The dashboard: a greeting, the materials that are running out, the user's own last run and the weather.
 // Every card has its own request, so a slow or failing one (the weather calls another company's server and
 // takes seconds) never holds back the others.
-const DashboardPage = {
+const DashboardController = {
     // The weather is not worth asking for on every visit: it changes slowly, and each answer is a call to
     // Open-Meteo. The last answer is kept for a few minutes.
     weather: null,
@@ -25,22 +25,22 @@ const DashboardPage = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#dashboardDeliveryModal form'), DashboardPage.addDelivery);
+        bindValidatedForm($('#dashboardDeliveryModal form'), DashboardController.addDelivery);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         // A row's "Delivery" button names its material, so that one is already chosen.
         $(document).on('show.bs.modal', '#dashboardDeliveryModal', function (event) {
             $('#dashboardDeliveryError').addClass('d-none');
-            DashboardPage.fillDeliveryMaterials($(event.relatedTarget).data('material-id'));
+            DashboardController.fillDeliveryMaterials($(event.relatedTarget).data('material-id'));
         });
     },
 
     // Runs on every visit.
     load: function () {
-        DashboardPage.showGreeting();
-        DashboardPage.loadLowStock();
-        DashboardPage.loadLastRun();
-        DashboardPage.loadWeather();
+        DashboardController.showGreeting();
+        DashboardController.loadLowStock();
+        DashboardController.loadLastRun();
+        DashboardController.loadWeather();
     },
 
     // ---------- greeting ----------
@@ -65,7 +65,7 @@ const DashboardPage = {
 
     loadLowStock: function () {
         RestClient.get('materials/low-stock', function (materials) {
-            DashboardPage.renderLowStock(materials);
+            DashboardController.renderLowStock(materials);
         }, function (message) {
             $('#lowStockCount').addClass('d-none');
             $('#lowStockBody').html('<tr><td colspan="5" class="ps-3 text-danger">' + Utils.escape(message) + '</td></tr>');
@@ -129,7 +129,7 @@ const DashboardPage = {
             bootstrap.Modal.getInstance($('#dashboardDeliveryModal')[0]).hide();
             Utils.toast(quantity + ' kg of ' + name + ' added to the stock.');
             // The card shows what the delivery just changed.
-            DashboardPage.loadLowStock();
+            DashboardController.loadLowStock();
         }, function (message) {
             button.prop('disabled', false);
             $('#dashboardDeliveryError').text(message).removeClass('d-none');
@@ -167,23 +167,23 @@ const DashboardPage = {
     // ---------- weather ----------
 
     loadWeather: function () {
-        if (DashboardPage.weather !== null && Date.now() - DashboardPage.weatherFetchedAt < DashboardPage.WEATHER_KEEP_MS) {
-            DashboardPage.renderWeather(DashboardPage.weather);
+        if (DashboardController.weather !== null && Date.now() - DashboardController.weatherFetchedAt < DashboardController.WEATHER_KEEP_MS) {
+            DashboardController.renderWeather(DashboardController.weather);
             return;
         }
 
-        if (DashboardPage.weatherLoading) {
+        if (DashboardController.weatherLoading) {
             return;
         }
-        DashboardPage.weatherLoading = true;
+        DashboardController.weatherLoading = true;
         $('#weatherBody').html('<div class="text-muted"><span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading weather…</div>');
         RestClient.get('weather', function (weather) {
-            DashboardPage.weatherLoading = false;
-            DashboardPage.weather = weather;
-            DashboardPage.weatherFetchedAt = Date.now();
-            DashboardPage.renderWeather(weather);
+            DashboardController.weatherLoading = false;
+            DashboardController.weather = weather;
+            DashboardController.weatherFetchedAt = Date.now();
+            DashboardController.renderWeather(weather);
         }, function (message) {
-            DashboardPage.weatherLoading = false;
+            DashboardController.weatherLoading = false;
             // The backend answers 503 when Open-Meteo cannot be reached. Nothing else on this page depends
             // on it, so the card says so quietly instead of a red toast on top of a working dashboard.
             $('#weatherBody').html('<div class="text-muted"><i class="fa-solid fa-triangle-exclamation me-1"></i>' + Utils.escape(message) + '</div>');
@@ -191,7 +191,7 @@ const DashboardPage = {
     },
 
     icon: function (condition, extraClass) {
-        return '<i class="fa-solid ' + (DashboardPage.weatherIcons[condition] || DashboardPage.weatherIcons.unknown) + ' ' + extraClass + '"></i>';
+        return '<i class="fa-solid ' + (DashboardController.weatherIcons[condition] || DashboardController.weatherIcons.unknown) + ' ' + extraClass + '"></i>';
     },
 
     renderWeather: function (weather) {
@@ -206,7 +206,7 @@ const DashboardPage = {
         $('#weatherBody').html(
             storm
             + '<div class="d-flex align-items-center mb-3">'
-            + DashboardPage.icon(current.condition, 'fa-3x me-3')
+            + DashboardController.icon(current.condition, 'fa-3x me-3')
             + '<div><div class="fs-2 fw-semibold lh-1">' + Math.round(current.temperature_c) + '&deg;C</div>'
             + '<div class="text-muted">' + Utils.escape(current.description) + '</div></div></div>'
             + '<ul class="list-inline small text-muted mb-3">'
@@ -218,7 +218,7 @@ const DashboardPage = {
             + '<div class="row row-cols-4 g-2 text-center small">'
             + weather.next_hours.map(function (hour) {
                 return '<div class="col"><div class="text-muted">' + Utils.escape(hour.time.slice(11, 16)) + '</div>'
-                    + '<div class="my-2" title="' + Utils.escape(hour.description) + '">' + DashboardPage.icon(hour.condition, 'fa-lg') + '</div>'
+                    + '<div class="my-2" title="' + Utils.escape(hour.description) + '">' + DashboardController.icon(hour.condition, 'fa-lg') + '</div>'
                     + '<div class="fw-semibold">' + Math.round(hour.temperature_c) + '&deg;</div></div>';
             }).join('')
             + '</div></div>'

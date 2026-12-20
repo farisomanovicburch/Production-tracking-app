@@ -1,14 +1,14 @@
 // One conversion: its values and the machine parameters. The conversion comes from the address:
 // #conversion-detail?id=2. Machine, products and the user who logged it are locked; everything else can
 // be corrected with Edit by the user who logged it, or by an admin.
-const ConversionDetailPage = {
+const ConversionDetailController = {
     conversion: null,
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#conversionDetailForm'), ConversionDetailPage.update);
+        bindValidatedForm($('#conversionDetailForm'), ConversionDetailController.update);
 
-        $('#conversionDetailDelete').on('click', ConversionDetailPage.remove);
+        $('#conversionDetailDelete').on('click', ConversionDetailController.remove);
     },
 
     // Runs on every visit.
@@ -26,8 +26,8 @@ const ConversionDetailPage = {
         $('#conversion-detail [data-record-content]').addClass('d-none');
 
         RestClient.get('conversion-runs/' + id, function (conversion) {
-            ConversionDetailPage.conversion = conversion;
-            ConversionDetailPage.render();
+            ConversionDetailController.conversion = conversion;
+            ConversionDetailController.render();
             $('#conversion-detail [data-record-content]').removeClass('d-none');
         }, function (message, xhr) {
             if (xhr.status === 404) {
@@ -39,7 +39,7 @@ const ConversionDetailPage = {
     },
 
     render: function () {
-        const conversion = ConversionDetailPage.conversion;
+        const conversion = ConversionDetailController.conversion;
 
         $('#conversionDetailMachine').text(conversion.machine_name);
         $('#conversionDetailInputProduct').text(conversion.input_product_name);
@@ -78,7 +78,7 @@ const ConversionDetailPage = {
      * what is really saved.
      */
     update: function () {
-        const conversion = ConversionDetailPage.conversion;
+        const conversion = ConversionDetailController.conversion;
         const button = $('#conversionDetailForm [data-edit-actions] button[type="submit"]');
         button.prop('disabled', true);
 
@@ -110,7 +110,7 @@ const ConversionDetailPage = {
                 // The page is reloaded below, so it shows what was saved before the refusal.
                 Utils.toast(failureMessage + ' Changes before this one may have been saved.', 'danger');
             }
-            ConversionDetailPage.load();
+            ConversionDetailController.load();
         };
 
         const sendNext = function (index) {
@@ -126,7 +126,7 @@ const ConversionDetailPage = {
     },
 
     remove: function () {
-        const conversion = ConversionDetailPage.conversion;
+        const conversion = ConversionDetailController.conversion;
 
         // No stock moves for a conversion (the factory does not track film or bag stock).
         Utils.confirm('Delete conversion #' + conversion.id + '? This cannot be undone.', function () {

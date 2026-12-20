@@ -1,7 +1,7 @@
 // The New run wizard. Everything the operator can choose comes from the API, and each choice narrows the
 // next one: machine -> its products and parameters; product -> the recipes linked to it; recipe -> its materials.
 // The backend checks the same rules again when the run is saved.
-const RunNewPage = {
+const RunNewController = {
     // All products (for their unit) and every usable recipe with the products it is linked to.
     products: [],
     recipes: [],
@@ -17,13 +17,13 @@ const RunNewPage = {
             if ((form.data('step') || 0) < last) {
                 form.find('[data-wizard-next]').trigger('click');
             } else if (validateForm(form)) {
-                RunNewPage.save();
+                RunNewController.save();
             }
         });
 
-        $('#runNewMachine').on('change', RunNewPage.machineChosen);
-        $('#runNewProduct').on('change', RunNewPage.productChosen);
-        $('#runNewRecipe').on('change', RunNewPage.recipeChosen);
+        $('#runNewMachine').on('change', RunNewController.machineChosen);
+        $('#runNewProduct').on('change', RunNewController.productChosen);
+        $('#runNewRecipe').on('change', RunNewController.recipeChosen);
     },
 
     // Runs on every visit: an empty wizard on its first step, with fresh choices.
@@ -35,11 +35,11 @@ const RunNewPage = {
         showUser();
         $('#runNewError').addClass('d-none');
         form.find('[data-wizard-submit]').prop('disabled', false);
-        RunNewPage.clearProducts();
+        RunNewController.clearProducts();
 
         // The products come first: choosing a machine needs them to show a product's name and unit.
         RestClient.get('products', function (products) {
-            RunNewPage.products = products;
+            RunNewController.products = products;
 
             RestClient.get('machines', function (machines) {
                 // Only active extruders can log a run (the backend refuses anything else).
@@ -53,13 +53,13 @@ const RunNewPage = {
                 $('#runNewMachine').html('<option value="">Choose…</option>' + options.join(''));
             });
         });
-        RunNewPage.loadRecipes();
+        RunNewController.loadRecipes();
     },
 
     // A recipe can be used only when it is active and complete (100 %), and only for the products it is linked
     // to. The links come one request per recipe, so they are fetched once per visit, not on every click.
     loadRecipes: function () {
-        RunNewPage.recipes = [];
+        RunNewController.recipes = [];
         RestClient.get('recipes', function (recipes) {
             const usable = recipes.filter(function (recipe) {
                 return Number(recipe.is_active) === 1 && Number(recipe.is_complete) === 1;
@@ -68,11 +68,11 @@ const RunNewPage = {
 
             usable.forEach(function (recipe) {
                 RestClient.get('recipes/' + recipe.id + '/products', function (links) {
-                    RunNewPage.recipes.push({ id: recipe.id, name: recipe.name, links: links });
+                    RunNewController.recipes.push({ id: recipe.id, name: recipe.name, links: links });
                     waiting--;
                     // The operator may have chosen a product while the links were still on their way.
                     if (waiting === 0 && $('#runNewProduct').val() && $('#runNewRecipe').val() === '') {
-                        RunNewPage.productChosen();
+                        RunNewController.productChosen();
                     }
                 });
             });
@@ -84,12 +84,12 @@ const RunNewPage = {
     clearProducts: function () {
         $('#runNewProduct').html('<option value="">Choose a machine first…</option>');
         $('#runNewParameters').html('<p class="text-muted mb-0">Choose a machine to see its parameters.</p>');
-        RunNewPage.clearRecipes();
+        RunNewController.clearRecipes();
     },
 
     machineChosen: function () {
         const id = $('#runNewMachine').val();
-        RunNewPage.clearProducts();
+        RunNewController.clearProducts();
         if (id === '') {
             return;
         }
@@ -104,7 +104,7 @@ const RunNewPage = {
                     return link.role === 'output';
                 })
                 .map(function (link) {
-                    return RunNewPage.products.find(function (product) {
+                    return RunNewController.products.find(function (product) {
                         return Number(product.id) === Number(link.product_id);
                     });
                 })
@@ -146,17 +146,17 @@ const RunNewPage = {
 
     clearRecipes: function () {
         $('#runNewRecipe').html('<option value="">Choose a product first…</option>');
-        RunNewPage.clearMaterials();
+        RunNewController.clearMaterials();
     },
 
     productChosen: function () {
         const productId = $('#runNewProduct').val();
-        RunNewPage.clearRecipes();
+        RunNewController.clearRecipes();
         if (productId === '') {
             return;
         }
 
-        const usable = RunNewPage.recipes.filter(function (recipe) {
+        const usable = RunNewController.recipes.filter(function (recipe) {
             return recipe.links.some(function (link) {
                 return Number(link.product_id) === Number(productId);
             });
@@ -176,7 +176,7 @@ const RunNewPage = {
             return '<option value="' + Number(recipe.id) + '"' + (isDefault(recipe) ? ' selected' : '') + '>' + Utils.escape(recipe.name) + '</option>';
         }).join(''));
         if ($('#runNewRecipe').val() !== '') {
-            RunNewPage.recipeChosen();
+            RunNewController.recipeChosen();
         }
     },
 
@@ -188,7 +188,7 @@ const RunNewPage = {
 
     recipeChosen: function () {
         const id = $('#runNewRecipe').val();
-        RunNewPage.clearMaterials();
+        RunNewController.clearMaterials();
         if (id === '') {
             return;
         }

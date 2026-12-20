@@ -1,6 +1,6 @@
 // The setup page of one machine: its products (with their role) and its parameters.
 // The machine comes from the address: #machine-setup?id=3
-const MachineSetupPage = {
+const MachineSetupController = {
     machine: null,
     parameters: [],
     // The id of the parameter the dialog edits.
@@ -8,23 +8,23 @@ const MachineSetupPage = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#productLinkForm'), MachineSetupPage.addProduct);
-        bindValidatedForm($('#parameterAddForm'), MachineSetupPage.addParameter);
-        bindValidatedForm($('#parameterModal form'), MachineSetupPage.saveParameter);
+        bindValidatedForm($('#productLinkForm'), MachineSetupController.addProduct);
+        bindValidatedForm($('#parameterAddForm'), MachineSetupController.addParameter);
+        bindValidatedForm($('#parameterModal form'), MachineSetupController.saveParameter);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#parameterModal', function (event) {
             const id = $(event.relatedTarget).data('id');
-            MachineSetupPage.editingParameterId = id;
+            MachineSetupController.editingParameterId = id;
             $('#parameterError').addClass('d-none');
-            MachineSetupPage.fillParameterForm(MachineSetupPage.findParameter(id));
+            MachineSetupController.fillParameterForm(MachineSetupController.findParameter(id));
         });
 
         $('#setupProductsBody').on('click', '.btn-remove', function () {
-            MachineSetupPage.removeProduct($(this).data('id'), $(this).data('name'));
+            MachineSetupController.removeProduct($(this).data('id'), $(this).data('name'));
         });
         $('#setupParametersBody').on('click', '.btn-remove', function () {
-            MachineSetupPage.removeParameter($(this).data('id'));
+            MachineSetupController.removeParameter($(this).data('id'));
         });
     },
 
@@ -41,11 +41,11 @@ const MachineSetupPage = {
         $('#setupParametersBody').html('<tr><td colspan="4" class="ps-3 text-muted">Loading…</td></tr>');
 
         RestClient.get('machines/' + id, function (machine) {
-            MachineSetupPage.machine = machine;
-            MachineSetupPage.renderHeader();
-            MachineSetupPage.loadProductChoices();
-            MachineSetupPage.loadProducts();
-            MachineSetupPage.loadParameters();
+            MachineSetupController.machine = machine;
+            MachineSetupController.renderHeader();
+            MachineSetupController.loadProductChoices();
+            MachineSetupController.loadProducts();
+            MachineSetupController.loadParameters();
         }, function (message, xhr) {
             if (xhr.status === 404) {
                 $('#machine-setup [data-record-missing]').removeClass('d-none');
@@ -57,7 +57,7 @@ const MachineSetupPage = {
     },
 
     renderHeader: function () {
-        const machine = MachineSetupPage.machine;
+        const machine = MachineSetupController.machine;
         const isExtrusion = machine.machine_type === 'extrusion';
 
         $('#setupMachineName').text(machine.name);
@@ -88,7 +88,7 @@ const MachineSetupPage = {
     },
 
     loadProducts: function () {
-        RestClient.get('machines/' + MachineSetupPage.machine.id + '/products', function (links) {
+        RestClient.get('machines/' + MachineSetupController.machine.id + '/products', function (links) {
             if (links.length === 0) {
                 $('#setupProductsBody').html('<tr><td colspan="3" class="ps-3 text-muted">No products linked yet.</td></tr>');
                 return;
@@ -112,14 +112,14 @@ const MachineSetupPage = {
         const button = $('#productLinkForm button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.post('machines/' + MachineSetupPage.machine.id + '/products', {
+        RestClient.post('machines/' + MachineSetupController.machine.id + '/products', {
             product_id: Number($('#productLinkProduct').val()),
             role: $('#productLinkRole').val()
         }, function () {
             button.prop('disabled', false);
             Utils.toast('Product added.');
             resetForm($('#productLinkForm'));
-            MachineSetupPage.loadProducts();
+            MachineSetupController.loadProducts();
         }, function (message) {
             button.prop('disabled', false);
             Utils.toast(message, 'danger');
@@ -130,7 +130,7 @@ const MachineSetupPage = {
         Utils.confirm('Remove "' + name + '" from this machine?', function () {
             RestClient.delete('machine-products/' + id, function () {
                 Utils.toast('Product removed.');
-                MachineSetupPage.loadProducts();
+                MachineSetupController.loadProducts();
             });
         }, 'Remove');
     },
@@ -138,25 +138,25 @@ const MachineSetupPage = {
     // ---------- Parameters ----------
 
     loadParameters: function () {
-        RestClient.get('machines/' + MachineSetupPage.machine.id + '/parameters', function (parameters) {
-            MachineSetupPage.parameters = parameters;
-            MachineSetupPage.renderParameters();
+        RestClient.get('machines/' + MachineSetupController.machine.id + '/parameters', function (parameters) {
+            MachineSetupController.parameters = parameters;
+            MachineSetupController.renderParameters();
         });
     },
 
     findParameter: function (id) {
-        return MachineSetupPage.parameters.find(function (parameter) {
+        return MachineSetupController.parameters.find(function (parameter) {
             return Number(parameter.id) === Number(id);
         });
     },
 
     renderParameters: function () {
-        if (MachineSetupPage.parameters.length === 0) {
+        if (MachineSetupController.parameters.length === 0) {
             $('#setupParametersBody').html('<tr><td colspan="4" class="ps-3 text-muted">No parameters yet.</td></tr>');
             return;
         }
 
-        $('#setupParametersBody').html(MachineSetupPage.parameters.map(function (parameter) {
+        $('#setupParametersBody').html(MachineSetupController.parameters.map(function (parameter) {
             // A parameter that runs use is switched off, not deleted, so it has to be visible as off.
             const inactive = Number(parameter.is_active) === 1 ? '' : ' <span class="badge text-bg-secondary">Inactive</span>';
 
@@ -177,14 +177,14 @@ const MachineSetupPage = {
         button.prop('disabled', true);
 
         // The order is not sent: the backend puts a new parameter at the end.
-        RestClient.post('machines/' + MachineSetupPage.machine.id + '/parameters', {
+        RestClient.post('machines/' + MachineSetupController.machine.id + '/parameters', {
             name: $('#parameterName').val(),
             unit: $('#parameterUnit').val()
         }, function () {
             button.prop('disabled', false);
             Utils.toast('Parameter added.');
             resetForm($('#parameterAddForm'));
-            MachineSetupPage.loadParameters();
+            MachineSetupController.loadParameters();
         }, function (message) {
             button.prop('disabled', false);
             Utils.toast(message, 'danger');
@@ -202,7 +202,7 @@ const MachineSetupPage = {
         const button = $('#parameterModal button[type="submit"]');
         button.prop('disabled', true);
 
-        RestClient.put('machine-parameters/' + MachineSetupPage.editingParameterId, {
+        RestClient.put('machine-parameters/' + MachineSetupController.editingParameterId, {
             name: $('#parameterEditName').val(),
             unit: $('#parameterEditUnit').val(),
             display_order: Number($('#parameterEditOrder').val()),
@@ -211,7 +211,7 @@ const MachineSetupPage = {
             button.prop('disabled', false);
             bootstrap.Modal.getInstance($('#parameterModal')[0]).hide();
             Utils.toast('Parameter saved.');
-            MachineSetupPage.loadParameters();
+            MachineSetupController.loadParameters();
         }, function (message) {
             button.prop('disabled', false);
             $('#parameterError').text(message).removeClass('d-none');
@@ -219,13 +219,13 @@ const MachineSetupPage = {
     },
 
     removeParameter: function (id) {
-        const parameter = MachineSetupPage.findParameter(id);
+        const parameter = MachineSetupController.findParameter(id);
 
         Utils.confirm('Remove the parameter "' + parameter.name + '"?', function () {
             // One that runs already use answers 400 ("deactivate it instead"); RestClient shows it as a toast.
             RestClient.delete('machine-parameters/' + id, function () {
                 Utils.toast('Parameter removed.');
-                MachineSetupPage.loadParameters();
+                MachineSetupController.loadParameters();
             });
         }, 'Remove');
     }

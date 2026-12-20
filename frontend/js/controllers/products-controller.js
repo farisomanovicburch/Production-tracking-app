@@ -1,51 +1,51 @@
 // The products list, with the Add / Edit dialog and Delete.
-const ProductsPage = {
+const ProductsController = {
     products: [],
     // The id of the product the dialog edits; null while it adds a new one.
     editingId: null,
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#productModal form'), ProductsPage.save);
+        bindValidatedForm($('#productModal form'), ProductsController.save);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#productModal', function (event) {
             const id = $(event.relatedTarget).data('id');
-            ProductsPage.editingId = id || null;
+            ProductsController.editingId = id || null;
             $('#productError').addClass('d-none');
             if (id) {
-                ProductsPage.fillForm(ProductsPage.find(id));
+                ProductsController.fillForm(ProductsController.find(id));
             }
         });
 
         $('#productsBody').on('click', '.btn-delete', function () {
-            ProductsPage.remove($(this).data('id'));
+            ProductsController.remove($(this).data('id'));
         });
     },
 
     // Runs on every visit.
     load: function () {
         RestClient.get('products', function (products) {
-            ProductsPage.products = products;
-            ProductsPage.render();
+            ProductsController.products = products;
+            ProductsController.render();
         }, function (message) {
             $('#productsBody').html('<tr><td colspan="8" class="ps-3 text-danger">' + Utils.escape(message) + '</td></tr>');
         });
     },
 
     find: function (id) {
-        return ProductsPage.products.find(function (product) {
+        return ProductsController.products.find(function (product) {
             return Number(product.id) === Number(id);
         });
     },
 
     render: function () {
-        if (ProductsPage.products.length === 0) {
+        if (ProductsController.products.length === 0) {
             $('#productsBody').html('<tr><td colspan="8" class="ps-3 text-muted">No products yet.</td></tr>');
             return;
         }
 
-        $('#productsBody').html(ProductsPage.products.map(ProductsPage.row).join(''));
+        $('#productsBody').html(ProductsController.products.map(ProductsController.row).join(''));
     },
 
     // A size that was never entered shows a dash; the API sends null for it.
@@ -61,9 +61,9 @@ const ProductsPage = {
         return '<tr>'
             + '<td class="ps-3 d-none d-sm-table-cell">' + Utils.escape(product.code) + '</td>'
             + '<td class="ps-3 ps-sm-2">' + Utils.escape(product.name) + '</td>'
-            + '<td class="d-none d-md-table-cell text-end text-nowrap">' + ProductsPage.size(product.width_mm, 'mm') + '</td>'
-            + '<td class="d-none d-md-table-cell text-end text-nowrap">' + ProductsPage.size(product.thickness_um, 'µm') + '</td>'
-            + '<td class="d-none d-lg-table-cell text-end text-nowrap">' + ProductsPage.size(product.length_m, 'm') + '</td>'
+            + '<td class="d-none d-md-table-cell text-end text-nowrap">' + ProductsController.size(product.width_mm, 'mm') + '</td>'
+            + '<td class="d-none d-md-table-cell text-end text-nowrap">' + ProductsController.size(product.thickness_um, 'µm') + '</td>'
+            + '<td class="d-none d-lg-table-cell text-end text-nowrap">' + ProductsController.size(product.length_m, 'm') + '</td>'
             + '<td class="d-none d-lg-table-cell">' + Utils.escape(product.unit) + '</td>'
             + '<td class="d-none d-lg-table-cell">' + status + '</td>'
             + '<td class="text-end pe-3 text-nowrap">'
@@ -89,7 +89,7 @@ const ProductsPage = {
         const button = $('#productModal button[type="submit"]');
         button.prop('disabled', true);
 
-        const editing = ProductsPage.editingId !== null;
+        const editing = ProductsController.editingId !== null;
         const product = {
             code: $('#productCode').val(),
             name: $('#productName').val(),
@@ -108,7 +108,7 @@ const ProductsPage = {
             button.prop('disabled', false);
             bootstrap.Modal.getInstance($('#productModal')[0]).hide();
             Utils.toast('Product saved.');
-            ProductsPage.load();
+            ProductsController.load();
         };
         const failed = function (message) {
             button.prop('disabled', false);
@@ -116,20 +116,20 @@ const ProductsPage = {
         };
 
         if (editing) {
-            RestClient.put('products/' + ProductsPage.editingId, product, saved, failed);
+            RestClient.put('products/' + ProductsController.editingId, product, saved, failed);
         } else {
             RestClient.post('products', product, saved, failed);
         }
     },
 
     remove: function (id) {
-        const product = ProductsPage.find(id);
+        const product = ProductsController.find(id);
 
         Utils.confirm('Delete the product "' + product.name + '"? This cannot be undone.', function () {
             // A product that runs or conversions use answers 400; RestClient shows the message as a toast.
             RestClient.delete('products/' + id, function () {
                 Utils.toast('Product deleted.');
-                ProductsPage.load();
+                ProductsController.load();
             });
         });
     }

@@ -1,5 +1,5 @@
 // The runs list: the last 30 days by default, filtered, sorted and paged by the backend.
-const RunsPage = {
+const RunsController = {
     list: PagedList.create({
         endpoint: 'production-runs',
         body: '#runsBody',
@@ -42,13 +42,13 @@ const RunsPage = {
         const from = Utils.daysAgo(30);
         $('#runsFilterFrom').prop('defaultValue', from).val(from);
 
-        RunsPage.list.init();
+        RunsController.list.init();
     },
 
     // Runs on every visit.
     load: function () {
-        RunsPage.loadChoices();
-        RunsPage.list.load();
+        RunsController.loadChoices();
+        RunsController.list.load();
     },
 
     // The three drop-downs. The selection survives the refresh, so coming back to the page does not lose a filter.

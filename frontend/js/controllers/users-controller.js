@@ -1,45 +1,45 @@
 // The users list (admin only), with the Add / Edit dialog and Delete.
-const UsersPage = {
+const UsersController = {
     users: [],
     // The id of the user the dialog edits; null while it adds a new one.
     editingId: null,
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#userModal form'), UsersPage.save);
+        bindValidatedForm($('#userModal form'), UsersController.save);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#userModal', function (event) {
             const id = $(event.relatedTarget).data('id');
-            UsersPage.editingId = id || null;
+            UsersController.editingId = id || null;
             $('#userError').addClass('d-none');
             if (id) {
-                UsersPage.fillForm(UsersPage.find(id));
+                UsersController.fillForm(UsersController.find(id));
             }
             // Set on every opening, so a dialog that locked the fields for your own row does not
             // leave them locked for the next user (or for Add).
-            const own = UsersPage.isOwn(id);
+            const own = UsersController.isOwn(id);
             $('#userRole, #userActive').prop('disabled', own);
             $('#userSelfHelp').toggleClass('d-none', !own);
         });
 
         $('#usersBody').on('click', '.btn-delete', function () {
-            UsersPage.remove($(this).data('id'));
+            UsersController.remove($(this).data('id'));
         });
     },
 
     // Runs on every visit.
     load: function () {
         RestClient.get('users', function (users) {
-            UsersPage.users = users;
-            UsersPage.render();
+            UsersController.users = users;
+            UsersController.render();
         }, function (message) {
             $('#usersBody').html('<tr><td colspan="5" class="ps-3 text-danger">' + Utils.escape(message) + '</td></tr>');
         });
     },
 
     find: function (id) {
-        return UsersPage.users.find(function (user) {
+        return UsersController.users.find(function (user) {
             return Number(user.id) === Number(id);
         });
     },
@@ -51,16 +51,16 @@ const UsersPage = {
     },
 
     render: function () {
-        if (UsersPage.users.length === 0) {
+        if (UsersController.users.length === 0) {
             $('#usersBody').html('<tr><td colspan="5" class="ps-3 text-muted">No users yet.</td></tr>');
             return;
         }
 
-        $('#usersBody').html(UsersPage.users.map(UsersPage.row).join(''));
+        $('#usersBody').html(UsersController.users.map(UsersController.row).join(''));
     },
 
     row: function (user) {
-        const own = UsersPage.isOwn(user.id);
+        const own = UsersController.isOwn(user.id);
         const roleBadge = user.role === 'admin'
             ? '<span class="badge text-bg-primary">Admin</span>'
             : '<span class="badge text-bg-secondary">Operator</span>';
@@ -96,8 +96,8 @@ const UsersPage = {
         const button = $('#userModal button[type="submit"]');
         button.prop('disabled', true);
 
-        const editing = UsersPage.editingId !== null;
-        const own = editing && UsersPage.isOwn(UsersPage.editingId);
+        const editing = UsersController.editingId !== null;
+        const own = editing && UsersController.isOwn(UsersController.editingId);
         const user = {
             full_name: $('#userName').val(),
             email: $('#userEmail').val()
@@ -117,7 +117,7 @@ const UsersPage = {
             button.prop('disabled', false);
             bootstrap.Modal.getInstance($('#userModal')[0]).hide();
             Utils.toast('User saved.');
-            UsersPage.load();
+            UsersController.load();
             if (own) {
                 // The name in the top bar comes from the stored user, which is now out of date.
                 RestClient.get('auth/me', function (me) {
@@ -132,20 +132,20 @@ const UsersPage = {
         };
 
         if (editing) {
-            RestClient.put('users/' + UsersPage.editingId, user, saved, failed);
+            RestClient.put('users/' + UsersController.editingId, user, saved, failed);
         } else {
             RestClient.post('users', user, saved, failed);
         }
     },
 
     remove: function (id) {
-        const user = UsersPage.find(id);
+        const user = UsersController.find(id);
 
         Utils.confirm('Delete the user "' + user.full_name + '"? This cannot be undone.', function () {
             // A user with runs, conversions or maintenance answers 400 ("Deactivate the account instead").
             RestClient.delete('users/' + id, function () {
                 Utils.toast('User deleted.');
-                UsersPage.load();
+                UsersController.load();
             });
         });
     }

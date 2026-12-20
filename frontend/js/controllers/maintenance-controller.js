@@ -1,5 +1,5 @@
 // The maintenance log: the last 30 days by default, filtered, sorted and paged by the backend.
-const MaintenancePage = {
+const MaintenanceController = {
     list: PagedList.create({
         endpoint: 'maintenance-records',
         body: '#maintenanceBody',
@@ -24,7 +24,7 @@ const MaintenancePage = {
             return '<tr>'
                 + '<td class="ps-3 text-nowrap">' + Utils.formatDate(record.started_at) + ' <span class="text-muted small">' + record.started_at.slice(11, 16) + '</span></td>'
                 + '<td>' + Utils.escape(record.machine_name) + '</td>'
-                + '<td class="d-none d-sm-table-cell">' + MaintenancePage.typeBadge(record.maintenance_type) + '</td>'
+                + '<td class="d-none d-sm-table-cell">' + MaintenanceController.typeBadge(record.maintenance_type) + '</td>'
                 + '<td class="d-none d-lg-table-cell"><div class="pt-truncate">' + Utils.escape(record.description) + '</div></td>'
                 + '<td class="d-none d-xl-table-cell">' + Utils.escape(record.user_name) + '</td>'
                 + '<td class="text-end pe-3"><a class="btn btn-sm btn-outline-primary" href="#maintenance-detail?id=' + Number(record.id) + '">Open</a></td>'
@@ -45,7 +45,7 @@ const MaintenancePage = {
         const from = Utils.daysAgo(30);
         $('#maintenanceFilterFrom').prop('defaultValue', from).val(from);
 
-        MaintenancePage.list.init();
+        MaintenanceController.list.init();
     },
 
     // Runs on every visit.
@@ -53,6 +53,6 @@ const MaintenancePage = {
         // Every machine, also a switched-off one: it is often off because it is being repaired.
         Utils.fillFilterSelect('machines', '#maintenanceFilterMachine', 'name');
         Utils.fillFilterSelect('operators', '#maintenanceFilterOperator', 'full_name');
-        MaintenancePage.list.load();
+        MaintenanceController.list.load();
     }
 };
