@@ -26,8 +26,8 @@ const MaintenanceDetailController = {
         $('#maintenance-detail [data-record-content]').addClass('d-none');
 
         // The machines first: the record's machine is chosen among them.
-        RestClient.get('machines', function (machines) {
-            RestClient.get('maintenance-records/' + id, function (record) {
+        MachineService.getAll(function (machines) {
+            MaintenanceService.getById(id, function (record) {
                 MaintenanceDetailController.record = record;
                 MaintenanceDetailController.render(machines);
                 $('#maintenance-detail [data-record-content]').removeClass('d-none');
@@ -74,7 +74,7 @@ const MaintenanceDetailController = {
         button.prop('disabled', true);
         $('#maintenanceDetailError').addClass('d-none');
 
-        RestClient.put('maintenance-records/' + record.id, {
+        MaintenanceService.update(record.id, {
             machine_id: Number($('#maintenanceDetailMachine').val()),
             maintenance_type: $('#maintenanceDetailType').val(),
             started_at: $('#maintenanceDetailStart').val(),
@@ -95,7 +95,7 @@ const MaintenanceDetailController = {
         const record = MaintenanceDetailController.record;
 
         Utils.confirm('Delete maintenance record #' + record.id + '? This cannot be undone.', function () {
-            RestClient.delete('maintenance-records/' + record.id, function () {
+            MaintenanceService.remove(record.id, function () {
                 Utils.toast('Maintenance record deleted.');
                 location.hash = '#maintenance';
             });

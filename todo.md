@@ -43,7 +43,7 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 3e | refactor: users ask `UserService` | 11 | done |
 | 4a | refactor: runs ask `ProductionRunService`; `PagedList` and `Utils.fillFilterSelect` take a service function instead of an endpoint string, so `paged-list.js` and `utils.js` stop calling RestClient | 11 | done |
 | 4b | refactor: conversions ask `ConversionRunService` | 11 | done |
-| 4c | refactor: maintenance asks `MaintenanceService` | 11 | |
+| 4c | refactor: maintenance asks `MaintenanceService` | 11 | done |
 | 4d | refactor: the dashboard asks `MaterialService`, `ProductionRunService` and `WeatherService`; the allow-list of commit 1 is empty, so the structure test is now strict | 11 | |
 | 5 | fix: server-side gaps found in Milestone 4: a non-text `full_name` is rejected (400, not a warning), a password with a NUL byte or longer than 72 bytes is rejected (400, not a 500 or a silent cut). Tests first, with `Validator` helpers where they fit | 12 | |
 | 6 | feat: security headers middleware (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store` on API answers), documented in README | 12 | |

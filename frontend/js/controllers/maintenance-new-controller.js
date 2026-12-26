@@ -13,7 +13,7 @@ const MaintenanceNewController = {
         $('#maintenanceNewErrorBox').addClass('d-none');
         $('#maintenanceNewForm button[type="submit"]').prop('disabled', false);
 
-        RestClient.get('machines', function (machines) {
+        MachineService.getAll(function (machines) {
             // Every machine, also a switched-off one: the backend only needs it to exist, because a
             // machine is often switched off exactly while it is being repaired.
             $('#maintenanceNewMachine').html('<option value="">Choose…</option>' + machines.map(function (machine) {
@@ -37,7 +37,7 @@ const MaintenanceNewController = {
             notes: $('#maintenanceNewNotes').val() || null
         };
 
-        RestClient.post('maintenance-records', record, function () {
+        MaintenanceService.create(record, function () {
             button.prop('disabled', false);
             Utils.toast('Maintenance saved.');
             location.hash = '#maintenance';

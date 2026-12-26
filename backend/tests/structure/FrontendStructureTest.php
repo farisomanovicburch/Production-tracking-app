@@ -11,8 +11,6 @@ final class FrontendStructureTest extends TestCase
     // so the list cannot keep a file "allowed" after it was fixed. It is empty when the move is finished.
     private const NOT_MOVED_YET = [
         'js/controllers/dashboard-controller.js',
-        'js/controllers/maintenance-detail-controller.js',
-        'js/controllers/maintenance-new-controller.js',
     ];
 
     // Every way to send a request from the browser. Only rest-client.js may use them. fetch( must not follow a
