@@ -20,10 +20,10 @@ const ConversionNewController = {
         $('#conversionNewForm button[type="submit"]').prop('disabled', false);
         ConversionNewController.clearMachineChoices();
 
-        RestClient.get('products', function (products) {
+        ProductService.getAll(function (products) {
             ConversionNewController.products = products;
 
-            RestClient.get('machines', function (machines) {
+            MachineService.getAll(function (machines) {
                 // Only active bag machines can log a conversion (the backend refuses anything else).
                 const options = machines
                     .filter(function (machine) {
@@ -49,7 +49,7 @@ const ConversionNewController = {
             return;
         }
 
-        RestClient.get('machines/' + id + '/products', function (links) {
+        MachineService.getProducts(id, function (links) {
             // The operator may have chosen another machine while this answer was on its way.
             if ($('#conversionNewMachine').val() !== id) {
                 return;
@@ -79,7 +79,7 @@ const ConversionNewController = {
             $('#conversionNewOutputProduct').html(optionsFor('output'));
         });
 
-        RestClient.get('machines/' + id + '/parameters', function (parameters) {
+        MachineService.getParameters(id, function (parameters) {
             if ($('#conversionNewMachine').val() !== id) {
                 return;
             }
@@ -122,7 +122,7 @@ const ConversionNewController = {
         };
 
         // The conversion and its values are saved together by the backend, or not at all.
-        RestClient.post('conversion-runs', conversion, function () {
+        ConversionRunService.create(conversion, function () {
             button.prop('disabled', false);
             Utils.toast('Conversion saved.');
             location.hash = '#conversions';

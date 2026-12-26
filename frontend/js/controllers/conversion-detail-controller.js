@@ -25,7 +25,7 @@ const ConversionDetailController = {
         // The previous conversion must not be visible while this one is on its way.
         $('#conversion-detail [data-record-content]').addClass('d-none');
 
-        RestClient.get('conversion-runs/' + id, function (conversion) {
+        ConversionRunService.getById(id, function (conversion) {
             ConversionDetailController.conversion = conversion;
             ConversionDetailController.render();
             $('#conversion-detail [data-record-content]').removeClass('d-none');
@@ -82,23 +82,27 @@ const ConversionDetailController = {
         const button = $('#conversionDetailForm [data-edit-actions] button[type="submit"]');
         button.prop('disabled', true);
 
-        const requests = [{
-            url: 'conversion-runs/' + conversion.id,
-            body: {
-                started_at: $('#conversionDetailStart').val(),
-                ended_at: $('#conversionDetailEnd').val(),
-                input_kg: Number($('#conversionDetailInputKg').val()),
-                output_kg: Number($('#conversionDetailOutputKg').val()),
-                bag_count: Number($('#conversionDetailBags').val()),
-                notes: $('#conversionDetailNotes').val() || null
-            }
+        // Every body is worked out now, from what the form holds at the click, not when its turn comes.
+        const conversionBody = {
+            started_at: $('#conversionDetailStart').val(),
+            ended_at: $('#conversionDetailEnd').val(),
+            input_kg: Number($('#conversionDetailInputKg').val()),
+            output_kg: Number($('#conversionDetailOutputKg').val()),
+            bag_count: Number($('#conversionDetailBags').val()),
+            notes: $('#conversionDetailNotes').val() || null
+        };
+        const requests = [function (onSuccess, onError) {
+            ConversionRunService.update(conversion.id, conversionBody, onSuccess, onError);
         }];
         $('#conversionDetailParameters [data-value-id]').each(function () {
             const parameter = conversion.parameter_values.find(function (row) {
                 return Number(row.id) === Number($(this).data('value-id'));
             }, this);
             if (Number($(this).val()) !== Number(parameter.value)) {
-                requests.push({ url: 'conversion-run-parameter-values/' + parameter.id, body: { value: Number($(this).val()) } });
+                const body = { value: Number($(this).val()) };
+                requests.push(function (onSuccess, onError) {
+                    ConversionRunService.updateParameterValue(parameter.id, body, onSuccess, onError);
+                });
             }
         });
 
@@ -118,7 +122,7 @@ const ConversionDetailController = {
                 finish(null);
                 return;
             }
-            RestClient.put(requests[index].url, requests[index].body, function () {
+            requests[index](function () {
                 sendNext(index + 1);
             }, finish);
         };
@@ -130,7 +134,7 @@ const ConversionDetailController = {
 
         // No stock moves for a conversion (the factory does not track film or bag stock).
         Utils.confirm('Delete conversion #' + conversion.id + '? This cannot be undone.', function () {
-            RestClient.delete('conversion-runs/' + conversion.id, function () {
+            ConversionRunService.remove(conversion.id, function () {
                 Utils.toast('Conversion deleted.');
                 location.hash = '#conversions';
             });
