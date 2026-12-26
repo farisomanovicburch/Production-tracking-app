@@ -4,6 +4,11 @@ const MaterialService = {
         RestClient.get('materials', onSuccess, onError);
     },
 
+    // Only the active materials at or below their minimum; the backend decides which ones those are.
+    getLowStock: function (onSuccess, onError) {
+        RestClient.get('materials/low-stock', onSuccess, onError);
+    },
+
     create: function (material, onSuccess, onError) {
         RestClient.post('materials', material, onSuccess, onError);
     },

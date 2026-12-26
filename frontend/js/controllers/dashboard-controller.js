@@ -10,7 +10,7 @@ const DashboardController = {
     weatherLoading: false,
     WEATHER_KEEP_MS: 10 * 60 * 1000,
 
-    // The Open-Meteo weather groups (see WeatherService) and the icon that shows each.
+    // The Open-Meteo weather groups (see the backend's WeatherService.php) and the icon that shows each.
     weatherIcons: {
         'clear': 'fa-sun text-warning',
         'partly-cloudy': 'fa-cloud-sun text-primary',
@@ -64,7 +64,7 @@ const DashboardController = {
     // ---------- low stock ----------
 
     loadLowStock: function () {
-        RestClient.get('materials/low-stock', function (materials) {
+        MaterialService.getLowStock(function (materials) {
             DashboardController.renderLowStock(materials);
         }, function (message) {
             $('#lowStockCount').addClass('d-none');
@@ -101,7 +101,7 @@ const DashboardController = {
 
     // The materials that can receive a delivery: the active ones, as they are right now.
     fillDeliveryMaterials: function (chosenId) {
-        RestClient.get('materials', function (materials) {
+        MaterialService.getAll(function (materials) {
             const options = materials
                 .filter(function (material) {
                     return Number(material.is_active) === 1;
@@ -124,7 +124,7 @@ const DashboardController = {
         const name = $('#dashboardDeliveryMaterial option:selected').text();
         const quantity = Number($('#dashboardDeliveryQuantity').val());
 
-        RestClient.put('materials/' + id + '/delivery', { quantity_kg: quantity }, function () {
+        MaterialService.addDelivery(id, quantity, function () {
             button.prop('disabled', false);
             bootstrap.Modal.getInstance($('#dashboardDeliveryModal')[0]).hide();
             Utils.toast(quantity + ' kg of ' + name + ' added to the stock.');
@@ -145,7 +145,7 @@ const DashboardController = {
             return;
         }
 
-        RestClient.get('production-runs?user_id=' + Number(me.id) + '&per_page=1', function (answer) {
+        ProductionRunService.getPage({ user_id: Number(me.id), per_page: 1 }, function (answer) {
             if (answer.data.length === 0) {
                 $('#lastRunBody').html('<span class="text-muted">You have not logged a run yet.</span> <a href="#run-new">Log your first run</a>');
                 return;
@@ -177,7 +177,7 @@ const DashboardController = {
         }
         DashboardController.weatherLoading = true;
         $('#weatherBody').html('<div class="text-muted"><span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading weather…</div>');
-        RestClient.get('weather', function (weather) {
+        WeatherService.getCurrent(function (weather) {
             DashboardController.weatherLoading = false;
             DashboardController.weather = weather;
             DashboardController.weatherFetchedAt = Date.now();

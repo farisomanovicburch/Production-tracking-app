@@ -5,14 +5,6 @@ use PHPUnit\Framework\TestCase;
 // It reads the files in frontend/ as text, so it needs neither the database nor a browser.
 final class FrontendStructureTest extends TestCase
 {
-    // Files that still call RestClient although only services (js/services/*-service.js) may. Milestone 5 moves
-    // the calls out one group of pages at a time and each commit deletes its files from this list. When a file
-    // stops calling RestClient the list must shrink (testTheNotMovedYetListHoldsOnlyFilesThatStillCallRestClient),
-    // so the list cannot keep a file "allowed" after it was fixed. It is empty when the move is finished.
-    private const NOT_MOVED_YET = [
-        'js/controllers/dashboard-controller.js',
-    ];
-
     // Every way to send a request from the browser. Only rest-client.js may use them. fetch( must not follow a
     // dot or a letter, so a method that is only called fetch (options.fetch()) is not mistaken for the browser's.
     private const REQUEST_FUNCTIONS = '/\$\.(ajax|get|post|getJSON)\s*\(|\bjQuery\.(ajax|get|post|getJSON)\s*\(|(?<![.\w])fetch\s*\(|\bXMLHttpRequest\b/';
@@ -127,16 +119,8 @@ final class FrontendStructureTest extends TestCase
     public function testOnlyServicesCallRestClient(): void
     {
         $this->assertNone(
-            array_values(array_diff(self::filesThatCallRestClient(), self::NOT_MOVED_YET)),
+            self::filesThatCallRestClient(),
             'Only js/services/*-service.js may call RestClient. A controller asks a service. Found RestClient calls in:'
-        );
-    }
-
-    public function testTheNotMovedYetListHoldsOnlyFilesThatStillCallRestClient(): void
-    {
-        $this->assertNone(
-            array_values(array_diff(self::NOT_MOVED_YET, self::filesThatCallRestClient())),
-            'These files no longer call RestClient (or no longer exist): delete them from NOT_MOVED_YET.'
         );
     }
 }
