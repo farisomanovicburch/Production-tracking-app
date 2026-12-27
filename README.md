@@ -42,7 +42,7 @@ domain knowledge and for lessons about what to do differently.
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML, CSS, JavaScript, jQuery 3.7, Bootstrap 5.2 ([SB Admin](https://startbootstrap.com/template/sb-admin) template), Font Awesome, [spapp](https://github.com/amiletti/spapp) (SPA routing, slightly modified) |
+| Frontend | HTML, CSS, JavaScript, jQuery 3.7, Bootstrap 5.2 ([SB Admin](https://startbootstrap.com/template/sb-admin) template), Font Awesome, [spapp](https://github.com/amiletti/spapp) (SPA routing, slightly modified), [jQuery Validation](https://jqueryvalidation.org/) 1.21, [BlockUI](https://github.com/malsup/blockui) 2.70 |
 | Backend | PHP 8.4, FlightPHP (REST API), PDO, Composer |
 | API documentation | OpenAPI 3 generated with swagger-php, shown with Swagger UI |
 | External API | [Open-Meteo](https://open-meteo.com/) (weather) |
@@ -340,6 +340,7 @@ spapp. Everything else is in `frontend/js/`:
 | `auth.js` | Keeps the token and the logged-in user in `localStorage`; says whether somebody is logged in (the token's expiry has not passed) and whether they are an admin |
 | `rest-client.js` | The only place that calls `$.ajax`: adds the base address and the `Authorization` header and handles the errors |
 | `utils.js` | Toast messages, the confirmation dialog, escaping of text and date formatting |
+| `validation.js` | The rules of the forms, the same as on the server ([docs/validation-rules.md](docs/validation-rules.md)), and how a mistake is shown. In Milestone 5 the forms move here one by one |
 | `paged-list.js` | What the runs, conversions and maintenance lists share: filters, sorting, the pager |
 | `pages/*-page.js` | One script per page. `init` binds the page's events once; `load` fetches the data on every visit |
 | `app.js` | The routes, the check that a page may be opened, the sidebar and the helpers for forms |

@@ -49,9 +49,11 @@ const RestClient = {
 
         // A wrong password on the login page is also a 401, but the user is already on
         // the login page: that page shows the message itself, so there is no redirect.
-        // A 401 elsewhere ends the session, so the page's own handler never hears of it.
+        // A 401 elsewhere ends the session, so the page's own handler never hears of it. If that page had
+        // blocked itself while sending, nobody else would unblock it.
         if (xhr.status === 401 && url !== 'auth/login') {
             Auth.clear();
+            Utils.unblock();
             Utils.toast(message || 'Your session has expired. Please log in again.', 'warning');
             window.location.hash = '#login';
             return;

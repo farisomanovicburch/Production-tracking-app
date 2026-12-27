@@ -57,6 +57,7 @@ function showRecordOrMissing(view) {
 // Bootstrap colours fields red or green only inside a form with the class
 // was-validated; novalidate on the form turns off the browser's own pop-ups,
 // so these styles are the only feedback.
+// Forms not yet moved to validation.js still use this and bindValidatedForm.
 function validateForm(form) {
     form.addClass('was-validated');
     return form[0].checkValidity();
@@ -81,17 +82,6 @@ function resetForm(form) {
         this.setCustomValidity('');
     });
     showCalculated(form);
-}
-
-// HTML has no attribute for "must equal another field", so the confirmation
-// field is marked invalid by hand whenever either password changes.
-function requireMatchingPasswords(password, confirmation) {
-    function compare() {
-        const matches = confirmation.val() === password.val();
-        confirmation[0].setCustomValidity(matches ? '' : 'Type the same password again.');
-    }
-    password.on('input', compare);
-    confirmation.on('input', compare);
 }
 
 // The handlers below sit on document instead of on each form ("event
@@ -331,7 +321,7 @@ app.route({
     view: 'login',
     onCreate: LoginController.init,
     onReady: function () {
-        resetForm($('#loginForm'));
+        Validation.reset('#loginForm');
     }
 });
 
@@ -339,7 +329,7 @@ app.route({
     view: 'register',
     onCreate: RegisterController.init,
     onReady: function () {
-        resetForm($('#registerForm'));
+        Validation.reset('#registerForm');
     }
 });
 

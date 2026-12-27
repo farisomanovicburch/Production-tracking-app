@@ -3,16 +3,16 @@
 const ProfileController = {
     // Runs once, when the view is created (see app.js).
     init: function () {
-        requireMatchingPasswords($('#profileNewPassword'), $('#profileNewPasswordConfirm'));
-        bindValidatedForm($('#profileDetailsForm'), ProfileController.saveDetails);
-        bindValidatedForm($('#profilePasswordForm'), ProfileController.changePassword);
+        Validation.attach('#profileDetailsForm', Validation.RULES.profileDetails, ProfileController.saveDetails);
+        Validation.attach('#profilePasswordForm', Validation.RULES.profilePassword, ProfileController.changePassword);
     },
 
     // Runs on every visit.
     load: function () {
         // The password fields are emptied on every visit: after Logout and a new login, the next user
         // must not find what the previous one typed.
-        resetForm($('#profilePasswordForm'));
+        Validation.reset('#profileDetailsForm');
+        Validation.reset('#profilePasswordForm');
         $('#profileDetailsError, #profilePasswordError').addClass('d-none');
 
         // The stored user is shown at once; the fresh one from the API replaces it (an admin may have
@@ -40,41 +40,39 @@ const ProfileController = {
             .toggleClass('text-bg-secondary', !admin);
     },
 
-    saveDetails: function () {
-        const button = $('#profileDetailsForm button[type="submit"]');
-        button.prop('disabled', true);
+    saveDetails: function (form) {
+        Utils.block();
         $('#profileDetailsError').addClass('d-none');
 
         // Only the name: the email and the role are changed by an admin, on the Users page.
-        AuthService.updateProfile({ full_name: $('#profileName').val() }, function (user) {
-            button.prop('disabled', false);
+        AuthService.updateProfile({ full_name: form.full_name }, function (user) {
+            Utils.unblock();
             // The top bar shows the name from the stored user, so it is replaced and the bar redrawn.
             Auth.saveUser(user);
             showUser();
             ProfileController.show(user);
             Utils.toast('Your details were saved.');
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#profileDetailsError').text(message).removeClass('d-none');
         });
     },
 
-    changePassword: function () {
-        const button = $('#profilePasswordForm button[type="submit"]');
-        button.prop('disabled', true);
+    changePassword: function (form) {
+        Utils.block();
         $('#profilePasswordError').addClass('d-none');
 
         // The confirmation field is only checked in the browser; the backend does not need it.
         AuthService.changePassword({
-            current_password: $('#profileCurrentPassword').val(),
-            new_password: $('#profileNewPassword').val()
+            current_password: form.current_password,
+            new_password: form.new_password
         }, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             // The three fields are emptied: a password does not stay on the screen after it was used.
-            resetForm($('#profilePasswordForm'));
+            Validation.reset('#profilePasswordForm');
             Utils.toast('Your password was changed.');
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             // A wrong current password is a 400 here, not a 401, so the user is not thrown out to the login page.
             $('#profilePasswordError').text(message).removeClass('d-none');
         });

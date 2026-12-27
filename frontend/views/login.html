@@ -10,14 +10,12 @@
                     <h1 class="h3 text-center mb-4">Log in</h1>
                     <form id="loginForm" novalidate>
                         <div class="form-floating mb-3">
-                            <input class="form-control" id="loginEmail" type="email" placeholder="Email" autocomplete="email" required>
+                            <input class="form-control" id="loginEmail" name="email" type="email" placeholder="Email" autocomplete="email">
                             <label for="loginEmail">Email</label>
-                            <div class="invalid-feedback">Enter a valid email address.</div>
                         </div>
                         <div class="form-floating mb-4">
-                            <input class="form-control" id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required>
+                            <input class="form-control" id="loginPassword" name="password" type="password" placeholder="Password" autocomplete="current-password">
                             <label for="loginPassword">Password</label>
-                            <div class="invalid-feedback">Enter your password.</div>
                         </div>
                         <button class="btn btn-primary w-100" type="submit">Log in</button>
                     </form>
