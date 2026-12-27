@@ -8,9 +8,9 @@ const MachineSetupController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#productLinkForm'), MachineSetupController.addProduct);
-        bindValidatedForm($('#parameterAddForm'), MachineSetupController.addParameter);
-        bindValidatedForm($('#parameterModal form'), MachineSetupController.saveParameter);
+        Validation.attach('#productLinkForm', Validation.RULES.machineProduct, MachineSetupController.addProduct);
+        Validation.attach('#parameterAddForm', Validation.RULES.parameterAdd, MachineSetupController.addParameter);
+        Validation.attach('#parameterModal form', Validation.RULES.parameterEdit, MachineSetupController.saveParameter);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#parameterModal', function (event) {
@@ -108,20 +108,19 @@ const MachineSetupController = {
         });
     },
 
-    addProduct: function () {
-        const button = $('#productLinkForm button[type="submit"]');
-        button.prop('disabled', true);
+    addProduct: function (form) {
+        Utils.block();
 
         MachineService.addProduct(MachineSetupController.machine.id, {
-            product_id: Number($('#productLinkProduct').val()),
-            role: $('#productLinkRole').val()
+            product_id: Number(form.product_id),
+            role: form.role
         }, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast('Product added.');
-            resetForm($('#productLinkForm'));
+            Validation.reset('#productLinkForm');
             MachineSetupController.loadProducts();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast(message, 'danger');
         });
     },
@@ -172,21 +171,20 @@ const MachineSetupController = {
         }).join(''));
     },
 
-    addParameter: function () {
-        const button = $('#parameterAddForm button[type="submit"]');
-        button.prop('disabled', true);
+    addParameter: function (form) {
+        Utils.block();
 
         // The order is not sent: the backend puts a new parameter at the end.
         MachineService.addParameter(MachineSetupController.machine.id, {
-            name: $('#parameterName').val(),
-            unit: $('#parameterUnit').val()
+            name: form.name,
+            unit: form.unit
         }, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast('Parameter added.');
-            resetForm($('#parameterAddForm'));
+            Validation.reset('#parameterAddForm');
             MachineSetupController.loadParameters();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast(message, 'danger');
         });
     },
@@ -198,22 +196,21 @@ const MachineSetupController = {
         $('#parameterEditActive').prop('checked', Number(parameter.is_active) === 1);
     },
 
-    saveParameter: function () {
-        const button = $('#parameterModal button[type="submit"]');
-        button.prop('disabled', true);
+    saveParameter: function (form) {
+        Utils.block();
 
         MachineService.updateParameter(MachineSetupController.editingParameterId, {
-            name: $('#parameterEditName').val(),
-            unit: $('#parameterEditUnit').val(),
-            display_order: Number($('#parameterEditOrder').val()),
-            is_active: $('#parameterEditActive').is(':checked')
+            name: form.name,
+            unit: form.unit,
+            display_order: Number(form.display_order),
+            is_active: form.is_active === 'on'
         }, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#parameterModal')[0]).hide();
             Utils.toast('Parameter saved.');
             MachineSetupController.loadParameters();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#parameterError').text(message).removeClass('d-none');
         });
     },

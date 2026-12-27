@@ -6,7 +6,7 @@ const ProductsController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#productModal form'), ProductsController.save);
+        Validation.attach('#productModal form', Validation.RULES.product, ProductsController.save);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#productModal', function (event) {
@@ -85,33 +85,32 @@ const ProductsController = {
         $('#productActive').prop('checked', Number(product.is_active) === 1);
     },
 
-    save: function () {
-        const button = $('#productModal button[type="submit"]');
-        button.prop('disabled', true);
+    save: function (form) {
+        Utils.block();
 
         const editing = ProductsController.editingId !== null;
         const product = {
-            code: $('#productCode').val(),
-            name: $('#productName').val(),
-            width_mm: Utils.numberOrNull($('#productWidth').val()),
-            thickness_um: Utils.numberOrNull($('#productThickness').val()),
-            length_m: Utils.numberOrNull($('#productLength').val()),
-            description: $('#productDescription').val(),
-            is_active: $('#productActive').is(':checked')
+            code: form.code,
+            name: form.name,
+            width_mm: Utils.numberOrNull(form.width_mm),
+            thickness_um: Utils.numberOrNull(form.thickness_um),
+            length_m: Utils.numberOrNull(form.length_m),
+            description: form.description,
+            is_active: form.is_active === 'on'
         };
         // The unit is locked while editing: runs and conversions store their quantities in it.
         if (!editing) {
-            product.unit = $('#productUnit').val();
+            product.unit = form.unit;
         }
 
         const saved = function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#productModal')[0]).hide();
             Utils.toast('Product saved.');
             ProductsController.load();
         };
         const failed = function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#productError').text(message).removeClass('d-none');
         };
 

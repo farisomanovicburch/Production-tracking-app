@@ -44,17 +44,15 @@
                     <p class="text-muted small">The delivered amount is added to the material's stock.</p>
                     <div class="mb-3">
                         <label class="form-label" for="deliveryMaterial">Material</label>
-                        <select class="form-select" id="deliveryMaterial" required>
+                        <select class="form-select" id="deliveryMaterial" name="material_id">
                             <option value="">Choose…</option>
                         </select>
-                        <div class="invalid-feedback">Choose the delivered material.</div>
                     </div>
                     <div>
                         <label class="form-label" for="deliveryQuantity">Quantity</label>
-                        <div class="input-group has-validation">
-                            <input class="form-control" id="deliveryQuantity" type="number" min="0.001" step="0.001" required>
+                        <div class="input-group">
+                            <input class="form-control" id="deliveryQuantity" name="quantity_kg" type="number" step="0.001">
                             <span class="input-group-text">kg</span>
-                            <div class="invalid-feedback">Enter an amount above 0.</div>
                         </div>
                     </div>
                 </div>
@@ -78,34 +76,31 @@
                     <div class="row g-3">
                         <div class="col-sm-8">
                             <label class="form-label" for="materialName">Name</label>
-                            <input class="form-control" id="materialName" type="text" minlength="2" maxlength="100" required>
-                            <div class="invalid-feedback">Enter the material's name.</div>
+                            <input class="form-control" id="materialName" name="name" type="text">
                         </div>
                         <div class="col-sm-4">
                             <label class="form-label" for="materialUnit">Unit</label>
-                            <select class="form-select" id="materialUnit" data-locked-editing required>
+                            <select class="form-select" id="materialUnit" name="unit" data-locked-editing>
                                 <option value="kg">kg</option>
                             </select>
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label" for="materialSupplier">Supplier <span class="text-muted">(optional)</span></label>
-                            <input class="form-control" id="materialSupplier" type="text" maxlength="100">
+                            <input class="form-control" id="materialSupplier" name="supplier" type="text">
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label" for="materialMinStock">Minimum stock <span class="text-muted">(optional)</span></label>
-                            <input class="form-control" id="materialMinStock" type="number" min="0" step="0.001" aria-describedby="materialMinStockHelp">
-                            <div class="invalid-feedback">Use 0 or more.</div>
+                            <input class="form-control" id="materialMinStock" name="min_stock_qty" type="number" step="0.001" aria-describedby="materialMinStockHelp">
                             <div class="form-text" id="materialMinStockHelp">Leave empty for no low-stock warning.</div>
                         </div>
                         <div class="col-12" data-only-adding>
                             <label class="form-label" for="materialStock">Starting stock <span class="text-muted">(optional)</span></label>
-                            <input class="form-control" id="materialStock" type="number" min="0" step="0.001" aria-describedby="materialStockHelp">
-                            <div class="invalid-feedback">Use 0 or more.</div>
+                            <input class="form-control" id="materialStock" name="stock_qty" type="number" step="0.001" aria-describedby="materialStockHelp">
                             <div class="form-text" id="materialStockHelp">What is on the shelf today. Later, only deliveries and runs change the stock.</div>
                         </div>
                         <div class="col-12">
                             <div class="form-check form-switch">
-                                <input class="form-check-input" id="materialActive" type="checkbox" checked>
+                                <input class="form-check-input" id="materialActive" name="is_active" type="checkbox" checked>
                                 <label class="form-check-label" for="materialActive">Active</label>
                             </div>
                         </div>

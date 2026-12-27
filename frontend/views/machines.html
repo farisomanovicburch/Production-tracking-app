@@ -37,25 +37,22 @@
                     <div class="alert alert-danger d-none" id="machineError" role="alert"></div>
                     <div class="mb-3">
                         <label class="form-label" for="machineName">Name</label>
-                        <input class="form-control" id="machineName" type="text" minlength="2" maxlength="100" required>
-                        <div class="invalid-feedback">Enter the machine's name.</div>
+                        <input class="form-control" id="machineName" name="name" type="text">
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="machineCode">Code</label>
-                        <input class="form-control" id="machineCode" type="text" minlength="2" maxlength="20" required>
-                        <div class="invalid-feedback">Enter a short code, e.g. EX-04.</div>
+                        <input class="form-control" id="machineCode" name="code" type="text">
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="machineType">Type</label>
-                        <select class="form-select" id="machineType" data-locked-editing required>
+                        <select class="form-select" id="machineType" name="machine_type" data-locked-editing>
                             <option value="">Choose…</option>
                             <option value="extrusion">Extrusion</option>
                             <option value="conversion">Conversion (bag-making)</option>
                         </select>
-                        <div class="invalid-feedback">Choose the machine type.</div>
                     </div>
                     <div class="form-check form-switch">
-                        <input class="form-check-input" id="machineActive" type="checkbox" checked>
+                        <input class="form-check-input" id="machineActive" name="is_active" type="checkbox" checked>
                         <label class="form-check-label" for="machineActive">Active</label>
                     </div>
                 </div>

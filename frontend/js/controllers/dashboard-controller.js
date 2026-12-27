@@ -25,7 +25,7 @@ const DashboardController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#dashboardDeliveryModal form'), DashboardController.addDelivery);
+        Validation.attach('#dashboardDeliveryModal form', Validation.RULES.delivery, DashboardController.addDelivery);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         // A row's "Delivery" button names its material, so that one is already chosen.
@@ -116,22 +116,21 @@ const DashboardController = {
         });
     },
 
-    addDelivery: function () {
-        const button = $('#dashboardDeliveryModal button[type="submit"]');
-        button.prop('disabled', true);
+    addDelivery: function (form) {
+        Utils.block();
 
-        const id = $('#dashboardDeliveryMaterial').val();
+        const id = form.material_id;
         const name = $('#dashboardDeliveryMaterial option:selected').text();
-        const quantity = Number($('#dashboardDeliveryQuantity').val());
+        const quantity = Number(form.quantity_kg);
 
         MaterialService.addDelivery(id, quantity, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#dashboardDeliveryModal')[0]).hide();
             Utils.toast(quantity + ' kg of ' + name + ' added to the stock.');
             // The card shows what the delivery just changed.
             DashboardController.loadLowStock();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#dashboardDeliveryError').text(message).removeClass('d-none');
         });
     },

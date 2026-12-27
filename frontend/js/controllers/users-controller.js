@@ -6,7 +6,7 @@ const UsersController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#userModal form'), UsersController.save);
+        Validation.attach('#userModal form', Validation.RULES.user, UsersController.save);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#userModal', function (event) {
@@ -92,29 +92,27 @@ const UsersController = {
         $('#userActive').prop('checked', Number(user.is_active) === 1);
     },
 
-    save: function () {
-        const button = $('#userModal button[type="submit"]');
-        button.prop('disabled', true);
+    save: function (form) {
+        Utils.block();
 
         const editing = UsersController.editingId !== null;
         const own = editing && UsersController.isOwn(UsersController.editingId);
         const user = {
-            full_name: $('#userName').val(),
-            email: $('#userEmail').val()
+            full_name: form.full_name,
+            email: form.email
         };
         // An empty password on an edit means "keep the current one": it is left out of the request.
-        const password = $('#userPassword').val();
-        if (password !== '') {
-            user.password = password;
+        if (form.password !== '') {
+            user.password = form.password;
         }
         // Your own role and status are locked in the dialog, so they are not sent either.
         if (!own) {
-            user.role = $('#userRole').val();
-            user.is_active = $('#userActive').is(':checked');
+            user.role = form.role;
+            user.is_active = form.is_active === 'on';
         }
 
         const saved = function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#userModal')[0]).hide();
             Utils.toast('User saved.');
             UsersController.load();
@@ -127,7 +125,7 @@ const UsersController = {
             }
         };
         const failed = function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#userError').text(message).removeClass('d-none');
         };
 

@@ -10,9 +10,9 @@ const RecipeSetupController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#recipeItemAddForm'), RecipeSetupController.addItem);
-        bindValidatedForm($('#recipeItemModal form'), RecipeSetupController.saveItem);
-        bindValidatedForm($('#recipeProductAddForm'), RecipeSetupController.addProduct);
+        Validation.attach('#recipeItemAddForm', Validation.RULES.recipeItem, RecipeSetupController.addItem);
+        Validation.attach('#recipeItemModal form', Validation.RULES.recipeItem, RecipeSetupController.saveItem);
+        Validation.attach('#recipeProductAddForm', Validation.RULES.recipeProduct, RecipeSetupController.addProduct);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#recipeItemModal', function (event) {
@@ -139,20 +139,19 @@ const RecipeSetupController = {
         RecipeSetupController.reloadRecipe();
     },
 
-    addItem: function () {
-        const button = $('#recipeItemAddForm button[type="submit"]');
-        button.prop('disabled', true);
+    addItem: function (form) {
+        Utils.block();
 
         RecipeService.addItem(RecipeSetupController.recipe.id, {
-            material_id: Number($('#recipeItemMaterial').val()),
-            percentage: Number($('#recipeItemShare').val())
+            material_id: Number(form.material_id),
+            percentage: Number(form.percentage)
         }, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast('Material added.');
-            resetForm($('#recipeItemAddForm'));
+            Validation.reset('#recipeItemAddForm');
             RecipeSetupController.reloadItems();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             // Typically "would add up to more than 100 %" or "already in the recipe".
             Utils.toast(message, 'danger');
         });
@@ -167,20 +166,19 @@ const RecipeSetupController = {
         $('#recipeItemEditShare').val(Number(item.percentage));
     },
 
-    saveItem: function () {
-        const button = $('#recipeItemModal button[type="submit"]');
-        button.prop('disabled', true);
+    saveItem: function (form) {
+        Utils.block();
 
         RecipeService.updateItem(RecipeSetupController.editingItemId, {
-            material_id: Number($('#recipeItemEditMaterial').val()),
-            percentage: Number($('#recipeItemEditShare').val())
+            material_id: Number(form.material_id),
+            percentage: Number(form.percentage)
         }, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#recipeItemModal')[0]).hide();
             Utils.toast('Share saved.');
             RecipeSetupController.reloadItems();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#recipeItemError').text(message).removeClass('d-none');
         });
     },
@@ -234,20 +232,19 @@ const RecipeSetupController = {
         });
     },
 
-    addProduct: function () {
-        const button = $('#recipeProductAddForm button[type="submit"]');
-        button.prop('disabled', true);
+    addProduct: function (form) {
+        Utils.block();
 
         RecipeService.addProduct(RecipeSetupController.recipe.id, {
-            product_id: Number($('#recipeProductProduct').val()),
-            is_default: $('#recipeProductDefault').is(':checked')
+            product_id: Number(form.product_id),
+            is_default: form.is_default === 'on'
         }, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast('Product added.');
-            resetForm($('#recipeProductAddForm'));
+            Validation.reset('#recipeProductAddForm');
             RecipeSetupController.loadProducts();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast(message, 'danger');
         });
     },

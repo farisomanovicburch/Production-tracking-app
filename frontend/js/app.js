@@ -97,7 +97,7 @@ $(document).on('show.bs.modal', '.modal', function (event) {
     const title = $(event.relatedTarget).data('modal-title');
 
     if (form.length) {
-        resetForm(form);
+        Validation.reset(form);
     }
     if (title) {
         modal.find('.modal-title').text(title);
@@ -109,7 +109,7 @@ $(document).on('show.bs.modal', '.modal', function (event) {
     const editing = $(event.relatedTarget).data('modal-mode') === 'edit';
     modal.find('[data-only-adding]').toggleClass('d-none', editing).find('input, select').prop('disabled', editing);
     modal.find('[data-only-editing]').toggleClass('d-none', !editing);
-    modal.find('[data-required-adding]').prop('required', !editing);
+    modal.find('[data-required-adding]').attr('aria-required', !editing); // the rule itself is in validation.js
     modal.find('[data-locked-editing]').prop('disabled', editing);
 });
 

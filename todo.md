@@ -45,8 +45,8 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 4b | refactor: conversions ask `ConversionRunService` | 11 | done |
 | 4c | refactor: maintenance asks `MaintenanceService` | 11 | done |
 | 4d | refactor: the dashboard asks `MaterialService`, `ProductionRunService` and `WeatherService`; the allow-list of commit 1 is empty, so the structure test is now strict | 11 | done |
-| 5 | fix: server-side gaps found in Milestone 4: a non-text `full_name` is rejected (400, not a warning), a password with a NUL byte or longer than 72 bytes is rejected (400, not a 500 or a silent cut). Tests first, with `Validator` helpers where they fit | 12 | |
-| 6 | feat: security headers middleware (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store` on API answers), documented in README | 12 | |
+| 5 | fix: server-side gaps found in Milestone 4: a non-text `full_name` is rejected (400, not a warning), a password with a NUL byte or longer than 72 bytes is rejected (400, not a 500 or a silent cut). Tests first, with `Validator` helpers where they fit | 12 | done |
+| 6 | feat: security headers middleware (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Cache-Control: no-store` on API answers), documented in README | 12 | done |
 | 7 | fix: client rules match server rules. First `docs/validation-rules.md` (every form field: the HTML5 rule and the `Validator`/schema rule next to each other, like permission-matrix.md), then the fields the table shows without `required`, `maxlength`, `min`/`max` or a message. Checked at 360px | 12 | |
 | 8 | test: XSS check. A name with HTML (`<img src=x onerror=...>`) in every field that is shown back (machines, products, materials, recipes, users, notes, toasts, dialogs), headless browser, fix any `.html(` that leaks | 12 | |
 | 9 | feat: the app's own MySQL user (item 20): `database/create-app-user.sql` with only the privileges the backend needs, `config.example.php` and README say not to use root | 13 | |

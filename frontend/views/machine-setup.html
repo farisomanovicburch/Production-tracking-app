@@ -32,14 +32,13 @@
                         <form class="row g-2" id="productLinkForm" novalidate>
                             <div class="col-sm-6">
                                 <label class="visually-hidden" for="productLinkProduct">Product</label>
-                                <select class="form-select" id="productLinkProduct" required>
+                                <select class="form-select" id="productLinkProduct" name="product_id">
                                     <option value="">Product…</option>
                                 </select>
-                                <div class="invalid-feedback">Choose a product.</div>
                             </div>
                             <div class="col-7 col-sm-3">
                                 <label class="visually-hidden" for="productLinkRole">Role</label>
-                                <select class="form-select" id="productLinkRole" required>
+                                <select class="form-select" id="productLinkRole" name="role">
                                     <option value="output">Output</option>
                                     <option value="input">Input</option>
                                 </select>
@@ -73,12 +72,11 @@
                         <form class="row g-2" id="parameterAddForm" novalidate>
                             <div class="col-sm-6">
                                 <label class="visually-hidden" for="parameterName">Parameter name</label>
-                                <input class="form-control" id="parameterName" type="text" placeholder="Parameter name" maxlength="100" required>
-                                <div class="invalid-feedback">Enter a name.</div>
+                                <input class="form-control" id="parameterName" name="name" type="text" placeholder="Parameter name">
                             </div>
                             <div class="col-7 col-sm-3">
                                 <label class="visually-hidden" for="parameterUnit">Unit</label>
-                                <input class="form-control" id="parameterUnit" type="text" placeholder="Unit" maxlength="20">
+                                <input class="form-control" id="parameterUnit" name="unit" type="text" placeholder="Unit">
                             </div>
                             <div class="col-5 col-sm-3 d-grid">
                                 <button type="submit" class="btn btn-primary">Add</button>
@@ -100,22 +98,20 @@
                     <div class="alert alert-danger d-none" id="parameterError" role="alert"></div>
                     <div class="mb-3">
                         <label class="form-label" for="parameterEditName">Name</label>
-                        <input class="form-control" id="parameterEditName" type="text" maxlength="100" required>
-                        <div class="invalid-feedback">Enter a name.</div>
+                        <input class="form-control" id="parameterEditName" name="name" type="text">
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-6">
                             <label class="form-label" for="parameterEditUnit">Unit <span class="text-muted">(optional)</span></label>
-                            <input class="form-control" id="parameterEditUnit" type="text" maxlength="20">
+                            <input class="form-control" id="parameterEditUnit" name="unit" type="text">
                         </div>
                         <div class="col-6">
                             <label class="form-label" for="parameterEditOrder">Order</label>
-                            <input class="form-control" id="parameterEditOrder" type="number" min="0" step="1" value="0" required>
-                            <div class="invalid-feedback">Use a whole number, 0 or more.</div>
+                            <input class="form-control" id="parameterEditOrder" name="display_order" type="number" value="0">
                         </div>
                     </div>
                     <div class="form-check form-switch">
-                        <input class="form-check-input" id="parameterEditActive" type="checkbox" checked aria-describedby="parameterEditActiveHelp">
+                        <input class="form-check-input" id="parameterEditActive" name="is_active" type="checkbox" checked aria-describedby="parameterEditActiveHelp">
                         <label class="form-check-label" for="parameterEditActive">Active</label>
                         <div class="form-text" id="parameterEditActiveHelp">A parameter that runs already use cannot be removed, only deactivated.</div>
                     </div>

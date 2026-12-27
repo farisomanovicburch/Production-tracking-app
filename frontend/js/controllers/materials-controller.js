@@ -6,8 +6,8 @@ const MaterialsController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#materialModal form'), MaterialsController.save);
-        bindValidatedForm($('#deliveryModal form'), MaterialsController.addDelivery);
+        Validation.attach('#materialModal form', Validation.RULES.material, MaterialsController.save);
+        Validation.attach('#deliveryModal form', Validation.RULES.delivery, MaterialsController.addDelivery);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#materialModal', function (event) {
@@ -101,32 +101,31 @@ const MaterialsController = {
         $('#materialActive').prop('checked', Number(material.is_active) === 1);
     },
 
-    save: function () {
-        const button = $('#materialModal button[type="submit"]');
-        button.prop('disabled', true);
+    save: function (form) {
+        Utils.block();
 
         const editing = MaterialsController.editingId !== null;
         const material = {
-            name: $('#materialName').val(),
-            supplier: $('#materialSupplier').val(),
-            min_stock_qty: Utils.numberOrNull($('#materialMinStock').val()),
-            is_active: $('#materialActive').is(':checked')
+            name: form.name,
+            supplier: form.supplier,
+            min_stock_qty: Utils.numberOrNull(form.min_stock_qty),
+            is_active: form.is_active === 'on'
         };
         // The unit and the starting stock exist only when adding: after that the stock changes through
         // deliveries and runs (the backend ignores a stock sent with an update).
         if (!editing) {
-            material.unit = $('#materialUnit').val();
-            material.stock_qty = Utils.numberOrNull($('#materialStock').val());
+            material.unit = form.unit;
+            material.stock_qty = Utils.numberOrNull(form.stock_qty);
         }
 
         const saved = function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#materialModal')[0]).hide();
             Utils.toast('Material saved.');
             MaterialsController.load();
         };
         const failed = function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#materialError').text(message).removeClass('d-none');
         };
 
@@ -137,20 +136,19 @@ const MaterialsController = {
         }
     },
 
-    addDelivery: function () {
-        const button = $('#deliveryModal button[type="submit"]');
-        button.prop('disabled', true);
+    addDelivery: function (form) {
+        Utils.block();
 
-        const id = $('#deliveryMaterial').val();
-        const quantity = Number($('#deliveryQuantity').val());
+        const id = form.material_id;
+        const quantity = Number(form.quantity_kg);
 
         MaterialService.addDelivery(id, quantity, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#deliveryModal')[0]).hide();
             Utils.toast(quantity + ' kg of ' + MaterialsController.find(id).name + ' added to the stock.');
             MaterialsController.load();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#deliveryError').text(message).removeClass('d-none');
         });
     },

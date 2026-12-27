@@ -39,30 +39,27 @@
                     <div class="alert alert-danger d-none" id="userError" role="alert"></div>
                     <div class="mb-3">
                         <label class="form-label" for="userName">Full name</label>
-                        <input class="form-control" id="userName" type="text" autocomplete="off" minlength="2" maxlength="100" required>
-                        <div class="invalid-feedback">Enter the name, at least 2 characters.</div>
+                        <input class="form-control" id="userName" name="full_name" type="text" autocomplete="off">
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="userEmail">Email</label>
-                        <input class="form-control" id="userEmail" type="email" autocomplete="off" maxlength="255" required>
-                        <div class="invalid-feedback">Enter a valid email address.</div>
+                        <input class="form-control" id="userEmail" name="email" type="email" autocomplete="off">
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="userPassword">Password</label>
-                        <input class="form-control" id="userPassword" type="password" autocomplete="new-password" minlength="8" pattern="(?=.*[A-Za-z])(?=.*\d).{8,}" data-required-adding aria-describedby="userPasswordHelp">
-                        <div class="invalid-feedback">Use at least 8 characters, with a letter and a number.</div>
+                        <input class="form-control" id="userPassword" name="password" type="password" autocomplete="new-password" data-required-adding aria-describedby="userPasswordHelp">
                         <div class="form-text d-none" id="userPasswordHelp" data-only-editing>Leave empty to keep the current password.</div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="userRole">Role</label>
-                        <select class="form-select" id="userRole" required>
+                        <select class="form-select" id="userRole" name="role">
                             <option value="operator">Operator</option>
                             <option value="admin">Admin</option>
                         </select>
                         <div class="form-text d-none" id="userSelfHelp">You cannot change your own role or deactivate your own account.</div>
                     </div>
                     <div class="form-check form-switch">
-                        <input class="form-check-input" id="userActive" type="checkbox" checked aria-describedby="userActiveHelp">
+                        <input class="form-check-input" id="userActive" name="is_active" type="checkbox" checked aria-describedby="userActiveHelp">
                         <label class="form-check-label" for="userActive">Active</label>
                         <div class="form-text" id="userActiveHelp">An inactive user cannot log in. Their runs stay in the history.</div>
                     </div>

@@ -7,7 +7,7 @@ const RecipesController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#recipeModal form'), RecipesController.save);
+        Validation.attach('#recipeModal form', Validation.RULES.recipe, RecipesController.save);
 
         // Registered after the generic handler in app.js, which empties the form when a dialog opens.
         $(document).on('show.bs.modal', '#recipeModal', function (event) {
@@ -77,24 +77,23 @@ const RecipesController = {
         $('#recipeActive').prop('checked', Number(recipe.is_active) === 1);
     },
 
-    save: function () {
-        const button = $('#recipeModal button[type="submit"]');
-        button.prop('disabled', true);
+    save: function (form) {
+        Utils.block();
 
         const recipe = {
-            name: $('#recipeName').val(),
-            notes: $('#recipeNotes').val(),
-            is_active: $('#recipeActive').is(':checked')
+            name: form.name,
+            notes: form.notes,
+            is_active: form.is_active === 'on'
         };
 
         const saved = function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#recipeModal')[0]).hide();
             Utils.toast('Recipe saved.');
             RecipesController.load();
         };
         const failed = function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#recipeError').text(message).removeClass('d-none');
         };
 

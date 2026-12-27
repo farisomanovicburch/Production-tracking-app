@@ -6,7 +6,7 @@ const MachinesController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#machineModal form'), MachinesController.save);
+        Validation.attach('#machineModal form', Validation.RULES.machine, MachinesController.save);
 
         // The generic handler in app.js empties the form every time a dialog opens.
         // This one is registered later, so it runs after it and can fill the form.
@@ -82,31 +82,30 @@ const MachinesController = {
         $('#machineActive').prop('checked', Number(machine.is_active) === 1);
     },
 
-    save: function () {
-        const button = $('#machineModal button[type="submit"]');
-        button.prop('disabled', true);
+    save: function (form) {
+        Utils.block();
 
         const editing = MachinesController.editingId !== null;
         const machine = {
-            name: $('#machineName').val(),
-            code: $('#machineCode').val(),
-            is_active: $('#machineActive').is(':checked')
+            name: form.name,
+            code: form.code,
+            is_active: form.is_active === 'on'
         };
         // The type is locked while editing (a disabled field is not sent by the browser either),
         // because runs and parameters were checked against the type the machine has now.
         if (!editing) {
-            machine.machine_type = $('#machineType').val();
+            machine.machine_type = form.machine_type;
         }
 
         const saved = function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             bootstrap.Modal.getInstance($('#machineModal')[0]).hide();
             Utils.toast('Machine saved.');
             MachinesController.load();
         };
         // The message stays inside the dialog, next to the fields the user is still fixing.
         const failed = function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#machineError').text(message).removeClass('d-none');
         };
 
