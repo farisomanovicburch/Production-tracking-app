@@ -6,7 +6,7 @@ const RunDetailController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#runDetailForm'), RunDetailController.update);
+        Validation.attach('#runDetailForm', Validation.RULES.runDetail, RunDetailController.update);
 
         $('#runDetailDelete').on('click', RunDetailController.remove);
     },
@@ -62,19 +62,20 @@ const RunDetailController = {
         $('#runDetailParameters').html(run.parameter_values.map(function (parameter) {
             return '<div class="col-sm-4">'
                 + '<label class="form-label" for="runDetailParam' + Number(parameter.id) + '">' + Utils.escape(parameter.parameter_name) + ' (' + Utils.escape(parameter.parameter_unit) + ')</label>'
-                + '<input class="form-control" id="runDetailParam' + Number(parameter.id) + '" type="number" step="0.001" value="' + Number(parameter.value) + '" required data-value-id="' + Number(parameter.id) + '">'
-                + '<div class="invalid-feedback">Enter the value.</div>'
+                + '<input class="form-control" id="runDetailParam' + Number(parameter.id) + '" name="parameter_' + Number(parameter.id) + '" type="number" step="0.001" value="' + Number(parameter.value) + '" data-value-id="' + Number(parameter.id) + '">'
                 + '</div>';
         }).join(''));
+        Validation.addRules('#runDetailParameters [data-value-id]', Validation.RULES.parameterValue);
 
         $('#runDetailMaterialsBody').html(run.material_usages.map(function (usage) {
             return '<tr>'
                 + '<td class="ps-3"><label for="runDetailMaterial' + Number(usage.id) + '">' + Utils.escape(usage.material_name) + '</label></td>'
                 + '<td class="text-end pe-3"><div class="input-group input-group-sm ms-auto pt-amount">'
-                + '<input class="form-control text-end" id="runDetailMaterial' + Number(usage.id) + '" type="number" min="0.001" step="0.001" value="' + Number(usage.quantity_kg) + '" required data-usage-id="' + Number(usage.id) + '">'
+                + '<input class="form-control text-end" id="runDetailMaterial' + Number(usage.id) + '" name="usage_' + Number(usage.id) + '" type="number" step="0.001" value="' + Number(usage.quantity_kg) + '" data-usage-id="' + Number(usage.id) + '">'
                 + '<span class="input-group-text">kg</span></div></td>'
                 + '</tr>';
         }).join(''));
+        Validation.addRules('#runDetailMaterialsBody [data-usage-id]', Validation.RULES.materialUsage);
 
         // The backend answers 403 to anybody else; the buttons are just not offered to them.
         const me = Auth.getUser();
@@ -90,10 +91,9 @@ const RunDetailController = {
      * are the ones that can be refused (not enough stock); if one is, nothing after it is sent. Whatever happened,
      * the page is loaded again at the end, so it shows what is really saved.
      */
-    update: function () {
+    update: function (form) {
         const run = RunDetailController.run;
-        const button = $('#runDetailForm [data-edit-actions] button[type="submit"]');
-        button.prop('disabled', true);
+        Utils.block();
         $('#runDetailError').addClass('d-none');
 
         const requests = [];
@@ -121,22 +121,22 @@ const RunDetailController = {
         });
         // Every body is worked out now, from what the form holds at the click, not when its turn comes.
         const runBody = {
-            warmup_started_at: $('#runDetailWarmup').val() || null,
-            started_at: $('#runDetailStart').val(),
-            stable_at: $('#runDetailStable').val() || null,
-            ended_at: $('#runDetailEnd').val(),
-            quantity_produced: Number($('#runDetailOutputKg').val()),
-            scrap_kg: Utils.numberOrNull($('#runDetailScrapKg').val()),
-            net_weight_per_unit_kg: Utils.numberOrNull($('#runDetailNetWeight').val()),
-            gross_weight_per_unit_kg: Utils.numberOrNull($('#runDetailGrossWeight').val()),
-            notes: $('#runDetailNotes').val() || null
+            warmup_started_at: form.warmup_started_at || null,
+            started_at: form.started_at,
+            stable_at: form.stable_at || null,
+            ended_at: form.ended_at,
+            quantity_produced: Number(form.quantity_produced),
+            scrap_kg: Utils.numberOrNull(form.scrap_kg),
+            net_weight_per_unit_kg: Utils.numberOrNull(form.net_weight_per_unit_kg),
+            gross_weight_per_unit_kg: Utils.numberOrNull(form.gross_weight_per_unit_kg),
+            notes: form.notes || null
         };
         requests.push(function (onSuccess, onError) {
             ProductionRunService.update(run.id, runBody, onSuccess, onError);
         });
 
         const finish = function (failureMessage) {
-            button.prop('disabled', false);
+            Utils.unblock();
             if (failureMessage === null) {
                 Utils.toast('Run updated.');
             } else {

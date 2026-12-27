@@ -20,22 +20,19 @@
                 <div class="row g-3">
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewWarmup">Warm-up start <span class="text-muted">(optional)</span></label>
-                        <input class="form-control" id="runNewWarmup" type="datetime-local">
+                        <input class="form-control" id="runNewWarmup" name="warmup_started_at" type="datetime-local">
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewStart">Start</label>
-                        <input class="form-control" id="runNewStart" type="datetime-local" required data-after="#runNewWarmup" data-order-message="The run must start after the warm-up began." data-copy-to="#runNewEnd">
-                        <div class="invalid-feedback">Enter the start, after the warm-up began.</div>
+                        <input class="form-control" id="runNewStart" name="started_at" type="datetime-local" data-copy-to="#runNewEnd">
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewStable">Stable from <span class="text-muted">(optional)</span></label>
-                        <input class="form-control" id="runNewStable" type="datetime-local" data-after="#runNewStart" data-order-message="The run becomes stable after it starts.">
-                        <div class="invalid-feedback">After the start.</div>
+                        <input class="form-control" id="runNewStable" name="stable_at" type="datetime-local">
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewEnd">End</label>
-                        <input class="form-control" id="runNewEnd" type="datetime-local" required data-after="#runNewStart, #runNewStable" data-order-message="The run must end after it started and became stable.">
-                        <div class="invalid-feedback">Enter the end, after the start and the stable time.</div>
+                        <input class="form-control" id="runNewEnd" name="ended_at" type="datetime-local">
                     </div>
                     <div class="col-12">
                         <span class="text-muted">Duration:</span>
@@ -43,17 +40,15 @@
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewMachine">Machine</label>
-                        <select class="form-select" id="runNewMachine" required>
+                        <select class="form-select" id="runNewMachine" name="machine_id">
                             <option value="">Choose…</option>
                         </select>
-                        <div class="invalid-feedback">Choose the extruder.</div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewProduct">Product</label>
-                        <select class="form-select" id="runNewProduct" required>
+                        <select class="form-select" id="runNewProduct" name="product_id">
                             <option value="">Choose a machine first…</option>
                         </select>
-                        <div class="invalid-feedback">Choose what was made.</div>
                     </div>
                 </div>
             </fieldset>
@@ -63,17 +58,15 @@
                 <div class="row g-3 mb-3">
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewRecipe">Recipe</label>
-                        <select class="form-select" id="runNewRecipe" required>
+                        <select class="form-select" id="runNewRecipe" name="recipe_id">
                             <option value="">Choose a product first…</option>
                         </select>
-                        <div class="invalid-feedback">Choose the recipe.</div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewBatchTotal">Batch total</label>
-                        <div class="input-group has-validation">
-                            <input class="form-control" id="runNewBatchTotal" type="number" min="0.001" step="0.001" required data-batch-total>
+                        <div class="input-group">
+                            <input class="form-control" id="runNewBatchTotal" name="batch_total" type="number" step="0.001" data-batch-total>
                             <span class="input-group-text">kg</span>
-                            <div class="invalid-feedback">Enter the total mixed, above 0.</div>
                         </div>
                     </div>
                 </div>
@@ -106,40 +99,36 @@
                 <div class="row g-3">
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewOutputKg">Produced</label>
-                        <div class="input-group has-validation">
-                            <input class="form-control" id="runNewOutputKg" type="number" min="0" step="0.001" required>
+                        <div class="input-group">
+                            <input class="form-control" id="runNewOutputKg" name="quantity_produced" type="number" step="0.001">
                             <span class="input-group-text" data-unit-from="#runNewProduct">kg</span>
-                            <div class="invalid-feedback">Enter 0 or more.</div>
                         </div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewScrapKg">Scrap</label>
-                        <div class="input-group has-validation">
-                            <input class="form-control" id="runNewScrapKg" type="number" min="0" step="0.001" required>
+                        <div class="input-group">
+                            <input class="form-control" id="runNewScrapKg" name="scrap_kg" type="number" step="0.001">
                             <span class="input-group-text">kg</span>
-                            <div class="invalid-feedback">Enter 0 or more.</div>
                         </div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewNetWeight">Net weight per unit <span class="text-muted">(optional)</span></label>
-                        <div class="input-group has-validation">
-                            <input class="form-control" id="runNewNetWeight" type="number" min="0.0001" step="0.0001" aria-describedby="runNewWeightHelp">
+                        <div class="input-group">
+                            <input class="form-control" id="runNewNetWeight" name="net_weight_per_unit_kg" type="number" step="0.0001" aria-describedby="runNewWeightHelp">
                             <span class="input-group-text">kg</span>
-                            <div class="invalid-feedback">Use a weight above 0.</div>
                         </div>
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label" for="runNewGrossWeight">Gross weight per unit <span class="text-muted">(optional)</span></label>
-                        <div class="input-group has-validation">
-                            <input class="form-control" id="runNewGrossWeight" type="number" min="0.0001" step="0.0001" aria-describedby="runNewWeightHelp" data-not-before="#runNewNetWeight" data-order-message="The gross weight must be at least the net weight.">
+                        <div class="input-group">
+                            <input class="form-control" id="runNewGrossWeight" name="gross_weight_per_unit_kg" type="number" step="0.0001" aria-describedby="runNewWeightHelp">
                             <span class="input-group-text">kg</span>
-                            <div class="invalid-feedback">Above 0, and at least the net weight.</div>
                         </div>
                     </div>
                     <div class="col-12 form-text mt-1" id="runNewWeightHelp">One unit is e.g. one roll: net is the film alone, gross is the film with its core.</div>
                     <div class="col-12">
                         <label class="form-label" for="runNewNotes">Notes <span class="text-muted">(optional)</span></label>
-                        <textarea class="form-control" id="runNewNotes" rows="2" maxlength="1000"></textarea>
+                        <textarea class="form-control" id="runNewNotes" name="notes" rows="2"></textarea>
                     </div>
                 </div>
             </fieldset>

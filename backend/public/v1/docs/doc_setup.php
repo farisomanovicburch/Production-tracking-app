@@ -162,7 +162,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'name', type: 'string', example: 'Zone 2 temperature', description: 'Unique per machine'),
         new OA\Property(property: 'unit', type: 'string', nullable: true, example: '°C', description: 'Leave empty for a plain number'),
-        new OA\Property(property: 'display_order', type: 'integer', minimum: 0, example: 4, description: 'Default when creating: after the last parameter'),
+        new OA\Property(property: 'display_order', type: 'integer', minimum: 0, maximum: 2147483647, example: 4, description: 'Default when creating: after the last parameter'),
         new OA\Property(property: 'is_active', type: 'boolean', example: true, description: 'Default: true. New runs only take values for active parameters.')
     ]
 )]

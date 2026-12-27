@@ -8,16 +8,15 @@ const RunNewController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        const form = $('#runNewForm');
-
-        // The Save button only exists on the last step. Enter on an earlier step means "Next", not "save".
-        form.on('submit', function (event) {
-            event.preventDefault();
-            const last = form.find('[data-wizard-step]').length - 1;
-            if ((form.data('step') || 0) < last) {
+        // Runs when the visible step is valid. The Save button only exists on the last step: Enter on an earlier step
+        // means "Next", not "save". Save checks every step again, because a machine's parameters can arrive after the
+        // operator has already left their step.
+        Validation.attach('#runNewForm', Validation.RULES.runNew, function (values) {
+            const form = $('#runNewForm');
+            if (!isLastWizardStep(form)) {
                 form.find('[data-wizard-next]').trigger('click');
-            } else if (validateForm(form)) {
-                RunNewController.save();
+            } else if (checkWizard(form)) {
+                RunNewController.save(values);
             }
         });
 
@@ -29,12 +28,12 @@ const RunNewController = {
     // Runs on every visit: an empty wizard on its first step, with fresh choices.
     load: function () {
         const form = $('#runNewForm');
-        resetForm(form);
+        Validation.reset(form);
+        showCalculated(form);
         showWizardStep(form, 0);
         // "Logged by <name>": showUser() ran when the address changed, but this view was loaded later.
         showUser();
         $('#runNewError').addClass('d-none');
-        form.find('[data-wizard-submit]').prop('disabled', false);
         RunNewController.clearProducts();
 
         // The products come first: choosing a machine needs them to show a product's name and unit.
@@ -135,10 +134,10 @@ const RunNewController = {
             $('#runNewParameters').html(active.map(function (parameter) {
                 return '<div class="col-sm-4">'
                     + '<label class="form-label" for="runNewParam' + Number(parameter.id) + '">' + Utils.escape(parameter.name) + ' (' + Utils.escape(parameter.unit) + ')</label>'
-                    + '<input class="form-control" id="runNewParam' + Number(parameter.id) + '" type="number" step="0.001" required data-parameter-id="' + Number(parameter.id) + '">'
-                    + '<div class="invalid-feedback">Enter the value.</div>'
+                    + '<input class="form-control" id="runNewParam' + Number(parameter.id) + '" name="parameter_' + Number(parameter.id) + '" type="number" step="0.001" data-parameter-id="' + Number(parameter.id) + '">'
                     + '</div>';
             }).join(''));
+            Validation.addRules('#runNewParameters [data-parameter-id]', Validation.RULES.parameterValue);
         });
     },
 
@@ -202,9 +201,10 @@ const RunNewController = {
                 return '<tr>'
                     + '<td><label for="runNewMaterial' + Number(item.material_id) + '">' + Utils.escape(item.material_name) + '</label></td>'
                     + '<td class="text-end">' + Number(item.percentage) + ' %</td>'
-                    + '<td class="text-end"><input class="form-control form-control-sm text-end ms-auto pt-amount" id="runNewMaterial' + Number(item.material_id) + '" type="number" min="0.001" step="0.001" data-share="' + Number(item.percentage) + '" data-material-id="' + Number(item.material_id) + '"></td>'
+                    + '<td class="text-end"><input class="form-control form-control-sm text-end ms-auto pt-amount" id="runNewMaterial' + Number(item.material_id) + '" name="material_' + Number(item.material_id) + '" type="number" step="0.001" data-share="' + Number(item.percentage) + '" data-material-id="' + Number(item.material_id) + '"></td>'
                     + '</tr>';
             }).join(''));
+            Validation.addRules('#runNewMaterialsBody [data-material-id]', Validation.RULES.materialUsed);
             // The batch total may have been typed before the recipe was chosen: calculate the amounts now.
             $('#runNewBatchTotal').trigger('input');
         });
@@ -212,24 +212,23 @@ const RunNewController = {
 
     // ---------- save ----------
 
-    save: function () {
-        const button = $('#runNewForm [data-wizard-submit]');
-        button.prop('disabled', true);
+    save: function (form) {
+        Utils.block();
         $('#runNewError').addClass('d-none');
 
         const run = {
-            machine_id: Number($('#runNewMachine').val()),
-            product_id: Number($('#runNewProduct').val()),
-            recipe_id: Number($('#runNewRecipe').val()),
-            warmup_started_at: $('#runNewWarmup').val() || null,
-            started_at: $('#runNewStart').val(),
-            stable_at: $('#runNewStable').val() || null,
-            ended_at: $('#runNewEnd').val(),
-            quantity_produced: Number($('#runNewOutputKg').val()),
-            scrap_kg: Utils.numberOrNull($('#runNewScrapKg').val()),
-            net_weight_per_unit_kg: Utils.numberOrNull($('#runNewNetWeight').val()),
-            gross_weight_per_unit_kg: Utils.numberOrNull($('#runNewGrossWeight').val()),
-            notes: $('#runNewNotes').val() || null,
+            machine_id: Number(form.machine_id),
+            product_id: Number(form.product_id),
+            recipe_id: Number(form.recipe_id),
+            warmup_started_at: form.warmup_started_at || null,
+            started_at: form.started_at,
+            stable_at: form.stable_at || null,
+            ended_at: form.ended_at,
+            quantity_produced: Number(form.quantity_produced),
+            scrap_kg: Utils.numberOrNull(form.scrap_kg),
+            net_weight_per_unit_kg: Utils.numberOrNull(form.net_weight_per_unit_kg),
+            gross_weight_per_unit_kg: Utils.numberOrNull(form.gross_weight_per_unit_kg),
+            notes: form.notes || null,
             parameter_values: $('#runNewParameters [data-parameter-id]').map(function () {
                 return { machine_parameter_id: Number($(this).data('parameter-id')), value: Number($(this).val()) };
             }).get(),
@@ -242,11 +241,11 @@ const RunNewController = {
 
         // The run, its values and its usages are saved together by the backend, or not at all.
         ProductionRunService.create(run, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast('Run saved.');
             location.hash = '#runs';
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#runNewError').text(message).removeClass('d-none');
             $('html, body').scrollTop(0);
         });

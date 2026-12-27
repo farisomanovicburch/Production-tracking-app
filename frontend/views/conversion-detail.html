@@ -41,13 +41,11 @@
                             <div class="card-body row g-3">
                                 <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailStart">Start</label>
-                                    <input class="form-control" id="conversionDetailStart" type="datetime-local" required>
-                                    <div class="invalid-feedback">Enter the start.</div>
+                                    <input class="form-control" id="conversionDetailStart" name="started_at" type="datetime-local">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailEnd">End</label>
-                                    <input class="form-control" id="conversionDetailEnd" type="datetime-local" required data-after="#conversionDetailStart" data-order-message="The job must end after it started.">
-                                    <div class="invalid-feedback">Enter the end, after the start.</div>
+                                    <input class="form-control" id="conversionDetailEnd" name="ended_at" type="datetime-local">
                                 </div>
                                 <div class="col-12">
                                     <span class="text-muted">Duration:</span>
@@ -66,18 +64,15 @@
                             <div class="card-body row g-3">
                                 <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailInputKg">Input (kg)</label>
-                                    <input class="form-control" id="conversionDetailInputKg" type="number" min="0.001" step="0.001" required data-not-before="#conversionDetailOutputKg" data-order-message="The input must be at least the output.">
-                                    <div class="invalid-feedback">Above 0, and at least the output.</div>
+                                    <input class="form-control" id="conversionDetailInputKg" name="input_kg" type="number" step="0.001">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailOutputKg">Output (kg)</label>
-                                    <input class="form-control" id="conversionDetailOutputKg" type="number" min="0" step="0.001" required>
-                                    <div class="invalid-feedback">Enter 0 or more.</div>
+                                    <input class="form-control" id="conversionDetailOutputKg" name="output_kg" type="number" step="0.001">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="conversionDetailBags">Number of bags</label>
-                                    <input class="form-control" id="conversionDetailBags" type="number" min="0" step="1" required>
-                                    <div class="invalid-feedback">Enter a whole number.</div>
+                                    <input class="form-control" id="conversionDetailBags" name="bag_count" type="number">
                                 </div>
                                 <div class="col-sm-6">
                                     <span class="form-label d-block">Scrap</span>
@@ -85,7 +80,7 @@
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label" for="conversionDetailNotes">Notes</label>
-                                    <textarea class="form-control" id="conversionDetailNotes" rows="2" maxlength="1000"></textarea>
+                                    <textarea class="form-control" id="conversionDetailNotes" name="notes" rows="2"></textarea>
                                 </div>
                             </div>
                         </div>

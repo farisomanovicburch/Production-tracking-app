@@ -4,8 +4,7 @@ Every form is checked twice. The browser (`frontend/js/validation.js`, jQuery Va
 sends no request. The server (`backend/utils/Validator.php` and the services) checks everything again, because anybody
 can call the API without the browser. When a rule changes, it changes in both places, the server first.
 
-This table grows with Milestone 5: a form is added when it moves to `validation.js`. The other forms still use the
-HTML5 attributes in their view.
+Every form of the app is listed here, by the name of its rules in `validation.js`.
 
 ## Login (`Validation.RULES.login`)
 
@@ -62,7 +61,7 @@ be able to log in.
 | | `role` | `required` | `input` or `output`, and allowed for the machine's type |
 | `parameterAdd`, `parameterEdit` | `name` | `required`, at most 100 characters | the same, and unique on the machine |
 | | `unit` | at most 20 characters | the same |
-| `parameterEdit` | `display_order` | `required`, whole number from 0 | whole number from 0 |
+| `parameterEdit` | `display_order` | `required`, whole number, 0 to 2147483647 | the same; left out, the parameter goes last |
 
 ## Product (`Validation.RULES.product`)
 
@@ -95,6 +94,59 @@ be able to log in.
 | `recipeItem` | `material_id` | `required` | the same, the material exists and is not in the recipe yet |
 | | `percentage` | `required`, 0.01 to 100, two decimals | the same range, and all shares together at most 100 % |
 | `recipeProduct` | `product_id` | `required` | the same, the product exists and is not linked yet |
+
+## Production run (`Validation.RULES.runNew`, `runDetail`)
+
+| Field | Browser | Server |
+|---|---|---|
+| `machine_id`, `product_id`, `recipe_id` | `required` (new run only) | the same; active, and they fit together |
+| `batch_total` | `required`, 0.001 to 999999999.999 (new run only) | not sent: the materials are calculated from it |
+| `warmup_started_at` | a complete date | a real date, before the start |
+| `started_at` | `required`, after the warm-up | the same |
+| `stable_at` | after the start | after the start and before the end |
+| `ended_at` | `required`, after the start and the stable time | the same |
+| `quantity_produced` | `required`, 0 to 999999999.999, three decimals | the same range |
+| `scrap_kg` | `required`, the same range | may be left out |
+| `net_weight_per_unit_kg` | 0.0001 to 999999.9999, four decimals | the same range |
+| `gross_weight_per_unit_kg` | the same range, at least the net weight | the same |
+| `notes` | at most 1000 characters | the same |
+| each parameter (`parameterValue`) | `required`, -999999999.999 to 999999999.999 | the same, one value for every active parameter |
+| each material, new run (`materialUsed`) | empty means not used; otherwise 0.001 to 999999999.999 | the same range, at least one material, enough of it in stock |
+| each material, details (`materialUsage`) | `required`, the same range | the same range, enough of it in stock |
+
+The wizard checks one step at a time, because the plugin ignores hidden fields. Save checks all the steps again.
+
+## Conversion (`Validation.RULES.conversionNew`, `conversionDetail`)
+
+| Field | Browser | Server |
+|---|---|---|
+| `machine_id`, `input_product_id`, `output_product_id` | `required` (new conversion only) | the same; active, and linked to the machine in that role |
+| `started_at` | `required` | the same |
+| `ended_at` | `required`, after the start | the same |
+| `input_kg` | `required`, 0.001 to 999999999.999, at least the output | the same |
+| `output_kg` | `required`, 0 to 999999999.999 | the same |
+| `bag_count` | `required`, whole number, 0 to 2147483647 | the same |
+| `notes` | at most 1000 characters | the same |
+| each parameter (`parameterValue`) | as for a run | as for a run |
+
+## Maintenance (`Validation.RULES.maintenanceNew`, `maintenanceDetail`)
+
+| Field | Browser | Server |
+|---|---|---|
+| `machine_id` | `required` | the same, and the machine exists |
+| `maintenance_type` | `required` | one of the known types |
+| `started_at` | `required` | the same |
+| `ended_at` | `required`, after the start | the same |
+| `description` | `required`, at most 1000 characters | the same |
+| `notes` | at most 1000 characters | the same |
+
+## List filters (`Validation.RULES.filter`, `runsFilter`)
+
+| Field | Browser | Server |
+|---|---|---|
+| `from` | a complete date | a real date |
+| `to` | a complete date, not before `from` | the same |
+| `search` (runs only) | at most 100 characters | the same |
 
 Spaces around a text do not count, on both sides: a name `" A "` is one character. The number of decimals is read from
 the `step` attribute of the field, which the arrows of a number field need too.

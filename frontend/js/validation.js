@@ -44,6 +44,37 @@ $.validator.addMethod('maxBytes', function (value, element, max) {
     return this.optional(element) || new TextEncoder().encode(value).length <= max;
 }, $.validator.format('Too long: at most {0} bytes (letters like č count as 2).'));
 
+// A half-typed date reads as empty, so an optional field would silently be saved without it.
+$.validator.addMethod('completeDate', function (value, element) {
+    return !element.validity.badInput;
+}, 'Enter a complete date, or clear the field.');
+
+// Compares a field with other fields of its form, named by their name attributes; empty fields are not compared.
+// Dates and times compare correctly as text (2026-10-22T06:00), numbers do not.
+function compareWith(validator, element, names, isRight) {
+    const read = function (field) {
+        return field.type === 'number' ? Number(field.value) : field.value;
+    };
+    return validator.optional(element) || names.every(function (name) {
+        const other = validator.currentForm.elements[name];
+        return other.value === '' || isRight(read(element), read(other));
+    });
+}
+
+function ruleMessage(rule) {
+    return rule.message;
+}
+
+// Strictly larger than every field in rule.fields, e.g. an end time.
+$.validator.addMethod('after', function (value, element, rule) {
+    return compareWith(this, element, rule.fields, (mine, other) => mine > other);
+}, ruleMessage);
+
+// Equal is fine: a gross weight, a filter's "To".
+$.validator.addMethod('notLessThan', function (value, element, rule) {
+    return compareWith(this, element, rule.fields, (mine, other) => mine >= other);
+}, ruleMessage);
+
 // As a field's normalizer: the rules then see the value the way the backend does, without the spaces around it.
 function trimmed(value) {
     return value.trim();
@@ -53,6 +84,73 @@ function trimmed(value) {
 const MAX_KG = 999999999.999;
 const MAX_INT = 2147483647;
 const MAX_LENGTH_M = 99999999.99;
+const MAX_WEIGHT_PER_UNIT_KG = 999999.9999;
+const MAX_PARAMETER_VALUE = 999999999.999;
+
+// A record's New form and its details page check the same fields; the New form adds the choices that stay fixed later.
+const runFields = {
+    warmup_started_at: { completeDate: true },
+    started_at: {
+        completeDate: true,
+        required: true,
+        after: { fields: ['warmup_started_at'], message: 'The run must start after the warm-up began.' }
+    },
+    stable_at: {
+        completeDate: true,
+        after: { fields: ['started_at'], message: 'The run becomes stable after it starts.' }
+    },
+    ended_at: {
+        completeDate: true,
+        required: true,
+        after: { fields: ['started_at', 'stable_at'], message: 'The run must end after it started and became stable.' }
+    },
+    quantity_produced: { required: true, range: [0, MAX_KG] },
+    scrap_kg: { required: true, range: [0, MAX_KG] },
+    net_weight_per_unit_kg: { range: [0.0001, MAX_WEIGHT_PER_UNIT_KG] },
+    gross_weight_per_unit_kg: {
+        range: [0.0001, MAX_WEIGHT_PER_UNIT_KG],
+        notLessThan: { fields: ['net_weight_per_unit_kg'], message: 'The gross weight must be at least the net weight.' }
+    },
+    notes: { maxlength: 1000, normalizer: trimmed }
+};
+
+const conversionFields = {
+    started_at: { completeDate: true, required: true },
+    ended_at: {
+        completeDate: true,
+        required: true,
+        after: { fields: ['started_at'], message: 'The job must end after it started.' }
+    },
+    input_kg: {
+        required: true,
+        range: [0.001, MAX_KG],
+        notLessThan: { fields: ['output_kg'], message: 'The input must be at least the output.' }
+    },
+    output_kg: { required: true, range: [0, MAX_KG] },
+    bag_count: { required: true, digits: true, range: [0, MAX_INT] },
+    notes: { maxlength: 1000, normalizer: trimmed }
+};
+
+const maintenanceFields = {
+    machine_id: { required: true },
+    maintenance_type: { required: true },
+    started_at: { completeDate: true, required: true },
+    ended_at: {
+        completeDate: true,
+        required: true,
+        after: { fields: ['started_at'], message: 'The work must finish after it started.' }
+    },
+    description: { required: true, maxlength: 1000, normalizer: trimmed },
+    notes: { maxlength: 1000, normalizer: trimmed }
+};
+
+const filterFields = {
+    from: { completeDate: true },
+    to: {
+        completeDate: true,
+        notLessThan: { fields: ['from'], message: 'The end date must not be before the start date.' }
+    }
+};
 
 const Validation = {
     // onValid(values) runs only when every rule passes; values has one entry per field, by its name attribute.
@@ -78,11 +176,32 @@ const Validation = {
                 return false; // no normal submit, which would reload the page
             }
         });
+
+        // The plugin checks only the field that changed, but "End" can become right because "Start" was corrected.
+        form.on('change', function () {
+            form.find('.is-invalid:visible').each(function () {
+                form.validate().element(this);
+            });
+        });
+    },
+
+    // For fields a page creates later, such as one per machine parameter. Each needs its own name attribute.
+    addRules: function (fieldSelector, rules) {
+        $(fieldSelector).each(function () {
+            $(this).rules('add', rules);
+            if (rules.required === true) {
+                $(this).attr('aria-required', 'true');
+            }
+        });
     },
 
     // form is a selector or a jQuery object. Empties the form and removes messages and red borders, e.g. when its page or dialog opens again.
     reset: function (form) {
         $(form)[0].reset();
+        Validation.clearErrors(form);
+    },
+
+    clearErrors: function (form) {
         $(form).validate().resetForm();
         // resetForm() skips hidden fields, and a dialog is still hidden at the moment it is about to open.
         $(form).find('.is-invalid').removeClass('is-invalid').removeAttr('aria-invalid');
@@ -137,7 +256,7 @@ const Validation = {
         parameterEdit: {
             name: { required: true, maxlength: 100, normalizer: trimmed },
             unit: { maxlength: 20, normalizer: trimmed },
-            display_order: { required: true, digits: true }
+            display_order: { required: true, digits: true, range: [0, MAX_INT] }
         },
         // The number of decimals is not here: the plugin reads it from the step attribute of the field.
         product: {
@@ -170,6 +289,34 @@ const Validation = {
         },
         recipeProduct: {
             product_id: { required: true }
-        }
+        },
+        runNew: {
+            machine_id: { required: true },
+            product_id: { required: true },
+            recipe_id: { required: true },
+            // Not sent: the wizard calculates the materials from it.
+            batch_total: { required: true, range: [0.001, MAX_KG] },
+            ...runFields
+        },
+        runDetail: runFields,
+        conversionNew: {
+            machine_id: { required: true },
+            input_product_id: { required: true },
+            output_product_id: { required: true },
+            ...conversionFields
+        },
+        conversionDetail: conversionFields,
+        maintenanceNew: maintenanceFields,
+        maintenanceDetail: maintenanceFields,
+        filter: filterFields,
+        runsFilter: {
+            ...filterFields,
+            search: { maxlength: 100, normalizer: trimmed }
+        },
+        // Fields the pages create (see addRules).
+        parameterValue: { required: true, range: [-MAX_PARAMETER_VALUE, MAX_PARAMETER_VALUE] },
+        materialUsage: { required: true, range: [0.001, MAX_KG] },
+        // On a new run an empty amount means "not used".
+        materialUsed: { range: [0.001, MAX_KG] }
     }
 };

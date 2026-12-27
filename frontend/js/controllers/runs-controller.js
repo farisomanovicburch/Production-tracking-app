@@ -5,6 +5,7 @@ const RunsController = {
         body: '#runsBody',
         columns: 8,
         filterForm: '#runsFilterForm',
+        filterRules: Validation.RULES.runsFilter,
         sortHeader: '#runsSortHeader',
         summary: '#runsSummary',
         pager: '#runsPager',

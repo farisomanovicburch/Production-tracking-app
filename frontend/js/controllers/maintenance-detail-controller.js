@@ -6,7 +6,7 @@ const MaintenanceDetailController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#maintenanceDetailForm'), MaintenanceDetailController.update);
+        Validation.attach('#maintenanceDetailForm', Validation.RULES.maintenanceDetail, MaintenanceDetailController.update);
 
         $('#maintenanceDetailDelete').on('click', MaintenanceDetailController.remove);
     },
@@ -68,25 +68,24 @@ const MaintenanceDetailController = {
 
     // One request: a record has no children. A refusal is shown above the fields and the form stays open,
     // so what was typed is not lost.
-    update: function () {
+    update: function (form) {
         const record = MaintenanceDetailController.record;
-        const button = $('#maintenanceDetailForm [data-edit-actions] button[type="submit"]');
-        button.prop('disabled', true);
+        Utils.block();
         $('#maintenanceDetailError').addClass('d-none');
 
         MaintenanceService.update(record.id, {
-            machine_id: Number($('#maintenanceDetailMachine').val()),
-            maintenance_type: $('#maintenanceDetailType').val(),
-            started_at: $('#maintenanceDetailStart').val(),
-            ended_at: $('#maintenanceDetailEnd').val(),
-            description: $('#maintenanceDetailDescription').val(),
-            notes: $('#maintenanceDetailNotes').val() || null
+            machine_id: Number(form.machine_id),
+            maintenance_type: form.maintenance_type,
+            started_at: form.started_at,
+            ended_at: form.ended_at,
+            description: form.description,
+            notes: form.notes || null
         }, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast('Maintenance record updated.');
             MaintenanceDetailController.load();
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#maintenanceDetailError').text(message).removeClass('d-none');
         });
     },

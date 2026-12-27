@@ -6,7 +6,7 @@ const ConversionDetailController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#conversionDetailForm'), ConversionDetailController.update);
+        Validation.attach('#conversionDetailForm', Validation.RULES.conversionDetail, ConversionDetailController.update);
 
         $('#conversionDetailDelete').on('click', ConversionDetailController.remove);
     },
@@ -58,10 +58,10 @@ const ConversionDetailController = {
         $('#conversionDetailParameters').html(conversion.parameter_values.map(function (parameter) {
             return '<div class="col-sm-4">'
                 + '<label class="form-label" for="conversionDetailParam' + Number(parameter.id) + '">' + Utils.escape(parameter.parameter_name) + ' (' + Utils.escape(parameter.parameter_unit) + ')</label>'
-                + '<input class="form-control" id="conversionDetailParam' + Number(parameter.id) + '" type="number" min="0" step="0.001" value="' + Number(parameter.value) + '" required data-value-id="' + Number(parameter.id) + '">'
-                + '<div class="invalid-feedback">Enter the value.</div>'
+                + '<input class="form-control" id="conversionDetailParam' + Number(parameter.id) + '" name="parameter_' + Number(parameter.id) + '" type="number" step="0.001" value="' + Number(parameter.value) + '" data-value-id="' + Number(parameter.id) + '">'
                 + '</div>';
         }).join(''));
+        Validation.addRules('#conversionDetailParameters [data-value-id]', Validation.RULES.parameterValue);
 
         // The backend answers 403 to anybody else; the buttons are just not offered to them.
         const me = Auth.getUser();
@@ -77,19 +77,18 @@ const ConversionDetailController = {
      * if it is refused, no value is sent. Whatever happened, the page is loaded again at the end, so it shows
      * what is really saved.
      */
-    update: function () {
+    update: function (form) {
         const conversion = ConversionDetailController.conversion;
-        const button = $('#conversionDetailForm [data-edit-actions] button[type="submit"]');
-        button.prop('disabled', true);
+        Utils.block();
 
         // Every body is worked out now, from what the form holds at the click, not when its turn comes.
         const conversionBody = {
-            started_at: $('#conversionDetailStart').val(),
-            ended_at: $('#conversionDetailEnd').val(),
-            input_kg: Number($('#conversionDetailInputKg').val()),
-            output_kg: Number($('#conversionDetailOutputKg').val()),
-            bag_count: Number($('#conversionDetailBags').val()),
-            notes: $('#conversionDetailNotes').val() || null
+            started_at: form.started_at,
+            ended_at: form.ended_at,
+            input_kg: Number(form.input_kg),
+            output_kg: Number(form.output_kg),
+            bag_count: Number(form.bag_count),
+            notes: form.notes || null
         };
         const requests = [function (onSuccess, onError) {
             ConversionRunService.update(conversion.id, conversionBody, onSuccess, onError);
@@ -107,7 +106,7 @@ const ConversionDetailController = {
         });
 
         const finish = function (failureMessage) {
-            button.prop('disabled', false);
+            Utils.unblock();
             if (failureMessage === null) {
                 Utils.toast('Conversion updated.');
             } else {

@@ -6,6 +6,7 @@
 //   columns       how many columns the table has (for the "Loading…" and "No results" rows)
 //   renderRow     (item) => '<tr>…</tr>'
 //   filterForm    selector of the filter <form>
+//   filterRules   (optional) its rules, when they are not Validation.RULES.filter
 //   readFilters   () => { name: value } for the query string; empty values are left out
 //   summary, pager, sortHeader   selectors inside the same card
 //   sort, direction              the starting order
@@ -19,7 +20,7 @@ const PagedList = {
 
             // Runs when the page is created: binds the filter form, the sort buttons and the pager once.
             init: function () {
-                bindValidatedForm($(options.filterForm), function () {
+                Validation.attach(options.filterForm, options.filterRules || Validation.RULES.filter, function () {
                     list.page = 1;
                     list.load();
                 });

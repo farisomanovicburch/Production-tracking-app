@@ -6,18 +6,18 @@ const ConversionNewController = {
 
     // Runs once, when the view is created (see app.js).
     init: function () {
-        bindValidatedForm($('#conversionNewForm'), ConversionNewController.save);
+        Validation.attach('#conversionNewForm', Validation.RULES.conversionNew, ConversionNewController.save);
 
         $('#conversionNewMachine').on('change', ConversionNewController.machineChosen);
     },
 
     // Runs on every visit: an empty form with fresh choices.
     load: function () {
-        resetForm($('#conversionNewForm'));
+        Validation.reset('#conversionNewForm');
+        showCalculated($('#conversionNewForm'));
         // "Logged by <name>": showUser() ran when the address changed, but this view was loaded later.
         showUser();
         $('#conversionNewError').addClass('d-none');
-        $('#conversionNewForm button[type="submit"]').prop('disabled', false);
         ConversionNewController.clearMachineChoices();
 
         ProductService.getAll(function (products) {
@@ -94,28 +94,27 @@ const ConversionNewController = {
             $('#conversionNewParameters').html(active.map(function (parameter) {
                 return '<div class="col-sm-4">'
                     + '<label class="form-label" for="conversionNewParam' + Number(parameter.id) + '">' + Utils.escape(parameter.name) + ' (' + Utils.escape(parameter.unit) + ')</label>'
-                    + '<input class="form-control" id="conversionNewParam' + Number(parameter.id) + '" type="number" min="0" step="0.001" required data-parameter-id="' + Number(parameter.id) + '">'
-                    + '<div class="invalid-feedback">Enter the value.</div>'
+                    + '<input class="form-control" id="conversionNewParam' + Number(parameter.id) + '" name="parameter_' + Number(parameter.id) + '" type="number" step="0.001" data-parameter-id="' + Number(parameter.id) + '">'
                     + '</div>';
             }).join(''));
+            Validation.addRules('#conversionNewParameters [data-parameter-id]', Validation.RULES.parameterValue);
         });
     },
 
-    save: function () {
-        const button = $('#conversionNewForm button[type="submit"]');
-        button.prop('disabled', true);
+    save: function (form) {
+        Utils.block();
         $('#conversionNewError').addClass('d-none');
 
         const conversion = {
-            machine_id: Number($('#conversionNewMachine').val()),
-            input_product_id: Number($('#conversionNewInputProduct').val()),
-            output_product_id: Number($('#conversionNewOutputProduct').val()),
-            started_at: $('#conversionNewStart').val(),
-            ended_at: $('#conversionNewEnd').val(),
-            input_kg: Number($('#conversionNewInputKg').val()),
-            output_kg: Number($('#conversionNewOutputKg').val()),
-            bag_count: Number($('#conversionNewBags').val()),
-            notes: $('#conversionNewNotes').val() || null,
+            machine_id: Number(form.machine_id),
+            input_product_id: Number(form.input_product_id),
+            output_product_id: Number(form.output_product_id),
+            started_at: form.started_at,
+            ended_at: form.ended_at,
+            input_kg: Number(form.input_kg),
+            output_kg: Number(form.output_kg),
+            bag_count: Number(form.bag_count),
+            notes: form.notes || null,
             parameter_values: $('#conversionNewParameters [data-parameter-id]').map(function () {
                 return { machine_parameter_id: Number($(this).data('parameter-id')), value: Number($(this).val()) };
             }).get()
@@ -123,11 +122,11 @@ const ConversionNewController = {
 
         // The conversion and its values are saved together by the backend, or not at all.
         ConversionRunService.create(conversion, function () {
-            button.prop('disabled', false);
+            Utils.unblock();
             Utils.toast('Conversion saved.');
             location.hash = '#conversions';
         }, function (message) {
-            button.prop('disabled', false);
+            Utils.unblock();
             $('#conversionNewError').text(message).removeClass('d-none');
             $('html, body').scrollTop(0);
         });

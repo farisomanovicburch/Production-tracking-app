@@ -24,33 +24,30 @@
                         <div class="row g-3">
                             <div class="col-sm-6">
                                 <label class="form-label" for="maintenanceDetailMachine">Machine</label>
-                                <select class="form-select" id="maintenanceDetailMachine" required></select>
+                                <select class="form-select" id="maintenanceDetailMachine" name="machine_id"></select>
                             </div>
                             <div class="col-sm-6">
                                 <label class="form-label" for="maintenanceDetailType">Type</label>
-                                <select class="form-select" id="maintenanceDetailType" required>
+                                <select class="form-select" id="maintenanceDetailType" name="maintenance_type">
                                     <option value="preventive">Preventive (planned)</option>
                                     <option value="corrective">Corrective (a fault)</option>
                                 </select>
                             </div>
                             <div class="col-sm-6">
                                 <label class="form-label" for="maintenanceDetailStart">Started</label>
-                                <input class="form-control" id="maintenanceDetailStart" type="datetime-local" required>
-                                <div class="invalid-feedback">Enter when the work started.</div>
+                                <input class="form-control" id="maintenanceDetailStart" name="started_at" type="datetime-local">
                             </div>
                             <div class="col-sm-6">
                                 <label class="form-label" for="maintenanceDetailEnd">Finished</label>
-                                <input class="form-control" id="maintenanceDetailEnd" type="datetime-local" required data-after="#maintenanceDetailStart" data-order-message="The work must finish after it started.">
-                                <div class="invalid-feedback">Enter the end, after the start.</div>
+                                <input class="form-control" id="maintenanceDetailEnd" name="ended_at" type="datetime-local">
                             </div>
                             <div class="col-12">
                                 <label class="form-label" for="maintenanceDetailDescription">Work done</label>
-                                <textarea class="form-control" id="maintenanceDetailDescription" rows="3" maxlength="1000" required></textarea>
-                                <div class="invalid-feedback">Describe the work.</div>
+                                <textarea class="form-control" id="maintenanceDetailDescription" name="description" rows="3"></textarea>
                             </div>
                             <div class="col-12">
                                 <label class="form-label" for="maintenanceDetailNotes">Notes and spare parts</label>
-                                <textarea class="form-control" id="maintenanceDetailNotes" rows="2" maxlength="1000"></textarea>
+                                <textarea class="form-control" id="maintenanceDetailNotes" name="notes" rows="2"></textarea>
                             </div>
                         </div>
                     </fieldset>

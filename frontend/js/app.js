@@ -54,36 +54,6 @@ function showRecordOrMissing(view) {
     section.find('[data-record-id]').text(id);
 }
 
-// Bootstrap colours fields red or green only inside a form with the class
-// was-validated; novalidate on the form turns off the browser's own pop-ups,
-// so these styles are the only feedback.
-// Forms not yet moved to validation.js still use this and bindValidatedForm.
-function validateForm(form) {
-    form.addClass('was-validated');
-    return form[0].checkValidity();
-}
-
-function bindValidatedForm(form, onValid) {
-    form.on('submit', function (event) {
-        event.preventDefault();
-        if (validateForm(form)) {
-            onValid();
-        }
-    });
-}
-
-// reset() puts every field back to the value written in the HTML. It does not
-// touch custom errors (setCustomValidity) or red outlines, so those are cleared too,
-// and calculated texts (scrap, duration, unit) are worked out again.
-function resetForm(form) {
-    form[0].reset();
-    form.find('.was-validated').addBack().removeClass('was-validated');
-    form.find('input, select, textarea').each(function () {
-        this.setCustomValidity('');
-    });
-    showCalculated(form);
-}
-
 // The handlers below sit on document instead of on each form ("event
 // delegation"): an event on a form bubbles up to document, where jQuery checks
 // whether it came from an element matching the selector. One handler then
@@ -132,17 +102,35 @@ function showWizardStep(wizard, index) {
     });
 }
 
-// Next checks only the fields of the current step, so an error is shown where
-// the user can see and fix it, not in a step that is hidden.
+function isLastWizardStep(wizard) {
+    return (wizard.data('step') || 0) === wizard.find('[data-wizard-step]').length - 1;
+}
+
+// Checks the fields of the visible step only, so an error is shown where the user can see and fix it.
+function checkWizardStep(wizard) {
+    const validator = wizard.validate();
+    const wrong = wizard.find('[data-wizard-step]').eq(wizard.data('step') || 0).find('input, select, textarea').filter(function () {
+        return !validator.element(this);
+    });
+
+    wrong.first().trigger('focus');
+    return wrong.length === 0;
+}
+
+// Checks every step and stays on the first wrong one. The plugin ignores hidden fields, so each step is shown while
+// it is checked; the browser draws nothing until the loop is over, so nothing flickers.
+function checkWizard(wizard) {
+    return wizard.find('[data-wizard-step]').toArray().every(function (step, index) {
+        showWizardStep(wizard, index);
+        return checkWizardStep(wizard);
+    });
+}
+
 $(document).on('click', '[data-wizard-next]', function () {
     const wizard = $(this).closest('[data-wizard]');
-    const index = wizard.data('step') || 0;
-    const step = wizard.find('[data-wizard-step]').eq(index);
-    const fields = step.find('input, select, textarea').toArray();
 
-    step.addClass('was-validated');
-    if (fields.every(function (field) { return field.checkValidity(); })) {
-        showWizardStep(wizard, index + 1);
+    if (checkWizardStep(wizard)) {
+        showWizardStep(wizard, (wizard.data('step') || 0) + 1);
     }
 });
 
@@ -151,7 +139,7 @@ $(document).on('click', '[data-wizard-back]', function () {
     showWizardStep(wizard, (wizard.data('step') || 0) - 1);
 });
 
-// ---------- Calculated and compared fields ----------
+// ---------- Calculated fields ----------
 
 // Recipe calculator: each material's amount is its share (data-share, in %)
 // of the batch total. The operator can still overwrite what was really used.
@@ -162,29 +150,6 @@ $(document).on('input', '[data-batch-total]', function () {
         $(this).val(total > 0 ? (total * $(this).data('share') / 100).toFixed(3) : '');
     });
 });
-
-// A field with data-not-before="#otherField" may not be smaller than that field
-// (gross weight, more output than input, a filter's "To"); one with data-after must
-// be strictly larger (an end time). data-after may name several fields. Empty fields
-// are not compared. Rechecked whenever anything in the form changes.
-// Dates and times compare correctly as text (2026-10-22T06:00), numbers do not.
-function checkFieldOrder(form) {
-    form.find('[data-not-before], [data-after]').each(function () {
-        const field = $(this);
-        const mustBeLarger = field.is('[data-after]');
-        const toValue = this.type === 'number' ? Number : String;
-        const later = field.val();
-
-        const wrong = later !== '' && $(field.data('after') || field.data('not-before')).toArray().some(function (other) {
-            if (other.value === '') {
-                return false;
-            }
-            return mustBeLarger ? toValue(later) <= toValue(other.value) : toValue(later) < toValue(other.value);
-        });
-
-        this.setCustomValidity(wrong ? field.data('order-message') : '');
-    });
-}
 
 // Shown, not checked: a night shift makes any length possible, so no rule could tell
 // a typing mistake from a long run. Reading "23 h 0 min" next to the field can.
@@ -233,7 +198,6 @@ function showCalculated(form) {
 }
 
 $(document).on('input change', 'form', function () {
-    checkFieldOrder($(this));
     showCalculated($(this));
 });
 
@@ -249,12 +213,10 @@ $(document).on('input change', 'form[data-filter-form]', function () {
     $(this).find('[data-filter-clear]').toggleClass('d-none', !anyFilter);
 });
 
-// The browser empties the fields itself; red outlines and custom errors stay behind.
+// The browser empties the fields itself; messages and red borders stay behind.
 $(document).on('reset', 'form[data-filter-form]', function () {
-    $(this).removeClass('was-validated').find('[data-filter-clear]').addClass('d-none');
-    $(this).find('input').each(function () {
-        this.setCustomValidity('');
-    });
+    Validation.clearErrors(this);
+    $(this).find('[data-filter-clear]').addClass('d-none');
 });
 
 // ---------- Details pages: view, Edit, Cancel, Update ----------
@@ -271,7 +233,8 @@ function setEditing(form, editing) {
 
 function lockEditForms(section) {
     section.find('form[data-edit-form]').each(function () {
-        resetForm($(this));
+        Validation.reset(this);
+        showCalculated($(this));
         setEditing($(this), false);
     });
 }
@@ -282,7 +245,8 @@ $(document).on('click', '[data-edit-start]', function () {
 
 $(document).on('click', '[data-edit-cancel]', function () {
     const form = $(this).closest('form');
-    resetForm(form);
+    Validation.reset(form);
+    showCalculated(form);
     setEditing(form, false);
 });
 
