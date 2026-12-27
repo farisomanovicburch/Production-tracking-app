@@ -24,7 +24,7 @@ const RunsController = {
         },
         renderRow: function (run) {
             return '<tr>'
-                + '<td class="ps-3 text-nowrap">' + Utils.formatDate(run.started_at) + ' <span class="text-muted small">' + run.started_at.slice(11, 16) + '</span></td>'
+                + '<td class="ps-3 text-nowrap">' + Utils.escape(Utils.formatDate(run.started_at)) + ' <span class="text-muted small">' + Utils.escape(run.started_at.slice(11, 16)) + '</span></td>'
                 + '<td>' + Utils.escape(run.machine_name) + '</td>'
                 + '<td class="d-none d-md-table-cell">' + Utils.escape(run.product_name) + '</td>'
                 + '<td class="d-none d-lg-table-cell">' + Utils.escape(run.recipe_name) + '</td>'

@@ -123,4 +123,52 @@ final class FrontendStructureTest extends TestCase
             'Only js/services/*-service.js may call RestClient. A controller asks a service. Found RestClient calls in:'
         );
     }
+    /* ---------- data never becomes HTML (course lecture 12, stored XSS) ---------- */
+
+    // What makes a value safe inside an HTML string: escaped text or a number. A controller's own helper
+    // (statusBadge(), icon()) builds its HTML in lines this test reads too. options.columns is a number in our code.
+    private const SAFE_IN_HTML = '/(\bUtils\.escape|\bNumber|\bMath\.round|\b[A-Z]\w*Controller\.\w+)(\((?:[^()]|(?2))*\))|\boptions\.columns\b/';
+
+    private const STRING_LITERAL = "/'(?:[^'\\\\]|\\\\.)*'/";
+
+    /** @return string[] what is glued into HTML on this line without being escaped: "run.name", "unit" */
+    private static function rawValuesInHtml(string $line): array
+    {
+        if (!preg_match("/'[^']*<[^']*'/", $line)) {
+            return [];
+        }
+        // Without the safe calls and the texts, only the raw parts of the sum are left.
+        $rest = preg_replace(self::STRING_LITERAL, "''", preg_replace(self::SAFE_IN_HTML, "''", $line));
+        preg_match_all("/\+\s*(?:Utils\.\w+\()?([a-z]\w*(?:\.\w+)*)/", $rest, $found);
+        // rows.map(...) and options.join('') are lists of HTML strings; the lines that build them are read as well.
+        return preg_grep('/\.(?:map|filter|join)$/', $found[1], PREG_GREP_INVERT);
+    }
+
+    // The names are stored exactly as typed, so one forgotten Utils.escape() runs a user's text as code in the
+    // browser of everybody who opens the page. It reads line by line, so it finds the usual mistake, not every one.
+    public function testValuesInHtmlStringsAreEscaped(): void
+    {
+        $violations = [];
+        foreach (self::filesIn('js', 'js') as $path) {
+            $code = self::code($path);
+            foreach (explode("\n", $code) as $line) {
+                foreach (self::rawValuesInHtml($line) as $value) {
+                    // A local variable is fine when it holds HTML or escaped text, not when it is a copy of raw data.
+                    // "message" is what every error handler calls the server's text, which can contain a name.
+                    $isRaw = str_contains($value, '.')
+                        || $value === 'message'
+                        || preg_match('/\b(?:const|let) ' . $value . ' = [a-z]\w*(?:\.\w+)+;/', $code) === 1;
+                    if ($isRaw) {
+                        $violations[] = "$path: $value";
+                    }
+                }
+            }
+            if (preg_match_all('/\.(?:html|append|prepend)\(\s*(message|[a-z]\w*(?:\.\w+)+)\s*\)/', $code, $found)) {
+                foreach ($found[1] as $value) {
+                    $violations[] = "$path: .html($value)";
+                }
+            }
+        }
+        $this->assertNone($violations, 'Text from the API goes into HTML through Utils.escape(), or in with .text(). Found raw:');
+    }
 }

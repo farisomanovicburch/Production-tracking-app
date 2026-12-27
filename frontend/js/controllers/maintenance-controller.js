@@ -22,7 +22,7 @@ const MaintenanceController = {
         },
         renderRow: function (record) {
             return '<tr>'
-                + '<td class="ps-3 text-nowrap">' + Utils.formatDate(record.started_at) + ' <span class="text-muted small">' + record.started_at.slice(11, 16) + '</span></td>'
+                + '<td class="ps-3 text-nowrap">' + Utils.escape(Utils.formatDate(record.started_at)) + ' <span class="text-muted small">' + Utils.escape(record.started_at.slice(11, 16)) + '</span></td>'
                 + '<td>' + Utils.escape(record.machine_name) + '</td>'
                 + '<td class="d-none d-sm-table-cell">' + MaintenanceController.typeBadge(record.maintenance_type) + '</td>'
                 + '<td class="d-none d-lg-table-cell"><div class="pt-truncate">' + Utils.escape(record.description) + '</div></td>'

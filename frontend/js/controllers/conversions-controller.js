@@ -23,7 +23,7 @@ const ConversionsController = {
         },
         renderRow: function (conversion) {
             return '<tr>'
-                + '<td class="ps-3 text-nowrap">' + Utils.formatDate(conversion.started_at) + ' <span class="text-muted small">' + conversion.started_at.slice(11, 16) + '</span></td>'
+                + '<td class="ps-3 text-nowrap">' + Utils.escape(Utils.formatDate(conversion.started_at)) + ' <span class="text-muted small">' + Utils.escape(conversion.started_at.slice(11, 16)) + '</span></td>'
                 + '<td class="d-none d-lg-table-cell">' + Utils.escape(conversion.machine_name) + '</td>'
                 + '<td class="d-none d-md-table-cell">' + Utils.escape(conversion.input_product_name) + '</td>'
                 + '<td>' + Utils.escape(conversion.output_product_name) + '</td>'

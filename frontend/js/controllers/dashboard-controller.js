@@ -154,7 +154,7 @@ const DashboardController = {
             $('#lastRunBody').html(
                 '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">'
                 + '<div><div class="fw-semibold">' + Utils.escape(run.product_name) + ' on ' + Utils.escape(run.machine_name) + '</div>'
-                + '<div class="small text-muted">' + Utils.formatDateTime(run.started_at) + ' · ' + Number(run.quantity_produced) + ' ' + Utils.escape(run.product_unit) + ' produced · scrap ' + Number(run.scrap_kg) + ' kg</div></div>'
+                + '<div class="small text-muted">' + Utils.escape(Utils.formatDateTime(run.started_at)) + ' · ' + Number(run.quantity_produced) + ' ' + Utils.escape(run.product_unit) + ' produced · scrap ' + Number(run.scrap_kg) + ' kg</div></div>'
                 + '<a class="btn btn-sm btn-outline-primary" href="#run-detail?id=' + Number(run.id) + '">Open</a>'
                 + '</div>'
             );
