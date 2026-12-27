@@ -231,6 +231,12 @@ How the API behaves:
   address that does not exist. Each line says which user did it. Passwords and tokens are
   never written. A client never sees more than the short message; the details of a `500` are
   only in `error.log`.
+- Every answer of the API, errors included, carries four security headers
+  (`SecurityHeadersMiddleware`): `X-Content-Type-Options: nosniff` (the browser does not guess
+  the content type), `X-Frame-Options: DENY` (no other site can show it in a frame),
+  `Referrer-Policy: no-referrer` (our addresses are not passed on) and `Cache-Control: no-store`
+  (personal data is not cached). The pages in `frontend/` and Swagger UI are sent by the web
+  server itself, so these headers are not on them.
 
 ## External API
 
