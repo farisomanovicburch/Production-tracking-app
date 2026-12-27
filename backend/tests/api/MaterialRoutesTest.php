@@ -106,6 +106,13 @@ final class MaterialRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/materials', 400);
     }
 
+    public function testCreateAMaterialWithAListAsNameIsABadRequest(): void
+    {
+        $response = $this->request('POST', '/backend/materials', ['name' => ['LDPE']]);
+
+        $this->assertSame(['status' => 400, 'error' => "Field 'name' must be text."], $response['body']);
+    }
+
     public function testUpdateAMaterialLeavesItsStockAlone(): void
     {
         $id = $this->createMaterialThroughTheApi('Route update material')['body']['id'];
@@ -150,6 +157,13 @@ final class MaterialRoutesTest extends ApiTestCase
 
         $this->assertSame(400, $response['status']);
         $this->assertDocumented('PUT', '/materials/{id}/delivery', 400);
+    }
+
+    public function testADeliveryWithAListAsAmountIsABadRequest(): void
+    {
+        $response = $this->request('PUT', '/backend/materials/2/delivery', ['quantity_kg' => [5]]);
+
+        $this->assertSame(['status' => 400, 'error' => "Field 'quantity_kg' must be a number."], $response['body']);
     }
 
     public function testADeliveryOfAnUnknownMaterialIsNotFound(): void

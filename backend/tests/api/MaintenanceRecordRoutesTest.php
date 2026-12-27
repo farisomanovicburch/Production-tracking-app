@@ -74,6 +74,27 @@ final class MaintenanceRecordRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/maintenance-records', 400);
     }
 
+    public function testCreateARecordWithAListAsStartIsABadRequest(): void
+    {
+        $response = $this->request('POST', '/backend/maintenance-records', $this->recordBody(['started_at' => ['2026-11-04T07:00']]));
+
+        $this->assertSame(
+            ['status' => 400, 'error' => "Field 'started_at' must be a date and time (YYYY-MM-DD HH:MM:SS)."],
+            $response['body']
+        );
+    }
+
+    // PHP's date parser refuses a NUL byte with an exception, which used to reach the client as a 500.
+    public function testCreateARecordWithANulByteInTheStartIsABadRequest(): void
+    {
+        $response = $this->request('POST', '/backend/maintenance-records', $this->recordBody(['started_at' => "2026-11-04 07:00:00\x00"]));
+
+        $this->assertSame(
+            ['status' => 400, 'error' => "Field 'started_at' must be a date and time (YYYY-MM-DD HH:MM:SS)."],
+            $response['body']
+        );
+    }
+
     public function testUpdateARecord(): void
     {
         $id = $this->createRecord();

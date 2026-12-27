@@ -54,6 +54,13 @@ final class ProductRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/products', 400);
     }
 
+    public function testCreateAProductWithAListAsNameIsABadRequest(): void
+    {
+        $response = $this->request('POST', '/backend/products', ['code' => 'PR-LIST', 'name' => ['Film']]);
+
+        $this->assertSame(['status' => 400, 'error' => "Field 'name' must be text."], $response['body']);
+    }
+
     public function testUpdateAProduct(): void
     {
         $id = $this->createProductThroughTheApi('R-P-UPDATE')['body']['id'];

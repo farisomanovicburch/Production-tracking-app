@@ -76,9 +76,6 @@ class ProductionRunService extends PagedService
     {
         parent::validateFilters($filters);
         if (isset($filters['search'])) {
-            if (!is_string($filters['search'])) {
-                throw new ValidationException("Field 'search' must be text.");
-            }
             Validator::length($filters['search'], 'search', 1, 100);
         }
     }

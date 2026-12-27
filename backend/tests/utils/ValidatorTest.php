@@ -53,6 +53,12 @@ final class ValidatorTest extends TestCase
         );
     }
 
+    #[DataProvider('notText')]
+    public function testLengthRejectsAnythingThatIsNotText(mixed $value): void
+    {
+        $this->assertRejected(fn () => Validator::length($value, 'name', 1, 100), "Field 'name' must be text.");
+    }
+
     /* ---------- integer ---------- */
 
     public function testIntegerAcceptsAWholeNumberAsTextFromAForm(): void
@@ -93,7 +99,7 @@ final class ValidatorTest extends TestCase
 
     public static function notDecimals(): array
     {
-        return ['text' => ['ten'], 'comma as separator' => ['2,5'], 'exponent' => ['1e3'], 'boolean' => [true]];
+        return ['text' => ['ten'], 'comma as separator' => ['2,5'], 'exponent' => ['1e3'], 'boolean' => [true], 'list' => [[5]]];
     }
 
     #[DataProvider('notDecimals')]
@@ -178,11 +184,13 @@ final class ValidatorTest extends TestCase
             'impossible date'     => ['2026-02-30 06:00:00'],
             'impossible hour'     => ['2026-10-05 25:00:00'],
             'not normalised yet'  => ['2026-10-05T06:00'],
+            'list'                => [['2026-10-05 06:00:00']],
+            'NUL byte at the end' => ["2026-10-05 06:00:00\x00"],
         ];
     }
 
     #[DataProvider('notDatetimes')]
-    public function testDatetimeRejectsAnythingElse(string $value): void
+    public function testDatetimeRejectsAnythingElse(mixed $value): void
     {
         $this->assertRejected(
             fn () => Validator::datetime($value, 'started_at'),
@@ -253,7 +261,8 @@ final class ValidatorTest extends TestCase
 
     public static function weakPasswords(): array
     {
-        return ['too short' => ['abc123'], 'no number' => ['password'], 'no letter' => ['12345678']];
+        // The last one has 5 characters but 8 bytes: the rule promises characters, so bytes must not count.
+        return ['too short' => ['abc123'], 'short, but 8 bytes' => ['ččča1'], 'no number' => ['password'], 'no letter' => ['12345678']];
     }
 
     #[DataProvider('weakPasswords')]

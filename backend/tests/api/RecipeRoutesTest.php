@@ -75,6 +75,13 @@ final class RecipeRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/recipes', 400);
     }
 
+    public function testCreateARecipeWithAListAsNameIsABadRequest(): void
+    {
+        $response = $this->request('POST', '/backend/recipes', ['name' => ['Blend']]);
+
+        $this->assertSame(['status' => 400, 'error' => "Field 'name' must be text."], $response['body']);
+    }
+
     public function testUpdateARecipe(): void
     {
         $id = $this->createRecipeThroughTheApi('Route update recipe')['body']['id'];

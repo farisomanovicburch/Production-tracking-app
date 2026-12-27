@@ -77,7 +77,6 @@ class UserService extends BaseService
     protected function validate($user, $id = null)
     {
         Validator::required($user, $id === null ? ['full_name', 'email', 'password'] : ['full_name', 'email']);
-        Validator::text($user['full_name'], 'full_name');
         Validator::length($user['full_name'], 'full_name', 2, 100);
         Validator::email($user['email']);
         Validator::length($user['email'], 'email', 3, 255);
