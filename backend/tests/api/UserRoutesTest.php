@@ -70,6 +70,16 @@ final class UserRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/users', 400);
     }
 
+    public function testCreateAUserWithANameThatIsNotTextIsABadRequest(): void
+    {
+        $response = $this->request('POST', '/backend/users', [
+            'full_name' => ['Route Test'], 'email' => 'route-list-name@example.com', 'password' => 'route1234',
+        ]);
+
+        $this->assertSame(400, $response['status']);
+        $this->assertSame("Field 'full_name' must be text.", $response['body']['error']);
+    }
+
     public function testUpdateAUser(): void
     {
         $id = $this->createUserThroughTheApi('route-update@example.com')['body']['id'];

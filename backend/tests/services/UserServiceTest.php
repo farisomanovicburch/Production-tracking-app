@@ -92,6 +92,12 @@ final class UserServiceTest extends DatabaseTestCase
         );
     }
 
+    // A list would be stored as the word "Array".
+    public function testAddRejectsANameThatIsNotText(): void
+    {
+        $this->assertRejected(fn () => $this->service->add($this->newUser(['full_name' => ['Ana']])), "Field 'full_name' must be text.");
+    }
+
     public function testANewUserIsAnActiveOperatorUnlessARoleIsGiven(): void
     {
         $user = $this->service->add($this->newUser());
@@ -141,6 +147,16 @@ final class UserServiceTest extends DatabaseTestCase
 
     // password_hash is a writable DAO column: without the allow-list, an update without a password could set a hash
     // of the client's choosing and take over the account.
+    public function testUpdateRejectsANameThatIsNotText(): void
+    {
+        $id = $this->service->add($this->newUser())['id'];
+
+        $this->assertRejected(
+            fn () => $this->service->update(['full_name' => ['Ana'], 'email' => self::EMAIL], $id),
+            "Field 'full_name' must be text."
+        );
+    }
+
     public function testUpdateIgnoresAPasswordHashSentByTheClient(): void
     {
         $id = $this->service->add($this->newUser())['id'];

@@ -17,7 +17,7 @@ class AuthPaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/RegisterInput')),
         responses: [
             new OA\Response(response: 201, description: 'The new user and a token', content: new OA\JsonContent(ref: '#/components/schemas/AuthResponse')),
-            new OA\Response(response: 400, description: 'Invalid data, weak password or email already in use', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
+            new OA\Response(response: 400, description: 'Invalid data, a password that is too weak or too long, or email already in use', content: new OA\JsonContent(ref: '#/components/schemas/Error'))
         ]
     )]
     public function postAuthRegister() {}
@@ -79,7 +79,7 @@ class AuthPaths
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/PasswordChangeInput')),
         responses: [
             new OA\Response(response: 200, description: 'Changed', content: new OA\JsonContent(ref: '#/components/schemas/Message')),
-            new OA\Response(response: 400, description: 'A password is missing or not text, the current one is wrong, or the new one is too weak', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 400, description: 'A password is missing or not text, the current one is wrong, or the new one is too weak or too long', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(response: 401, ref: '#/components/responses/Unauthorized')
         ]
     )]

@@ -19,6 +19,15 @@ class Validator
         }
     }
 
+    // JSON can send a list, a number or true where text belongs. The other text checks cast to string, and a list cast
+    // to string is the word "Array", which would pass as a name.
+    public static function text($value, $field)
+    {
+        if (!is_string($value)) {
+            throw new ValidationException("Field '$field' must be text.");
+        }
+    }
+
     public static function length($value, $field, $min, $max)
     {
         $length = mb_strlen(trim((string) $value));
@@ -89,9 +98,20 @@ class Validator
         }
     }
 
+    /*
+     * For a NEW password only, never for the one typed at login: accounts from before the 72-byte limit must still be
+     * able to log in. bcrypt reads only the first 72 bytes (strlen counts bytes, mb_strlen characters), so of a longer
+     * password the rest would protect nothing, and it refuses a NUL byte with an exception, which would become a 500.
+     */
     public static function password($value, $field = 'password')
     {
-        $value = (string) $value;
+        self::text($value, $field);
+        if (str_contains($value, "\0")) {
+            throw new ValidationException("Field '$field' contains a character that is not allowed.");
+        }
+        if (strlen($value) > 72) {
+            throw new ValidationException("Field '$field' must be at most 72 bytes long (letters like č count as 2).");
+        }
         if (strlen($value) < 8 || !preg_match('/[A-Za-z]/', $value) || !preg_match('/\d/', $value)) {
             throw new ValidationException("Field '$field' must have at least 8 characters, including a letter and a number.");
         }
