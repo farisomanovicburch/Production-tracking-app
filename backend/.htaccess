@@ -1,5 +1,6 @@
-# With Apache: send every request that is not an existing file or folder to index.php, where FlightPHP routes it.
-# Existing files (the Swagger UI page, swagger.php) are served directly. php -S uses ../server.php instead.
+# With Apache: send every request to index.php, where FlightPHP routes it. Only public/ (the Swagger UI page,
+# swagger.php) is served directly: logs/, config/, vendor/ and tests/ hold existing files too, and those are private.
+# php -S uses ../server.php instead.
 RewriteEngine On
 
 # Apache (XAMPP, MAMP) often does not hand the Authorization header to PHP, so every request would answer 401
@@ -8,6 +9,7 @@ RewriteEngine On
 RewriteCond %{HTTP:Authorization} .
 RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
+# After a rewrite Apache reads these rules again, so index.php must be let through or it would loop.
+RewriteRule ^index\.php$ - [L]
+RewriteRule ^public/ - [L]
 RewriteRule ^(.*)$ index.php [QSA,L]

@@ -1,0 +1,8 @@
+# With Apache: only the frontend is public here. The rest of the project folder (the database script, .git, the docs) is
+# private. backend/ has rules of its own in backend/.htaccess, which replace these. php -S uses server.php instead.
+RewriteEngine On
+
+# The address as the browser sent it: with a plain "frontend/" Apache redirects to the folder's path on the disk.
+RewriteRule ^$ %{REQUEST_URI}frontend/ [R=302,L]
+RewriteRule ^frontend(/|$) - [L]
+RewriteRule ^ - [R=404,L]

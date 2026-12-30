@@ -315,8 +315,11 @@ also says whether one is expected at any time in the next 12 hours.
 | <http://localhost:8000/backend/> | The REST API, for example <http://localhost:8000/backend/machines> |
 | <http://localhost:8000/backend/public/v1/docs/> | Swagger UI |
 
-With Apache (XAMPP), `backend/.htaccess` routes the API requests instead of `server.php`. It
-also passes the `Authorization` header on to PHP, which Apache otherwise drops.
+With Apache (XAMPP), `.htaccess` and `backend/.htaccess` do the job of `server.php`. The second
+one also passes the `Authorization` header on to PHP, which Apache otherwise drops.
+
+Only `frontend/` and `backend/public/` can be downloaded. Everything else in the project folder
+(logs, configuration, the database script, `.git`) answers 404, with both servers.
 
 Log in with one of the [test accounts](#roles-and-test-accounts) (`admin@example.com` sees
 everything; `operator@example.com` has no admin pages). The test run rebuilds the database,
