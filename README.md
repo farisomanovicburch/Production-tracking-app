@@ -325,6 +325,20 @@ Log in with one of the [test accounts](#roles-and-test-accounts) (`admin@example
 everything; `operator@example.com` has no admin pages). The test run rebuilds the database,
 so any data you entered is gone after `php vendor/bin/phpunit`.
 
+### With Docker instead
+
+Docker Desktop is enough: no PHP, Composer or MySQL has to be installed. Copy `.env.example` to
+`.env`, put your own values in it, then run from the project folder:
+
+```
+docker compose up -d --build
+```
+
+The app is at <http://localhost:8080>, with a MySQL of its own that is filled from
+`database/production_tracker.sql` on the first start. `docker compose down` stops both and keeps
+the data; `docker compose down -v` deletes the data too. The tests are not in the image, so they
+still need the local setup above.
+
 ### Frontend
 
 The pages are loaded with AJAX, so opening `frontend/index.html` straight from disk

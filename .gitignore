@@ -2,6 +2,9 @@
 # config.example.php (placeholders only) is committed in its place.
 backend/config/config.php
 
+# Passwords for docker compose; .env.example is committed in its place.
+.env
+
 # Logs are runtime output, not source. Nothing in this folder is tracked,
 # so it does not exist on a fresh clone: the logger must create it.
 backend/logs/*
