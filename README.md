@@ -53,9 +53,10 @@ domain knowledge and for lessons about what to do differently.
 | Backend | PHP 8.4, FlightPHP (REST API), PDO, Composer |
 | API documentation | OpenAPI 3 generated with swagger-php, shown with Swagger UI |
 | External API | [Open-Meteo](https://open-meteo.com/) (weather) |
-| Database | MySQL 8 |
+| Database | MySQL 8 (9.7 on the server) |
 | Authentication | JWT (HS256, valid for 24 hours), passwords hashed with bcrypt |
 | Tests | PHPUnit 13 |
+| Hosting | [Railway](https://railway.com), from a Docker image (Apache) |
 
 All frontend libraries are stored in `frontend/assets/lib/`, so the app runs without
 internet access.
@@ -244,7 +245,7 @@ How the API behaves:
   the content type), `X-Frame-Options: DENY` (no other site can show it in a frame),
   `Referrer-Policy: no-referrer` (our addresses are not passed on) and `Cache-Control: no-store`
   (personal data is not cached). The pages in `frontend/` and Swagger UI are sent by the web
-  server itself, so these headers are not on them.
+  server itself; in the Docker image, `docker/apache.conf` gives them the first three.
 
 ## External API
 
@@ -267,8 +268,8 @@ also says whether one is expected at any time in the next 12 hours.
   up the other cards. The browser keeps the answer for 10 minutes. When the endpoint answers
   `503`, the card says so quietly; a forecast thunderstorm shows a warning in the card.
 - Open-Meteo answered in about 3 seconds on some days. PHP's built-in server (`php -S`) handles
-  one request at a time, so while it waits for the weather nothing else is answered. A real
-  web server (Apache) does not have this problem.
+  one request at a time, so while it waits for the weather nothing else is answered. The
+  deployed application runs on Apache, which does not have this problem.
 
 ## Running the project locally
 
@@ -362,30 +363,43 @@ wrong are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## How the frontend works
 
-The pages are plain HTML files in `frontend/views/`, one per page, loaded on first use by
-spapp. Everything else is in `frontend/js/`:
+The frontend is split into model, view and controller:
+
+```
+view (HTML)  <->  controller  ->  service  ->  RestClient  ->  REST API
+```
+
+- **View:** `frontend/views/`, one plain HTML file per page without any script, loaded on first
+  use by spapp.
+- **Controller:** `js/controllers/*-controller.js`, one per page. It reads the form, asks a
+  service and shows the answer. `init` binds the page's events once; `load` fetches the data on
+  every visit. A controller never knows an address of the API.
+- **Service:** `js/services/*-service.js`, one per part of the API (for example `MachineService`
+  with `getAll`, `create`, `update`, `remove`). Services are the only code that calls the
+  backend, through `RestClient`, and they never touch the page.
+
+A PHPUnit test (`backend/tests/structure/FrontendStructureTest.php`) reads the files and fails
+when code lands in the wrong place, or when a value goes into HTML without being escaped.
+
+The rest of `frontend/js/` is shared by all pages:
 
 | File | Job |
 |---|---|
 | `config.js` | The API address (worked out from the address of the page, so it needs no editing after deployment) and the keys under which the token and the user are stored |
 | `auth.js` | Keeps the token and the logged-in user in `localStorage`; says whether somebody is logged in (the token's expiry has not passed) and whether they are an admin |
 | `rest-client.js` | The only place that calls `$.ajax`: adds the base address and the `Authorization` header and handles the errors |
-| `utils.js` | Toast messages, the confirmation dialog, escaping of text and date formatting |
-| `validation.js` | The rules of the forms, the same as on the server ([docs/validation-rules.md](docs/validation-rules.md)), and how a mistake is shown. |
+| `utils.js` | Toast messages, the confirmation dialog, blocking the page while a form is sent, escaping of text and date formatting |
+| `validation.js` | The rules of the forms, the same as on the server ([docs/validation-rules.md](docs/validation-rules.md)), and how a mistake is shown |
 | `paged-list.js` | What the runs, conversions and maintenance lists share: filters, sorting, the pager |
-| `pages/*-page.js` | One script per page. `init` binds the page's events once; `load` fetches the data on every visit |
 | `app.js` | The routes, the check that a page may be opened, the sidebar and the helpers for forms |
-
-In Milestone 4 the page scripts call `RestClient` directly. Milestone 5 moves the calls into
-`js/services/` and the page logic into controllers.
 
 How errors reach the user:
 
 - A `401` ends the session: the stored token is removed and the login page opens.
 - Every other failure, including "the server cannot be reached" and `403`, goes to the
   page that sent the request, which shows the message where it shows its other errors (in the
-  dialog, under the form, in the table) and enables its Save button again. A request whose
-  page has no handler gets a toast.
+  dialog, under the form, in the table) and unblocks the page. A request whose page has no
+  handler gets a toast.
 - Text from the API or from a user is always inserted as text, never as HTML, so a name such
   as `<b>x</b>` is shown as typed.
 - The checks of the pages (a required field, a password rule, an end after its start) run in
@@ -398,15 +412,9 @@ How errors reach the user:
   screen, so in that time a tap on the user menu lands on the toast.
 - Updating a run or a conversion on its details page sends several requests (the changed
   material usages and parameter values, then the record itself), not one, so an interruption
-  in the middle can leave it half saved. A single request that carries all of it is a
-  candidate for Milestone 5.
+  in the middle can leave it half saved. A single request that carries all of it would solve
+  this.
 - The wizard that creates a run asks for the recipes of the product one request per recipe;
   a `GET /products/{id}/recipes` endpoint would replace those requests.
 - Old tokens are not revoked on logout or after a password change (see
   [Roles and test accounts](#roles-and-test-accounts)).
-
-## Coming in later milestones
-
-| Milestone | Adds to this README |
-|---|---|
-| 5 | The frontend split into services and controllers |

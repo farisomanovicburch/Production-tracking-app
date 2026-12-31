@@ -14,22 +14,25 @@
 - Run the app from the project root: `php -S localhost:8000 server.php` (frontend /frontend/, API /backend/, Swagger /backend/public/v1/docs/).
 ## Folder structure
 - frontend/: css/, js/, views/ (one HTML file per view), assets/
-  - js/: config.js (API address, storage keys), auth.js (token + user in localStorage), rest-client.js (the only file with $.ajax), utils.js (toast, confirm, escape, dates), paged-list.js (the list behaviour runs, conversions and maintenance share), app.js (routes, guard, sidebar, form helpers)
-  - js/pages/: one *-page.js per view (init binds events once, load fetches on every visit). In M4 these call RestClient directly (lecture 10). M5 moves the calls into js/services/ (the only code that calls the backend) and the page logic into controllers/ (course week 11); js/services/ holds only .gitkeep until then.
+  - js/: config.js (API address, storage keys), auth.js (token + user in localStorage), rest-client.js (the only file with $.ajax), utils.js (toast, confirm, block/unblock, escape, dates), validation.js (the form rules: Validation.RULES, attach, reset), paged-list.js (the list behaviour runs, conversions and maintenance share), app.js (routes, guard, sidebar, form helpers)
+  - js/controllers/: one *-controller.js per view, an object XController (init binds events once, load fetches on every visit). It reads and fills the page and asks services; it never calls RestClient and never writes an API address.
+  - js/services/: one *-service.js per part of the API, an object XService. The only code that calls RestClient; it never touches the page. A new file needs a script tag in index.html, services before controllers.
 - server.php (project root): router for `php -S`; .htaccess and backend/.htaccess do the same job under Apache. Only frontend/ and backend/public/ are served as files, everything else is private (404): change all three files together (PublicFilesTest).
 - Dockerfile, .dockerignore (an allow-list), docker/ (apache.conf: the site, php.ini): the production image that the host builds. docker-compose.yml + .env (git-ignored, template .env.example) run it with a MySQL locally on http://localhost:8080.
 - backend/: index.php (front controller), rest/ (routes/, services/, dao/), utils/, public/v1/docs/, middleware/, config/, logs/ — the course repo's layout
-  - middleware/: AuthMiddleware (checks the JWT, reads role + is_active from the database), RoleMiddleware (admin-only routes), ErrorMiddleware (every exception and unknown URL ends here), RequestLogMiddleware
+  - middleware/: AuthMiddleware (checks the JWT, reads role + is_active from the database), RoleMiddleware (admin-only routes), ErrorMiddleware (every exception and unknown URL ends here), RequestLogMiddleware, SecurityHeadersMiddleware (the API's answers; docker/apache.conf does it for the static files)
   - utils/: exceptions.php (HttpException and its subclasses, each carrying its HTTP status), Validator.php, Roles.php, Logger.php (info.log and error.log in backend/logs/, git-ignored, never writes passwords or tokens)
   - public/v1/docs/: Swagger UI (index.html), swagger.php (generates the OpenAPI JSON), doc_setup.php (API info + shared schemas), paths/ (one *Paths class per routes file)
-  - tests/: PHPUnit tests: schema/ (database rules, sample data), dao/, services/, api/ (HTTP route tests), utils/, fixtures/ (fake external APIs)
+  - tests/: PHPUnit tests: schema/ (database rules, sample data), dao/, services/, api/ (HTTP route tests), structure/ (where frontend code lives), utils/, fixtures/ (fake external APIs)
 - database/production_tracker.sql: the whole database (schema + sample data). It DROPS and recreates production_tracker, and the test bootstrap runs it before every test run.
-- docs/: AI_LOG.md and other documentation
+- docs/: AI_LOG.md, DEPLOYMENT.md (Railway: settings, steps, checklist, resetting the data), validation-rules.md, permission-matrix.md, erd.md
+- Live: https://app-production-04898c9b.up.railway.app. Railway deploys every push to milestone5.
 ## Frontend rules
 - Each view is in its own file in frontend/views/.
 - Use Bootstrap 5 classes; avoid inline styles.
 - Responsive design is a project requirement: every frontend change must keep the app usable on a phone (360px wide). Check the change at phone width as well as desktop before calling it done.
-- Only rest-client.js calls $.ajax. A page passes onError when it can show the message itself; RestClient answers a 401 with logout and the login page (onError is not called), and gives every other failure, status 0 and 403 included, to onError. Without onError it shows a toast. A page that disables a button while it waits enables it again in onError.
+- View -> controller -> service -> RestClient (FrontendStructureTest checks it, with raw values in HTML strings). Only rest-client.js calls $.ajax. A page passes onError when it can show the message itself; RestClient answers a 401 with logout and the login page (onError is not called), and gives every other failure, status 0 and 403 included, to onError. Without onError it shows a toast. A form blocks the page with Utils.block() while it is sent and calls Utils.unblock() on success and in onError.
+- Form rules live in Validation.RULES (jQuery Validation), not in HTML5 attributes, and match the server's: change validation.js, the service's validate() and docs/validation-rules.md together. The field names are the API's.
 - Text from the API or from a user goes into the page with .text() or Utils.escape(), never as raw HTML (the backend stores names exactly as typed).
 - The three long lists (runs, conversions, maintenance) use PagedList: the server filters, sorts and pages them, the answer is {data, total, page, per_page}, and they open on the last 30 days.
 - app.js decides what a user is shown (guard, .admin-only), the backend decides what a user may do. Never rely on the first for security.

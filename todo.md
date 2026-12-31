@@ -6,14 +6,8 @@ are the old ones, so they still match the Milestone 4 pull request description.
 
 ### Housekeeping
 
-16. Delete `frontend/js/services/.gitkeep` when the first real file lands in that folder.
-    - Milestone 5: the API calls move out of `frontend/js/pages/*-page.js` into `services/`
-      (course week 11), and the page logic into `controllers/`
-
 ### Later (Milestone 5 or after)
 
-20. Give the app its own MySQL user before deployment (Milestone 5). Sonar is still skipped.
-    - backend/config/config.example.php:12 (`DB_USER` defaults to `root`, the password to empty)
 21. Index `started_at` on production_runs, conversion_runs and maintenance_records.
     - Measured with 60,000 runs: a month's list 148 ms -> 2 ms, its count 29 ms -> 0.4 ms
     - The lists now open on the last 30 days, so the slow case (the first page without any filter,
@@ -52,6 +46,6 @@ The Lecture column says which lecture the code comes from (course repo: campus-e
 | 9 | feat: the app's own MySQL user (item 20): `database/create-app-user.sql` with only the privileges the backend needs, `config.example.php` and README say not to use root | 13 | done |
 | 10 | feat: deployment files for the chosen host (A or B: Dockerfile on PHP 8.4 with Apache + mod_rewrite + the Authorization rule + `Europe/Sarajevo`, docker-compose.yml, `.env.example`, `.dockerignore`, a root page that opens `frontend/`; C: the upload steps) | 13 | done |
 | 11 | docs: DEPLOYMENT.md (steps for the host, the hosted-database import, the after-deploy checklist) and the fixes the first deployment dry run shows (Swagger server URL, writable `backend/logs`, `composer install --no-dev` still serves Swagger) | 13 | done |
-| 12 | no commit: deploy, then walk the checklist on the live link: log in as each test account, create and delete a run, Swagger loads, the weather card works from the server, `info.log` gets lines, HTTPS | 13 | |
-| 13 | docs: README (live link, Swagger link, test accounts, deployment section, frontend structure and Known limits updated), CLAUDE.md (folder structure and Frontend rules say services/controllers, not pages), `todo.md` cleaned by you | none | |
+| 12 | no commit: deploy, then walk the checklist on the live link: log in as each test account, create and delete a run, Swagger loads, the weather card works from the server, `info.log` gets lines, HTTPS | 13 | done |
+| 13 | docs: README (live link, Swagger link, test accounts, deployment section, frontend structure and Known limits updated), CLAUDE.md (folder structure and Frontend rules say services/controllers, not pages), `todo.md` cleaned by you | none | done |
 | 14 | docs: AI_LOG Milestone 5 section (at least 2 cases where the AI was wrong), then the PR description | none | last |
