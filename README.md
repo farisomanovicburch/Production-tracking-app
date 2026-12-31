@@ -1,12 +1,19 @@
 # Production Tracker
 
-> **Status: Milestone 4.** The application works from the page to the database. Every page
+> **Status: Milestone 5.** The application is online and works from the page to the database. Every page
 > of the single-page application loads and saves its data through the REST API. Users log in
 > with a JWT, and the API enforces the roles: admins manage everything, operators log
 > production runs, conversions and maintenance and change only their own. The API also
 > filters, sorts and pages the long lists, and logs requests and errors to files. The weather
-> on the dashboard comes from the external Open-Meteo API. Milestone 5 deploys the application
-> and splits the frontend into services and controllers.
+> on the dashboard comes from the external Open-Meteo API.
+
+**Live application:** <https://app-production-04898c9b.up.railway.app> (log in with a
+[test account](#roles-and-test-accounts))
+
+**API documentation (Swagger):** <https://app-production-04898c9b.up.railway.app/backend/public/v1/docs/>
+
+The first visit after a quiet period can take a few seconds, because the free hosting puts idle
+services to sleep.
 
 ## Project description
 
@@ -167,8 +174,9 @@ Test accounts (created by `database/production_tracker.sql`):
 The backend is a REST API built with FlightPHP: 77 endpoints that create, read, update and
 delete the data of all 15 tables, plus login, the own account and the weather.
 
-**Documentation:** Swagger UI at <http://localhost:8000/backend/public/v1/docs/> once the
-project runs locally (see [Running the project locally](#running-the-project-locally)).
+**Documentation:** Swagger UI, [online](https://app-production-04898c9b.up.railway.app/backend/public/v1/docs/)
+or at <http://localhost:8000/backend/public/v1/docs/> once the project runs locally (see
+[Running the project locally](#running-the-project-locally)).
 Every endpoint shows its request body, its possible answers and examples, and *Try it out*
 sends real requests.
 
@@ -346,6 +354,12 @@ The pages are loaded with AJAX, so opening `frontend/index.html` straight from d
 step 5 does that. VS Code's **Live Server** extension also works for the pages (go to
 `/frontend/`), but it does not run the API.
 
+## Deployment
+
+The application runs on Railway: a service built from the `Dockerfile` and a MySQL service next to
+it. The steps, the settings, the checklist after a deployment and what to do when something is
+wrong are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## How the frontend works
 
 The pages are plain HTML files in `frontend/views/`, one per page, loaded on first use by
@@ -395,4 +409,4 @@ How errors reach the user:
 
 | Milestone | Adds to this README |
 |---|---|
-| 5 | The link to the deployed application and its Swagger documentation; the frontend split into services and controllers; a MySQL user of its own for the application |
+| 5 | The frontend split into services and controllers |
