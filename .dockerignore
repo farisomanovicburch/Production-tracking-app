@@ -1,0 +1,15 @@
+# What docker build may see. Everything is left out except what the image needs, so a new file with a secret in it
+# cannot end up in the image by accident.
+*
+!.htaccess
+!docker
+!frontend
+!backend
+
+# Inside backend/: local secrets, logs, tests, and packages that the image installs itself.
+backend/config/config.php
+backend/logs
+backend/vendor
+backend/tests
+backend/phpunit.xml
+backend/.phpunit.result.cache

@@ -19,9 +19,19 @@ class Validator
         }
     }
 
+    // JSON can send a list, a number or true where text belongs. A list cast to string is the word "Array" plus a PHP
+    // warning, which ends the request as a 500, so every check looks at the type before it treats a value as text.
+    public static function text($value, $field)
+    {
+        if (!is_string($value)) {
+            throw new ValidationException("Field '$field' must be text.");
+        }
+    }
+
     public static function length($value, $field, $min, $max)
     {
-        $length = mb_strlen(trim((string) $value));
+        self::text($value, $field);
+        $length = mb_strlen(trim($value));
         if ($length < $min || $length > $max) {
             throw new ValidationException("Field '$field' must be between $min and $max characters long.");
         }
@@ -40,7 +50,7 @@ class Validator
     // "1e3", which MySQL reads as 1000.
     public static function decimal($value, $field, $min = null, $max = null)
     {
-        if (is_bool($value) || !preg_match('/^-?\d+(\.\d+)?$/', (string) $value)) {
+        if (!is_scalar($value) || is_bool($value) || !preg_match('/^-?\d+(\.\d+)?$/', (string) $value)) {
             throw new ValidationException("Field '$field' must be a number.");
         }
         self::range((float) $value, $field, $min, $max);
@@ -70,9 +80,12 @@ class Validator
     }
 
     // Formatting the parsed value back and comparing catches dates PHP would silently roll over (30 February).
+    // The parser refuses a NUL byte with an exception instead of false, which would become a 500.
     public static function datetime($value, $field)
     {
-        $parsed = DateTime::createFromFormat('Y-m-d H:i:s', (string) $value);
+        $parsed = is_string($value) && !str_contains($value, "\0")
+            ? DateTime::createFromFormat('Y-m-d H:i:s', $value)
+            : false;
         if (!$parsed || $parsed->format('Y-m-d H:i:s') !== $value) {
             throw new ValidationException("Field '$field' must be a date and time (YYYY-MM-DD HH:MM:SS).");
         }
@@ -89,10 +102,21 @@ class Validator
         }
     }
 
+    /*
+     * For a NEW password only, never for the one typed at login: accounts from before the 72-byte limit must still be
+     * able to log in. bcrypt reads only the first 72 bytes (strlen counts bytes, mb_strlen characters), so of a longer
+     * password the rest would protect nothing, and it refuses a NUL byte with an exception, which would become a 500.
+     */
     public static function password($value, $field = 'password')
     {
-        $value = (string) $value;
-        if (strlen($value) < 8 || !preg_match('/[A-Za-z]/', $value) || !preg_match('/\d/', $value)) {
+        self::text($value, $field);
+        if (str_contains($value, "\0")) {
+            throw new ValidationException("Field '$field' contains a character that is not allowed.");
+        }
+        if (strlen($value) > 72) {
+            throw new ValidationException("Field '$field' must be at most 72 bytes long (letters like č count as 2).");
+        }
+        if (mb_strlen($value) < 8 || !preg_match('/[A-Za-z]/', $value) || !preg_match('/\d/', $value)) {
             throw new ValidationException("Field '$field' must have at least 8 characters, including a letter and a number.");
         }
     }

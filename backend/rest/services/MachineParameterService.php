@@ -12,6 +12,9 @@ class MachineParameterService extends BaseService
     // machine, because the values already saved for it belong to that machine's runs.
     private const ACCEPTED_FIELDS = ['name', 'unit', 'display_order', 'is_active'];
 
+    // The largest value of an INT column; MySQL refuses anything above it.
+    private const MAX_INT = 2147483647;
+
     private $machineService;
 
     public function __construct($dao = null, $machineService = null)
@@ -34,7 +37,7 @@ class MachineParameterService extends BaseService
         $parameter['machine_id'] = $machineId;
         // The column's default is 0, which would put every new parameter at the top of the run form.
         if (!isset($parameter['display_order'])) {
-            $parameter['display_order'] = $this->nextDisplayOrder($machineId);
+            $parameter['display_order'] = min($this->nextDisplayOrder($machineId), self::MAX_INT);
         }
         return parent::add($parameter);
     }
@@ -77,7 +80,7 @@ class MachineParameterService extends BaseService
             Validator::length($parameter['unit'], 'unit', 1, 20);
         }
         if (array_key_exists('display_order', $parameter)) {
-            Validator::integer($parameter['display_order'], 'display_order', 0);
+            Validator::integer($parameter['display_order'], 'display_order', 0, self::MAX_INT);
         }
         if (array_key_exists('is_active', $parameter)) {
             Validator::boolean($parameter['is_active'], 'is_active');

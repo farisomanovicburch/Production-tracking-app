@@ -41,22 +41,19 @@
                             <div class="card-body row g-3">
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailWarmup">Warm-up start <span class="text-muted">(optional)</span></label>
-                                    <input class="form-control" id="runDetailWarmup" type="datetime-local">
+                                    <input class="form-control" id="runDetailWarmup" name="warmup_started_at" type="datetime-local">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailStart">Start</label>
-                                    <input class="form-control" id="runDetailStart" type="datetime-local" required data-after="#runDetailWarmup" data-order-message="The run must start after the warm-up began.">
-                                    <div class="invalid-feedback">Enter the start, after the warm-up began.</div>
+                                    <input class="form-control" id="runDetailStart" name="started_at" type="datetime-local">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailStable">Stable from <span class="text-muted">(optional)</span></label>
-                                    <input class="form-control" id="runDetailStable" type="datetime-local" data-after="#runDetailStart" data-order-message="The run becomes stable after it starts.">
-                                    <div class="invalid-feedback">After the start.</div>
+                                    <input class="form-control" id="runDetailStable" name="stable_at" type="datetime-local">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailEnd">End</label>
-                                    <input class="form-control" id="runDetailEnd" type="datetime-local" required data-after="#runDetailStart, #runDetailStable" data-order-message="The run must end after it started and became stable.">
-                                    <div class="invalid-feedback">Enter the end, after the start and the stable time.</div>
+                                    <input class="form-control" id="runDetailEnd" name="ended_at" type="datetime-local">
                                 </div>
                                 <div class="col-12">
                                     <span class="text-muted">Duration:</span>
@@ -83,27 +80,23 @@
                             <div class="card-body row g-3">
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailOutputKg">Produced (<span data-unit>kg</span>)</label>
-                                    <input class="form-control" id="runDetailOutputKg" type="number" min="0" step="0.001" required>
-                                    <div class="invalid-feedback">Enter 0 or more.</div>
+                                    <input class="form-control" id="runDetailOutputKg" name="quantity_produced" type="number" step="0.001">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailScrapKg">Scrap (kg)</label>
-                                    <input class="form-control" id="runDetailScrapKg" type="number" min="0" step="0.001" required>
-                                    <div class="invalid-feedback">Enter 0 or more.</div>
+                                    <input class="form-control" id="runDetailScrapKg" name="scrap_kg" type="number" step="0.001">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailNetWeight">Net per unit (kg)</label>
-                                    <input class="form-control" id="runDetailNetWeight" type="number" min="0.0001" step="0.0001">
-                                    <div class="invalid-feedback">Use a weight above 0.</div>
+                                    <input class="form-control" id="runDetailNetWeight" name="net_weight_per_unit_kg" type="number" step="0.0001">
                                 </div>
                                 <div class="col-sm-6">
                                     <label class="form-label" for="runDetailGrossWeight">Gross per unit (kg)</label>
-                                    <input class="form-control" id="runDetailGrossWeight" type="number" min="0.0001" step="0.0001" data-not-before="#runDetailNetWeight" data-order-message="The gross weight must be at least the net weight.">
-                                    <div class="invalid-feedback">Above 0, and at least the net weight.</div>
+                                    <input class="form-control" id="runDetailGrossWeight" name="gross_weight_per_unit_kg" type="number" step="0.0001">
                                 </div>
                                 <div class="col-12">
                                     <label class="form-label" for="runDetailNotes">Notes</label>
-                                    <textarea class="form-control" id="runDetailNotes" rows="2" maxlength="1000"></textarea>
+                                    <textarea class="form-control" id="runDetailNotes" name="notes" rows="2"></textarea>
                                 </div>
                             </div>
                         </div>

@@ -142,9 +142,7 @@ class AuthService
     {
         Validator::required($data, $fields);
         foreach ($fields as $field) {
-            if (!is_string($data[$field])) {
-                throw new ValidationException("Field '$field' must be text.");
-            }
+            Validator::text($data[$field], $field);
         }
     }
 

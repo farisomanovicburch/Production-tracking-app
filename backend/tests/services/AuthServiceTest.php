@@ -302,6 +302,30 @@ final class AuthServiceTest extends DatabaseTestCase
         $this->assertRejected(fn () => $this->service->changePassword($this->passwordChange(['new_password' => 12345678]), $id), "Field 'new_password' must be text.");
     }
 
+    public function testChangePasswordRejectsANewPasswordBcryptWouldCut(): void
+    {
+        $id = $this->registeredUser()['id'];
+
+        $this->assertRejected(
+            fn () => $this->service->changePassword($this->passwordChange(['new_password' => str_repeat('a', 72) . '1']), $id),
+            "Field 'new_password' must be at most 72 bytes long (letters like č count as 2)."
+        );
+    }
+
+    // Accounts from before the limit exist with longer passwords. The limit is for new passwords only: checked at
+    // login or on the current password, it would lock those users out with no way to choose a shorter one.
+    public function testAnOldPasswordOverTheLimitStillLogsInAndCanBeReplaced(): void
+    {
+        $id = $this->registeredUser()['id'];
+        $long = str_repeat('a', 80) . '1';
+        (new UserDao())->update(['password_hash' => password_hash($long, PASSWORD_BCRYPT)], $id);
+
+        $this->assertSame($id, $this->service->login(['email' => self::EMAIL, 'password' => $long])['user']['id']);
+
+        $this->service->changePassword(['current_password' => $long, 'new_password' => 'changed456'], $id);
+        $this->assertSame($id, $this->service->login(['email' => self::EMAIL, 'password' => 'changed456'])['user']['id']);
+    }
+
     /* ---------- what login writes to the logs ---------- */
 
     public function testASuccessfulLoginIsWrittenToInfoLogWithUserAndRole(): void

@@ -11,6 +11,10 @@ abstract class ApiTestCase extends TestCase
     private static $servers = [];
     private static $openApi = null;
 
+    // The headers of the last answer, names in lower case. Not part of what request() returns: tests compare whole
+    // answers before and after, and the Date header changes every second.
+    protected array $lastHeaders = [];
+
     public static function setUpBeforeClass(): void
     {
         if (self::$baseUrl === null) {
@@ -74,8 +78,17 @@ abstract class ApiTestCase extends TestCase
             $headers[] = 'Content-Type: application/json';
             curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body));
         }
+        $this->lastHeaders = [];
         curl_setopt_array($curl, [
             CURLOPT_CUSTOMREQUEST => $method,
+            // curl hands over one header line at a time and wants its length back.
+            CURLOPT_HEADERFUNCTION => function ($curl, $line) {
+                if (str_contains($line, ':')) {
+                    [$name, $value] = explode(':', $line, 2);
+                    $this->lastHeaders[strtolower($name)] = trim($value);
+                }
+                return strlen($line);
+            },
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_TIMEOUT => 10,

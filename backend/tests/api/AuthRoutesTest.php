@@ -73,6 +73,15 @@ final class AuthRoutesTest extends ApiTestCase
         $this->assertDocumented('POST', '/auth/register', 400);
     }
 
+    // bcrypt refuses a NUL byte with an exception, which used to reach the client as a 500.
+    public function testRegisterWithANulByteInThePasswordAnswers400(): void
+    {
+        $response = $this->register('REG-NUL', ['password' => "secret123\x00"]);
+
+        $this->assertSame(400, $response['status']);
+        $this->assertSame("Field 'password' contains a character that is not allowed.", $response['body']['error']);
+    }
+
     /* ---------- POST /auth/login ---------- */
 
     public function testLoginAnswers200WithTheUserAndAToken(): void

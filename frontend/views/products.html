@@ -21,7 +21,7 @@
                         <th scope="col" class="text-end pe-3">Actions</th>
                     </tr>
                 </thead>
-                <!-- Filled by products-page.js. -->
+                <!-- Filled by products-controller.js. -->
                 <tbody id="productsBody">
                     <tr><td colspan="8" class="ps-3 text-muted">Loading…</td></tr>
                 </tbody>
@@ -41,46 +41,40 @@
                     <div class="row g-3">
                         <div class="col-sm-4">
                             <label class="form-label" for="productCode">Code</label>
-                            <input class="form-control" id="productCode" type="text" minlength="2" maxlength="20" required>
-                            <div class="invalid-feedback">Enter a code.</div>
+                            <input class="form-control" id="productCode" name="code" type="text">
                         </div>
                         <div class="col-sm-8">
                             <label class="form-label" for="productName">Name</label>
-                            <input class="form-control" id="productName" type="text" minlength="2" maxlength="100" required>
-                            <div class="invalid-feedback">Enter the product's name.</div>
+                            <input class="form-control" id="productName" name="name" type="text">
                         </div>
                         <div class="col-6 col-sm-4">
                             <label class="form-label" for="productWidth">Width (mm)</label>
-                            <input class="form-control" id="productWidth" type="number" min="1" step="1">
-                            <div class="invalid-feedback">Use a whole number above 0.</div>
+                            <input class="form-control" id="productWidth" name="width_mm" type="number">
                         </div>
                         <div class="col-6 col-sm-4">
                             <label class="form-label" for="productThickness">Thickness (µm)</label>
-                            <input class="form-control" id="productThickness" type="number" min="1" step="1">
-                            <div class="invalid-feedback">Use a whole number above 0.</div>
+                            <input class="form-control" id="productThickness" name="thickness_um" type="number">
                         </div>
                         <div class="col-6 col-sm-4">
                             <label class="form-label" for="productLength">Length (m)</label>
-                            <input class="form-control" id="productLength" type="number" min="0.01" step="0.01">
-                            <div class="invalid-feedback">Use a length above 0.</div>
+                            <input class="form-control" id="productLength" name="length_m" type="number" step="0.01">
                         </div>
                         <div class="col-6 col-sm-4">
                             <label class="form-label" for="productUnit">Unit</label>
-                            <select class="form-select" id="productUnit" required data-locked-editing aria-describedby="productUnitHelp">
+                            <select class="form-select" id="productUnit" name="unit" data-locked-editing aria-describedby="productUnitHelp">
                                 <option value="">Choose…</option>
                                 <option value="kg">kg</option>
                                 <option value="pcs">pcs</option>
                             </select>
-                            <div class="invalid-feedback">Choose a unit.</div>
                             <div class="form-text" id="productUnitHelp">Cannot be changed later.</div>
                         </div>
                         <div class="col-12">
                             <label class="form-label" for="productDescription">Description <span class="text-muted">(optional)</span></label>
-                            <textarea class="form-control" id="productDescription" rows="2" maxlength="255"></textarea>
+                            <textarea class="form-control" id="productDescription" name="description" rows="2"></textarea>
                         </div>
                         <div class="col-12">
                             <div class="form-check form-switch">
-                                <input class="form-check-input" id="productActive" type="checkbox" checked>
+                                <input class="form-check-input" id="productActive" name="is_active" type="checkbox" checked>
                                 <label class="form-check-label" for="productActive">Active</label>
                             </div>
                         </div>

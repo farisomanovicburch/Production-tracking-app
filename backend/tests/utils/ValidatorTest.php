@@ -53,6 +53,12 @@ final class ValidatorTest extends TestCase
         );
     }
 
+    #[DataProvider('notText')]
+    public function testLengthRejectsAnythingThatIsNotText(mixed $value): void
+    {
+        $this->assertRejected(fn () => Validator::length($value, 'name', 1, 100), "Field 'name' must be text.");
+    }
+
     /* ---------- integer ---------- */
 
     public function testIntegerAcceptsAWholeNumberAsTextFromAForm(): void
@@ -93,7 +99,7 @@ final class ValidatorTest extends TestCase
 
     public static function notDecimals(): array
     {
-        return ['text' => ['ten'], 'comma as separator' => ['2,5'], 'exponent' => ['1e3'], 'boolean' => [true]];
+        return ['text' => ['ten'], 'comma as separator' => ['2,5'], 'exponent' => ['1e3'], 'boolean' => [true], 'list' => [[5]]];
     }
 
     #[DataProvider('notDecimals')]
@@ -178,11 +184,13 @@ final class ValidatorTest extends TestCase
             'impossible date'     => ['2026-02-30 06:00:00'],
             'impossible hour'     => ['2026-10-05 25:00:00'],
             'not normalised yet'  => ['2026-10-05T06:00'],
+            'list'                => [['2026-10-05 06:00:00']],
+            'NUL byte at the end' => ["2026-10-05 06:00:00\x00"],
         ];
     }
 
     #[DataProvider('notDatetimes')]
-    public function testDatetimeRejectsAnythingElse(string $value): void
+    public function testDatetimeRejectsAnythingElse(mixed $value): void
     {
         $this->assertRejected(
             fn () => Validator::datetime($value, 'started_at'),
@@ -223,6 +231,26 @@ final class ValidatorTest extends TestCase
         $this->assertRejected(fn () => Validator::date($value, 'from'), "Field 'from' must be a date (YYYY-MM-DD).");
     }
 
+    /* ---------- text ---------- */
+
+    public function testTextAcceptsText(): void
+    {
+        Validator::text('Ana', 'full_name');
+        $this->addToAssertionCount(1);
+    }
+
+    // What JSON can send in place of text. (string) ['Ana'] is the word "Array": five letters, a valid name.
+    public static function notText(): array
+    {
+        return ['list' => [['Ana']], 'object' => [['first' => 'Ana']], 'number' => [12345678], 'true' => [true]];
+    }
+
+    #[DataProvider('notText')]
+    public function testTextRejectsAnythingElse(mixed $value): void
+    {
+        $this->assertRejected(fn () => Validator::text($value, 'full_name'), "Field 'full_name' must be text.");
+    }
+
     /* ---------- password ---------- */
 
     public function testPasswordAcceptsEightCharactersWithALetterAndANumber(): void
@@ -233,7 +261,8 @@ final class ValidatorTest extends TestCase
 
     public static function weakPasswords(): array
     {
-        return ['too short' => ['abc123'], 'no number' => ['password'], 'no letter' => ['12345678']];
+        // The last one has 5 characters but 8 bytes: the rule promises characters, so bytes must not count.
+        return ['too short' => ['abc123'], 'short, but 8 bytes' => ['ččča1'], 'no number' => ['password'], 'no letter' => ['12345678']];
     }
 
     #[DataProvider('weakPasswords')]
@@ -243,5 +272,37 @@ final class ValidatorTest extends TestCase
             fn () => Validator::password($password),
             "Field 'password' must have at least 8 characters, including a letter and a number."
         );
+    }
+
+    #[DataProvider('notText')]
+    public function testPasswordRejectsAnythingThatIsNotText(mixed $value): void
+    {
+        $this->assertRejected(fn () => Validator::password($value), "Field 'password' must be text.");
+    }
+
+    public function testPasswordAcceptsExactly72Bytes(): void
+    {
+        Validator::password(str_repeat('a', 71) . '1');
+        $this->addToAssertionCount(1);
+    }
+
+    // The second one has 39 characters but 76 bytes: bcrypt counts bytes, and "č" is two of them.
+    public static function tooLongPasswords(): array
+    {
+        return ['73 plain letters' => [str_repeat('a', 72) . '1'], '37 times č' => [str_repeat('č', 37) . 'a1']];
+    }
+
+    #[DataProvider('tooLongPasswords')]
+    public function testPasswordRejectsMoreThan72Bytes(string $password): void
+    {
+        $this->assertRejected(
+            fn () => Validator::password($password),
+            "Field 'password' must be at most 72 bytes long (letters like č count as 2)."
+        );
+    }
+
+    public function testPasswordRejectsANulByte(): void
+    {
+        $this->assertRejected(fn () => Validator::password("secret123\x00"), "Field 'password' contains a character that is not allowed.");
     }
 }

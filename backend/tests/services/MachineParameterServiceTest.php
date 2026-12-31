@@ -98,6 +98,24 @@ final class MachineParameterServiceTest extends DatabaseTestCase
         );
     }
 
+    // The column is an INT: MySQL refuses anything larger, which would reach the user as a 500.
+    public function testAddRejectsADisplayOrderTheColumnCannotHold(): void
+    {
+        $this->assertRejected(
+            fn () => $this->addParameter($this->createMachine('extrusion'), ['display_order' => 2147483648]),
+            "Field 'display_order' must be at most 2147483647."
+        );
+    }
+
+    // "One after the last" does not exist here, so the new parameter shares the last place.
+    public function testANewParameterCanStillBeAddedAfterTheLargestDisplayOrder(): void
+    {
+        $machineId = $this->createMachine('extrusion');
+        $this->addParameter($machineId, ['name' => 'Last', 'display_order' => 2147483647]);
+
+        $this->assertSame(2147483647, $this->addParameter($machineId)['display_order']);
+    }
+
     // Some parameters are plain numbers; the column wants NULL, not an empty string.
     public function testAddStoresAnEmptyUnitAsNull(): void
     {

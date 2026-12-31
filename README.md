@@ -1,12 +1,19 @@
 # Production Tracker
 
-> **Status: Milestone 4.** The application works from the page to the database. Every page
+> **Status: Milestone 5.** The application is online and works from the page to the database. Every page
 > of the single-page application loads and saves its data through the REST API. Users log in
 > with a JWT, and the API enforces the roles: admins manage everything, operators log
 > production runs, conversions and maintenance and change only their own. The API also
 > filters, sorts and pages the long lists, and logs requests and errors to files. The weather
-> on the dashboard comes from the external Open-Meteo API. Milestone 5 deploys the application
-> and splits the frontend into services and controllers.
+> on the dashboard comes from the external Open-Meteo API.
+
+**Live application:** <https://app-production-04898c9b.up.railway.app> (log in with a
+[test account](#roles-and-test-accounts))
+
+**API documentation (Swagger):** <https://app-production-04898c9b.up.railway.app/backend/public/v1/docs/>
+
+The first visit after a quiet period can take a few seconds, because the free hosting puts idle
+services to sleep.
 
 ## Project description
 
@@ -42,13 +49,14 @@ domain knowledge and for lessons about what to do differently.
 
 | Layer | Technology |
 |---|---|
-| Frontend | HTML, CSS, JavaScript, jQuery 3.7, Bootstrap 5.2 ([SB Admin](https://startbootstrap.com/template/sb-admin) template), Font Awesome, [spapp](https://github.com/amiletti/spapp) (SPA routing, slightly modified) |
+| Frontend | HTML, CSS, JavaScript, jQuery 3.7, Bootstrap 5.2 ([SB Admin](https://startbootstrap.com/template/sb-admin) template), Font Awesome, [spapp](https://github.com/amiletti/spapp) (SPA routing, slightly modified), [jQuery Validation](https://jqueryvalidation.org/) 1.21, [BlockUI](https://github.com/malsup/blockui) 2.70 |
 | Backend | PHP 8.4, FlightPHP (REST API), PDO, Composer |
 | API documentation | OpenAPI 3 generated with swagger-php, shown with Swagger UI |
 | External API | [Open-Meteo](https://open-meteo.com/) (weather) |
-| Database | MySQL 8 |
+| Database | MySQL 8 (9.7 on the server) |
 | Authentication | JWT (HS256, valid for 24 hours), passwords hashed with bcrypt |
 | Tests | PHPUnit 13 |
+| Hosting | [Railway](https://railway.com), from a Docker image (Apache) |
 
 All frontend libraries are stored in `frontend/assets/lib/`, so the app runs without
 internet access.
@@ -167,8 +175,9 @@ Test accounts (created by `database/production_tracker.sql`):
 The backend is a REST API built with FlightPHP: 77 endpoints that create, read, update and
 delete the data of all 15 tables, plus login, the own account and the weather.
 
-**Documentation:** Swagger UI at <http://localhost:8000/backend/public/v1/docs/> once the
-project runs locally (see [Running the project locally](#running-the-project-locally)).
+**Documentation:** Swagger UI, [online](https://app-production-04898c9b.up.railway.app/backend/public/v1/docs/)
+or at <http://localhost:8000/backend/public/v1/docs/> once the project runs locally (see
+[Running the project locally](#running-the-project-locally)).
 Every endpoint shows its request body, its possible answers and examples, and *Try it out*
 sends real requests.
 
@@ -231,6 +240,12 @@ How the API behaves:
   address that does not exist. Each line says which user did it. Passwords and tokens are
   never written. A client never sees more than the short message; the details of a `500` are
   only in `error.log`.
+- Every answer of the API, errors included, carries four security headers
+  (`SecurityHeadersMiddleware`): `X-Content-Type-Options: nosniff` (the browser does not guess
+  the content type), `X-Frame-Options: DENY` (no other site can show it in a frame),
+  `Referrer-Policy: no-referrer` (our addresses are not passed on) and `Cache-Control: no-store`
+  (personal data is not cached). The pages in `frontend/` and Swagger UI are sent by the web
+  server itself; in the Docker image, `docker/apache.conf` gives them the first three.
 
 ## External API
 
@@ -253,8 +268,8 @@ also says whether one is expected at any time in the next 12 hours.
   up the other cards. The browser keeps the answer for 10 minutes. When the endpoint answers
   `503`, the card says so quietly; a forecast thunderstorm shows a warning in the card.
 - Open-Meteo answered in about 3 seconds on some days. PHP's built-in server (`php -S`) handles
-  one request at a time, so while it waits for the weather nothing else is answered. A real
-  web server (Apache) does not have this problem.
+  one request at a time, so while it waits for the weather nothing else is answered. The
+  deployed application runs on Apache, which does not have this problem.
 
 ## Running the project locally
 
@@ -309,12 +324,29 @@ also says whether one is expected at any time in the next 12 hours.
 | <http://localhost:8000/backend/> | The REST API, for example <http://localhost:8000/backend/machines> |
 | <http://localhost:8000/backend/public/v1/docs/> | Swagger UI |
 
-With Apache (XAMPP), `backend/.htaccess` routes the API requests instead of `server.php`. It
-also passes the `Authorization` header on to PHP, which Apache otherwise drops.
+With Apache (XAMPP), `.htaccess` and `backend/.htaccess` do the job of `server.php`. The second
+one also passes the `Authorization` header on to PHP, which Apache otherwise drops.
+
+Only `frontend/` and `backend/public/` can be downloaded. Everything else in the project folder
+(logs, configuration, the database script, `.git`) answers 404, with both servers.
 
 Log in with one of the [test accounts](#roles-and-test-accounts) (`admin@example.com` sees
 everything; `operator@example.com` has no admin pages). The test run rebuilds the database,
 so any data you entered is gone after `php vendor/bin/phpunit`.
+
+### With Docker instead
+
+Docker Desktop is enough: no PHP, Composer or MySQL has to be installed. Copy `.env.example` to
+`.env`, put your own values in it, then run from the project folder:
+
+```
+docker compose up -d --build
+```
+
+The app is at <http://localhost:8080>, with a MySQL of its own that is filled from
+`database/production_tracker.sql` on the first start. `docker compose down` stops both and keeps
+the data; `docker compose down -v` deletes the data too. The tests are not in the image, so they
+still need the local setup above.
 
 ### Frontend
 
@@ -323,31 +355,51 @@ The pages are loaded with AJAX, so opening `frontend/index.html` straight from d
 step 5 does that. VS Code's **Live Server** extension also works for the pages (go to
 `/frontend/`), but it does not run the API.
 
+## Deployment
+
+The application runs on Railway: a service built from the `Dockerfile` and a MySQL service next to
+it. The steps, the settings, the checklist after a deployment and what to do when something is
+wrong are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## How the frontend works
 
-The pages are plain HTML files in `frontend/views/`, one per page, loaded on first use by
-spapp. Everything else is in `frontend/js/`:
+The frontend is split into model, view and controller:
+
+```
+view (HTML)  <->  controller  ->  service  ->  RestClient  ->  REST API
+```
+
+- **View:** `frontend/views/`, one plain HTML file per page without any script, loaded on first
+  use by spapp.
+- **Controller:** `js/controllers/*-controller.js`, one per page. It reads the form, asks a
+  service and shows the answer. `init` binds the page's events once; `load` fetches the data on
+  every visit. A controller never knows an address of the API.
+- **Service:** `js/services/*-service.js`, one per part of the API (for example `MachineService`
+  with `getAll`, `create`, `update`, `remove`). Services are the only code that calls the
+  backend, through `RestClient`, and they never touch the page.
+
+A PHPUnit test (`backend/tests/structure/FrontendStructureTest.php`) reads the files and fails
+when code lands in the wrong place, or when a value goes into HTML without being escaped.
+
+The rest of `frontend/js/` is shared by all pages:
 
 | File | Job |
 |---|---|
 | `config.js` | The API address (worked out from the address of the page, so it needs no editing after deployment) and the keys under which the token and the user are stored |
 | `auth.js` | Keeps the token and the logged-in user in `localStorage`; says whether somebody is logged in (the token's expiry has not passed) and whether they are an admin |
 | `rest-client.js` | The only place that calls `$.ajax`: adds the base address and the `Authorization` header and handles the errors |
-| `utils.js` | Toast messages, the confirmation dialog, escaping of text and date formatting |
+| `utils.js` | Toast messages, the confirmation dialog, blocking the page while a form is sent, escaping of text and date formatting |
+| `validation.js` | The rules of the forms, the same as on the server ([docs/validation-rules.md](docs/validation-rules.md)), and how a mistake is shown |
 | `paged-list.js` | What the runs, conversions and maintenance lists share: filters, sorting, the pager |
-| `pages/*-page.js` | One script per page. `init` binds the page's events once; `load` fetches the data on every visit |
 | `app.js` | The routes, the check that a page may be opened, the sidebar and the helpers for forms |
-
-In Milestone 4 the page scripts call `RestClient` directly. Milestone 5 moves the calls into
-`js/services/` and the page logic into controllers.
 
 How errors reach the user:
 
 - A `401` ends the session: the stored token is removed and the login page opens.
 - Every other failure, including "the server cannot be reached" and `403`, goes to the
   page that sent the request, which shows the message where it shows its other errors (in the
-  dialog, under the form, in the table) and enables its Save button again. A request whose
-  page has no handler gets a toast.
+  dialog, under the form, in the table) and unblocks the page. A request whose page has no
+  handler gets a toast.
 - Text from the API or from a user is always inserted as text, never as HTML, so a name such
   as `<b>x</b>` is shown as typed.
 - The checks of the pages (a required field, a password rule, an end after its start) run in
@@ -360,15 +412,9 @@ How errors reach the user:
   screen, so in that time a tap on the user menu lands on the toast.
 - Updating a run or a conversion on its details page sends several requests (the changed
   material usages and parameter values, then the record itself), not one, so an interruption
-  in the middle can leave it half saved. A single request that carries all of it is a
-  candidate for Milestone 5.
+  in the middle can leave it half saved. A single request that carries all of it would solve
+  this.
 - The wizard that creates a run asks for the recipes of the product one request per recipe;
   a `GET /products/{id}/recipes` endpoint would replace those requests.
 - Old tokens are not revoked on logout or after a password change (see
   [Roles and test accounts](#roles-and-test-accounts)).
-
-## Coming in later milestones
-
-| Milestone | Adds to this README |
-|---|---|
-| 5 | The link to the deployed application and its Swagger documentation; the frontend split into services and controllers; a MySQL user of its own for the application |

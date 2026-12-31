@@ -745,3 +745,127 @@
   problem.
 - **How I fixed it:** I rejected both. The README lists it under known limits. Lesson: a finding comes
   with a cost for its fix, and the user decides if it is worth paying.
+
+## Milestone 5
+
+### Tools and tasks
+
+**1. Planning Milestone 5**
+- **Tool:** Claude Code, model Claude Sonnet 5.5.
+- **Task:** read the requirements and the lectures, and split the milestone into small commits.
+- **Main prompt:** "We are done with milestone4 now its time for milestone 5."
+- **What was generated:** a table of commits in `todo.md`, with the lecture each one belongs to and the
+  decisions that were still open.
+- **What I kept, changed or rejected:** I chose a PHPUnit test for checking the frontend structure instead of a
+  script with grep commands, so one command checks the whole project. I postponed the choice of the
+  validation library until I had studied lecture 12.
+
+**2. Frontend MVC (lecture 11)**
+- **Tool:** Claude Code, model Claude Sonnet 5.5 (up to the production runs) and Claude Opus 5.6 (conversions,
+  maintenance, dashboard).
+- **Task:** move every request out of the page scripts into `js/services/` and turn the page scripts into
+  controllers.
+- **Main prompt:** "Start working on the first commit and after each commit give me a commit message", then
+  "Next commit".
+- **What was generated:** ten services, the controllers, and `FrontendStructureTest`, which fails when a view has
+  a script, a service touches the page or a controller calls `RestClient`. The pages not moved yet were on a
+  list of exceptions that got shorter with every commit and is gone now. For each part a headless browser
+  recorded the requests (method, address, body) before and after, and the two lists had to be equal.
+- **What I kept, changed or rejected:** I reviewed and committed every part myself.
+
+**3. Validation and security (lecture 12)**
+- **Tool:** Claude Code, model Claude Opus 5.6.
+- **Task:** the same form rules in the browser and on the server, blocking the page while a form is sent,
+  security headers, and a check against stored XSS.
+- **Main prompt:** "We will use jQuery and go how lab goes."
+- **What was generated:** `validation.js` with the rules of all forms, `docs/validation-rules.md` with the browser's
+  and the server's rule next to each other, `SecurityHeadersMiddleware`, and a test that finds values put into
+  HTML without `Utils.escape()`. On the server: wrong types, NUL bytes and passwords over 72 bytes (bcrypt
+  ignores the rest) are now a 400.
+- **What I kept, changed or rejected:** the AI recommended keeping the HTML5 attributes. I chose the jQuery
+  Validation plugin, the way of Lab 12. I also asked for the problems it had only reported (a list sent as
+  a name, a NUL byte in a date, a too large order number) to be fixed and not left for later.
+
+**4. Choosing the hosting (lecture 13)**
+- **Tool:** Claude Code, model Claude Opus 5.6.
+- **Task:** compare hosts for PHP 8.4 with MySQL.
+- **Main prompt:** "In lab they mention 2 solutions but i want you to consider this option aswell:
+  https://www.alwaysdata.com/en/"
+- **What was generated:** a comparison of alwaysdata, Railway, Render and, later, Azure, InfinityFree and others.
+- **What I kept, changed or rejected:** we first chose alwaysdata and then Railway (see "Where the AI was wrong").
+  I decided against a CI workflow, because it is not required for the project.
+
+**5. Private files and the Docker image**
+- **Tool:** Claude Code, model Claude Opus 5.6.
+- **Task:** before going online, stop the server from handing out logs and other private files, and package the
+  application for Railway.
+- **Main prompt:** "I do not want to blindly do the docker part. I think docker is a valuable piece of knowledge so i
+  want to learn as we go."
+- **What was generated:** a list of what is public (`frontend/` and `backend/public/`) in `server.php` and the
+  `.htaccess` files, with tests written first; the `Dockerfile`, `docker-compose.yml` and the Apache settings.
+- **What I kept, changed or rejected:** I installed WSL and Docker, built the image and started the containers
+  myself, and the AI explained the files and the output.
+
+**6. Deployment and documentation**
+- **Tool:** Claude Code, model Claude Opus 5.6.
+- **Task:** the database and the application on Railway, the checklist on the live link, `docs/DEPLOYMENT.md`, the
+  README, CLAUDE.md, this log and the pull request description.
+- **What was generated:** the steps, which the AI first tried on the same MySQL version (9.7.4) in a temporary
+  container, and the documentation.
+- **What I kept, changed or rejected:** I did the steps on Railway myself. The first login answered 500; the AI read
+  the error log and narrowed it down to the password of the database user. The mistake was mine: I had missed
+  one capital letter. The AI had first recommended resetting the data every night and later, when it saw
+  the work, resetting by hand; I chose by hand.
+
+### Where the AI was wrong
+
+**1. A free host that wanted a credit card**
+- **What was wrong:** the AI recommended alwaysdata and said that no credit card is needed. It had read that on the
+  home page and never opened the page for signing up.
+- **How I noticed:** I tried to create the account and was asked for a card. The registration page says that
+  a card must be validated.
+- **How I fixed it:** we compared other hosts and chose Railway, which needs no card and has real MySQL. Lesson:
+  check a claim where it is applied, not where it is advertised.
+
+**2. A redirect to an address that does not exist**
+- **What was wrong:** in the first Apache settings, opening `/` redirected to the port inside the container, so the
+  main link would probably not have opened on Railway. The first correction had no effect either.
+- **How I noticed:** the AI ran the settings on a real Apache (from XAMPP) before the image was built and read the
+  `Location` header.
+- **How I fixed it:** `docker/apache.conf` now writes the redirect itself, with the scheme and the host the visitor
+  used. It was checked again on the live link.
+
+**3. A security fix with a crash in it**
+- **What was wrong:** the new code that keeps private files private stopped with an uncaught error when the address
+  contained a NUL byte (`/%00`), because `realpath()` does not accept one.
+- **How I noticed:** all tests were green, but the AI also tried strange addresses by hand and found the error
+  in the server's output.
+- **How I fixed it:** a test with that address was added and seen failing, then the code was corrected. Lesson: green
+  tests only cover the cases somebody thought of.
+
+**4. A comparison of two empty lists**
+- **What was wrong:** the script that compares the requests before and after a change had put its printing step in the
+  wrong place. It recorded nothing, and two empty lists are "identical".
+- **How I noticed:** the AI saw that the number of recorded requests was 0.
+- **How I fixed it:** the script was corrected and the comparison repeated with 56 requests. Since then the number is
+  checked first. Lesson: "no difference" means nothing until you know that something was compared.
+
+**5. A setting that would have cost the support of the database**
+- **What was wrong:** the AI told me to set the time zone with a variable on Railway's MySQL service.
+- **How I noticed:** Railway warned that it stops supporting a database whose variables are changed by hand. I
+  stopped there and asked.
+- **How I fixed it:** the time zone is set inside MySQL with `SET PERSIST time_zone`, which also survives a restart.
+
+**6. An error table written from memory**
+- **What was wrong:** the first version of `docs/DEPLOYMENT.md` said that a wrong database name gives "Unknown
+  database".
+- **How I noticed:** the AI caused the mistakes on purpose on a temporary database. The real message is "Access
+  denied ... to database", because our user may not even know which other databases exist.
+- **How I fixed it:** the table now has the messages that were really seen.
+
+**7. My configuration file in the chat**
+- **What was wrong:** to compare the settings, the AI printed all files in `backend/config/`, including my
+  `config.php` with the local database password and the JWT secret.
+- **How I noticed:** the AI reported it at the end of its answer.
+- **How I fixed it:** the deployed application has a different password and a different secret. Lesson: a file that is
+  kept out of Git should be kept out of the chat too; the template would have been enough.

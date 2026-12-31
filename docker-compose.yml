@@ -1,0 +1,42 @@
+# The whole application on your own computer: the image from the Dockerfile and a MySQL next to it.
+#
+#   cp .env.example .env            (then put your own values in .env)
+#   docker compose up -d --build
+#   http://localhost:8080
+#
+# Railway does not read this file: there the database is a service of its own.
+services:
+  app:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db          # containers find each other by service name
+      DB_USER: tracker     # not root: this user can only touch the production_tracker database
+      DB_PASSWORD: ${DB_PASSWORD:?set it in .env}
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set it in .env}
+      MYSQL_DATABASE: production_tracker
+      MYSQL_USER: tracker
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      TZ: Europe/Sarajevo
+    volumes:
+      # The data outlives the container. The script runs only once, when this volume is still empty.
+      - db-data:/var/lib/mysql
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: while the script is being imported MySQL listens only on its socket, so "healthy" means it is done.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:

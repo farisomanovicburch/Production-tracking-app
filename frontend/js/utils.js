@@ -85,10 +85,11 @@ const Utils = {
         select.value = value;
     },
 
-    // Fills a filter <select> with "All" and one option per row of an API list. The selection survives the
-    // refresh, so coming back to a page does not lose a filter. keep() lets a page leave some rows out.
-    fillFilterSelect: function (endpoint, selector, nameField, keep) {
-        RestClient.get(endpoint, function (rows) {
+    // Fills a filter <select> with "All" and one option per row of an API list. getRows is a service function
+    // (onSuccess) that fetches the list, e.g. MachineService.getAll. The selection survives the refresh, so
+    // coming back to a page does not lose a filter. keep() lets a page leave some rows out.
+    fillFilterSelect: function (getRows, selector, nameField, keep) {
+        getRows(function (rows) {
             const select = $(selector);
             const chosen = select.val();
             select.html('<option value="">All</option>' + rows.filter(keep || function () {
@@ -98,6 +99,25 @@ const Utils = {
             }).join(''));
             select.val(chosen);
         });
+    },
+
+    // The values of a form by name attribute: {full_name: "Ana", ...}. A disabled field is not part of it.
+    formData: function (formSelector) {
+        return Object.fromEntries(new FormData($(formSelector)[0]));
+    },
+
+    // A grey layer over the page while a form is sent: no second click, no second Enter. Whoever blocks must
+    // unblock on success AND on error. An ended session (401) never reaches the page, so RestClient unblocks then.
+    block: function () {
+        $.blockUI({
+            message: '<div class="spinner-border text-light" role="status"><span class="visually-hidden">Please wait</span></div>',
+            css: { border: 'none', background: 'transparent' },
+            baseZ: 2000 // above Bootstrap's dialogs (1055), or an open dialog would stay clickable
+        });
+    },
+
+    unblock: function () {
+        $.unblockUI();
     },
 
     // One confirmation dialog (in index.html) serves every delete in the app.

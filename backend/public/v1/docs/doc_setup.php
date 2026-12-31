@@ -62,7 +62,7 @@ use OpenApi\Attributes as OA;
             property: 'password',
             type: 'string',
             example: 'secret123',
-            description: 'At least 8 characters with a letter and a number. Required when creating; leave it out when updating to keep the current one.'
+            description: '8 characters to 72 bytes, with a letter and a number. Required when creating; leave it out when updating to keep the current one.'
         ),
         new OA\Property(property: 'role', type: 'string', enum: ['admin', 'operator'], example: 'operator', description: 'Default: operator'),
         new OA\Property(property: 'is_active', type: 'boolean', example: true, description: 'Default: true. A deactivated user cannot log in.')
@@ -93,7 +93,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'full_name', type: 'string', example: 'New Operator'),
         new OA\Property(property: 'email', type: 'string', format: 'email', example: 'new.operator@example.com'),
-        new OA\Property(property: 'password', type: 'string', example: 'secret123', description: 'At least 8 characters with a letter and a number.')
+        new OA\Property(property: 'password', type: 'string', example: 'secret123', description: '8 characters to 72 bytes, with a letter and a number.')
     ]
 )]
 #[OA\Schema(
@@ -114,7 +114,7 @@ use OpenApi\Attributes as OA;
     required: ['current_password', 'new_password'],
     properties: [
         new OA\Property(property: 'current_password', type: 'string', example: 'secret123'),
-        new OA\Property(property: 'new_password', type: 'string', example: 'changed456', description: 'At least 8 characters with a letter and a number.')
+        new OA\Property(property: 'new_password', type: 'string', example: 'changed456', description: '8 characters to 72 bytes, with a letter and a number.')
     ]
 )]
 #[OA\Schema(
@@ -162,7 +162,7 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'name', type: 'string', example: 'Zone 2 temperature', description: 'Unique per machine'),
         new OA\Property(property: 'unit', type: 'string', nullable: true, example: '°C', description: 'Leave empty for a plain number'),
-        new OA\Property(property: 'display_order', type: 'integer', minimum: 0, example: 4, description: 'Default when creating: after the last parameter'),
+        new OA\Property(property: 'display_order', type: 'integer', minimum: 0, maximum: 2147483647, example: 4, description: 'Default when creating: after the last parameter'),
         new OA\Property(property: 'is_active', type: 'boolean', example: true, description: 'Default: true. New runs only take values for active parameters.')
     ]
 )]

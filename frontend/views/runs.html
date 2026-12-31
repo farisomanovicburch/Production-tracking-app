@@ -9,12 +9,11 @@
             <form class="row g-2 align-items-end" id="runsFilterForm" data-filter-form novalidate>
                 <div class="col-6 col-md-3 col-xl-2">
                     <label class="form-label small" for="runsFilterFrom">From</label>
-                    <input class="form-control" id="runsFilterFrom" type="date">
+                    <input class="form-control" id="runsFilterFrom" name="from" type="date">
                 </div>
                 <div class="col-6 col-md-3 col-xl-2">
                     <label class="form-label small" for="runsFilterTo">To</label>
-                    <input class="form-control" id="runsFilterTo" type="date" data-not-before="#runsFilterFrom" data-order-message="The end date must not be before the start date.">
-                    <div class="invalid-feedback">Not before "From".</div>
+                    <input class="form-control" id="runsFilterTo" name="to" type="date">
                 </div>
                 <div class="col-6 col-md-3 col-xl-2">
                     <label class="form-label small" for="runsFilterMachine">Machine</label>
@@ -36,7 +35,7 @@
                 </div>
                 <div class="col-6 col-md-9 col-xl-2">
                     <label class="form-label small" for="runsFilterSearch">Search notes</label>
-                    <input class="form-control" id="runsFilterSearch" type="search" maxlength="100" placeholder="e.g. die change">
+                    <input class="form-control" id="runsFilterSearch" name="search" type="search" placeholder="e.g. die change">
                 </div>
                 <div class="col-12 d-flex gap-2 justify-content-end">
                     <button type="reset" class="btn btn-outline-secondary d-none" data-filter-clear>Clear filters</button>
